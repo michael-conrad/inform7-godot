@@ -1,0 +1,40 @@
+# (YAML) Porting roadmap — glulxe -> GDScript (inform7-godot)
+# statuses: proposed | active | done | watch
+track: inform-port
+items:
+  - id: m0-bootstrap-oracle
+    status: proposed
+    description: parent dev project, reference glulxe+cheapglk build, inform7 CLI/Docker story builds, Glulx header parse
+    acceptance: memory-map dump of compiled Cloak of Darkness matches glulxdump
+    files: [addons/glulxe_gd/vm/GlulxeVM.gd, docs/spec/glulxe-port-notes.md]
+  - id: m1-core-vm-headless
+    status: proposed
+    description: core opcodes, calls/stubs, heap, string decoding, searches, gestalt; 32-bit masking discipline
+    acceptance: no-input story (banner->quit) headless transcript == reference
+  - id: m2-text-io-events
+    status: proposed
+    description: Glk text windows/streams -> RichTextLabel; line/char events via await; core selector set; first story compile
+    acceptance: scripted Cloak of Darkness playthrough transcript-identical, both endings
+    files: [addons/glulxe_gd/glk/GlkShim.gd, test/games/cloak_of_darkness/cloak.ni]
+  - id: m3-persistence
+    status: proposed
+    description: serial.c port (save/restore/undo) + RNG detstate; format decision glulx-compatible vs native
+    acceptance: save->quit->restore->continue identical; undo works
+  - id: m4-graphics
+    status: proposed
+    description: BlorbReader Pict chunks, graphics windows (wintype 5), image_draw family, rect ops, gestalt honesty
+    acceptance: media smoke cover renders at right place/size vs garglk reference screenshot
+    files: [addons/glulxe_gd/resources/BlorbReader.gd, test/games/media_smoke/media_smoke.ni]
+  - id: m5-sound
+    status: proposed
+    description: sound chunks -> AudioStreamPlayer channels, play_ext notify/volume/looping, schannel surface
+    acceptance: cues fire at scripted moments; notify callbacks reach story logic
+    files: [addons/glulxe_gd/glk/GlkShim.gd]
+  - id: m6-full-surface-soak
+    status: proposed
+    description: hyperlink/mouse/timer events; fuzz harness (random valid commands) across stories
+    acceptance: zero divergence over 10k-command fuzz vs reference
+  - id: m7-hardening-perf
+    status: proposed
+    description: accel.c + float.c ports, perf/memory profile, save interop vs Gargoyle
+    acceptance: benchmarks meet targets; interop suite green

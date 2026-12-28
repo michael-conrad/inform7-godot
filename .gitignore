@@ -1,0 +1,9 @@
+# Godot dev artifacts (this repo is an addon/submodule: no project files belong here)
+.godot/
+project.godot
+project.godot.uid
+export_presets.cfg
+*.translation
+# build artifacts
+test/builds/
+*.save
