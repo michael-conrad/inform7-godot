@@ -147,5 +147,51 @@ spec:
         scope: "contained — requirements touch only dev/addons/glulxe_gd/ paths"
         home: "contained — filed in dev/addons/glulxe_gd/.issues/8/"
     - cycle: 3
+      verdict: FAIL
+      findings:
+        - id: F1
+          class: incapable-instrument
+          where: [SC-4 magic branch]
+          ground: >-
+            The bad-magic input was "junk bytes" with no isolation qualifier; junk
+            fails the version and checksum checks independently of any magic
+            comparison, so a port with no 'Glul' comparison still returns false and
+            the magic mandate carried no capable instrument.
+          remediation: >-
+            SC-4's magic branch is now a magic-mutated copy of the sample (bytes 0-3
+            replaced) with its checksum recomputed — only the magic check can fire,
+            mirroring the version branch's isolation.
+        - id: F2
+          class: [incapable-instrument, internal-contradiction]
+          where: [SC-6]
+          ground: >-
+            The instrument claimed "only the length guard can fire" for a sub-256
+            file, but R-4(c) requires RAMSTART >= 0x100 and EXTSTART >= RAMSTART while
+            R-4(b) requires EXTSTART = actual length, so every sub-256-byte file
+            necessarily violates a fatal header guard; the rejection cannot be
+            attributed to the <256 guard, and a port omitting that guard passes SC-6
+            and every other SC.
+          remediation: >-
+            SC-6's criterion reworded to the rejection outcome with no mechanism
+            attribution, and the instrument now states the subsumption explicitly —
+            the criterion verifies that no sub-256 file is accepted, never which
+            guard fires. SC-13's short-file branch gained the isolation qualifier
+            (the 35-byte truncation's first 8 bytes still carry valid magic/version).
+      structural_reevaluation:
+        trigger: count — cycle 4 approached; re-evaluation mandated at every fourth cycle
+        outcome: Sound
+        grounds: >-
+          Repo boundaries contained (reviewer-verified scope and home); separation of
+          concerns single-deliverable (loader plus its headless check script); SC set
+          atomic with per-guard crafted-input instruments; the artifact is not
+          over-fat — the pinning matrix is the parity bar the roadmap names; intent
+          wording reachable from the verbatim provenance.
+      negative_space:
+        negation: "yes"
+        preservation: "yes"
+      repo_boundary:
+        scope: "contained"
+        home: "contained"
+    - cycle: 4
       verdict: pending
       findings: []
