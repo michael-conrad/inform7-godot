@@ -1,0 +1,8 @@
+title: 'Roadmap: add exact RNG port item (random/set_random + xoshiro128**) and resolve
+  the M3 RNG deferral'
+status: open
+labels:
+- needs-approval
+body: ''
+created_at: '2026-12-29T15:55:36+00:00'
+updated_at: '2026-12-29T15:55:36+00:00'
