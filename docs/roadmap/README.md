@@ -13,6 +13,7 @@ Acceptance gates are **transcript/resource diffs against the upstream reference 
 ## M1 — Core VM, headless (proposed)
 - [ ] Opcodes: arithmetic/logic (32-bit masking), control flow, calls/frames/stubs (funcs.c), heap (heap.c), string decoding (string.c), searches, gestalt.
 - [ ] `store_operand` dest modes exact; `perform_verify` parity.
+- [ ] `random`/`set_random` opcodes + RNG: exact port of `osdepend.c`'s seeded xoshiro128** algorithm — seeded runs sequence-identical to the reference interpreter; seed 0 = native entropy (spec-mandated carve-out).
 - **Exit:** a no-input story (banner → `op_quit`) runs headless; transcript == reference.
 - **Test story:** micro "banner+quit" story under `test/games/` (to be authored when M1 starts).
 
@@ -23,7 +24,7 @@ Acceptance gates are **transcript/resource diffs against the upstream reference 
 - **Exit:** scripted playthrough of the adopted sample story transcript-identical, both endings (win path & lose path), per the parent-side landing record.
 
 ## M3 — Persistence (proposed)
-- [ ] serial.c port: save/restore/undo; RNG detstate capture; format decision (**glulx-compatible** vs **native Godot format** — document once).
+- [ ] serial.c port: save/restore/undo; RNG detstate capture; save format: **glulx-compatible** (the reference serial.c on-disk format) — decided by the reference-parity acceptance gates and the M7 interop gate.
 - **Exit:** save → quit → restore → continue, transcript identical; undo chain works.
 
 ## M4 — Graphics (proposed)

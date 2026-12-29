@@ -9,10 +9,10 @@ Upstream: erkyrath/glulxe (MIT), version analyzed 2026-12-27 by shallow clone + 
 stacksize, stringtable, protectstart/end, origendmem`. In GDScript these become members of
 `GlulxeVM`; memory access goes through `GlulxMemory` (big-endian `read4/write4`, `mask32`).
 
-## Port table (core = 7,670 lines C)
+## Port table (core = 8,043 lines C)
 
 main.c 212 · exec.c 1,373 · operand.c 693 · vm.c 418 · glkop.c 1,526 · funcs.c 312 ·
-heap.c 481 · string.c 893 · serial.c 1,399 · search.c 266 · gestalt.c 97.
+heap.c 481 · string.c 893 · serial.c 1,399 · search.c 266 · gestalt.c 97 · osdepend.c 373.
 Deferred: accel.c 692, float.c 300. Skipped: debugger.c 1,770, profile.c 454, glulxdump.c 974
 (keep as oracle), unixstrt/apple/mac glue.
 
@@ -27,12 +27,8 @@ Deferred: accel.c 692, float.c 300. Skipped: debugger.c 1,770, profile.c 454, gl
    cache is simpler and correct; the cache is a perf optimization, not semantics.
 4. **Heap allocator** (heap.c) — free-block chain lives *inside VM memory*; summaries feed
    save files. Port faithfully or document a save-format divergence.
-5. **RNG serialization** (osdepend.c `glulx_random_get/set_detstate`) — required for
-   save/restore determinism. Byte-compat with vanilla saves ⇒ port their exact RNG;
-   otherwise native Godot RNG + own state (and own save format) — decide at M3.
-6. **Save format** (serial.c) — spec-defined (memory diff + stack + call stubs). Either
-   port it exactly (interop with other interpreters) or define a native format (documented
-   in file-spec); M3 decision.
+5. **RNG algorithm (osdepend.c)** — port the exact reference RNG (`glulx_random`/`glulx_setrandom`, seeded xoshiro128**), M1 duty: seeded runs are sequence-identical to the reference interpreter, which the transcript-diff gates require. Seed 0 = native platform entropy, the spec-mandated exception — never "fixed" toward determinism. M3 keeps only RNG detstate capture (`glulx_random_get/set_detstate`) for save/restore determinism.
+6. **Save format** (serial.c) — spec-defined (memory diff + stack + call stubs). Decided at M3: the **glulx-compatible** reference format — port it exactly (interop with other interpreters, including the M7 Gargoyle interop gate); a native Godot format is not adopted.
 7. **Stack addressing** — C relies on pointer casts/alignment for Stk4; GDScript reads
    bytes manually; alignment becomes a non-issue.
 8. **op_glk** — arg list pops from VM stack, then one shim call; `store_operand` dest modes
