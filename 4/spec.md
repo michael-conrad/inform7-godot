@@ -20,7 +20,7 @@
 3. The native-Godot-format option is removed as a candidate rather than retained in a "rejected" list. Tradeoff: slightly less decision history in the artifact; the rejected alternative is recorded here in the spec instead, which is where alternatives live per this standard.
 
 **User Intent / Original Prompt.** Developer statement, session 2026-12-29, quoted verbatim:
-1. "Check the roadmap. We should plan on 'The save-format decision at M3 (glulx-compatible vs native Godot format).' to use the glulx-compatible format." — the quote inside the statement is the M3 text as it appears in `docs/roadmap/README.md`; the directive is that the plan-of-record uses the glulx-compatible format.
+1. "Check the roadmap. We should plan on 'The save-format decision at M3 (glulx-compatible vs native Godot format).' to use the glulx-compatible format." — the quote inside the statement paraphrases (does not reproduce) the roadmap's M3 fork text, which §7 quotes verbatim from `docs/roadmap/README.md`; the directive is that the plan-of-record uses the glulx-compatible format.
 
 Session-established facts the statement applies to: roadmap `README.md` M3 carries the either/or with a "document once" note; `roadmap.yaml` `m3-persistence` carries the same fork in its `description`; the M7 item ("save-format interop tests vs Gargoyle") presupposes a compatible format to interop against; glulxe_gd#3's Not-Included section explicitly left this decision open, so it belongs to a separate record.
 
