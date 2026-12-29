@@ -51,5 +51,5 @@ Reasons: the move must exist before the self-references can be updated truthfull
 ## Verification summary
 
 - All items verify through fact checks (diff-tree, grep sweeps, existence tests, find) — no authored test files exist; the spec's instrument set is the verification surface.
-- Cycle-time runs: all three instruments execute in this session with captured output. PR-check time: the SC-4 sweep re-runs at verify time against the final tip.
+- Cycle-time runs: I-1's three checks (diff-tree `R100` name-status, the res:// line-set grep, the `find` plugin.cfg) and I-2's two checks (the `docs/.gdignore`/`test/.gdignore` existence pair, the SC-4 sweep) all execute in this session with captured output. PR-check time: the SC-4 sweep re-runs at verify time against the final tip.
 - Failure modes the instrument set does not observe: a content edit disguised as a rename with `R100` reported wrongly by git (caught by the res:// line-set grep plus the diff-tree `R100` check in I-1, and by the fresh-context verify dispatch); a consumer-side doc statement drifting stale after merge (caught by the parent-side records' instruments — out of this plan's surface).
