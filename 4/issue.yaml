@@ -2,8 +2,9 @@ title: 'Roadmap: record M3 save-format decision — adopt the glulx-compatible s
   format'
 status: open
 labels:
-- needs-approval
+- in-pr
 body: ''
 created_at: '2026-12-29T16:12:38+00:00'
-updated_at: '2026-12-29T16:12:52+00:00'
+updated_at: '2026-12-29T16:42:53+00:00'
 remote_url: https://github.com/michael-conrad/inform7-godot/issues/4
+github_url: 'true'
