@@ -1,6 +1,10 @@
-spec:
+plan:
   round_1:
-    verdict: PASS
-    dispatch: "fresh-context reviewer round 1, 2026-12-29 (ses_d3fc230dcffe2Nb3wAbiLmCZTM); full-artifact read"
-    findings: []
-    notes: "traceability both directions verified (R-1→SC-1, R-2→SC-1/SC-2); back-references to parent inform7-godot-dev#10 verified accurate in both directions; repo-boundary containment, negative-space, omission question all clean; no testability defects in classes 1–10"
+    verdict: FAIL
+    dispatch: "fresh-context plan reviewer, 2026-12-29 (ses_d3fbd6395ffePLA69qz6lh0l82)"
+    findings:
+      - class: "item GREEN/verification vs RED mismatch — incomplete enumerated surface"
+        ground: "Item 2's instrument (zero git-grep hits for cloak.ni|cloak_of_darkness, .issues excluded) reaches docs/roadmap/roadmap.yaml line 18, but the item enumerated only four surfaces; the instrument would fail on the unlisted file"
+    remediation: "docs/roadmap/roadmap.yaml enumerated as the fifth correction surface (deliverable and GREEN updated)"
+  round_2:
+    verdict: PENDING_DISPATCH
