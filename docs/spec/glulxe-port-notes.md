@@ -28,9 +28,7 @@ Deferred: accel.c 692, float.c 300. Skipped: debugger.c 1,770, profile.c 454, gl
 4. **Heap allocator** (heap.c) — free-block chain lives *inside VM memory*; summaries feed
    save files. Port faithfully or document a save-format divergence.
 5. **RNG algorithm (osdepend.c)** — port the exact reference RNG (`glulx_random`/`glulx_setrandom`, seeded xoshiro128**), M1 duty: seeded runs are sequence-identical to the reference interpreter, which the transcript-diff gates require. Seed 0 = native platform entropy, the spec-mandated exception — never "fixed" toward determinism. M3 keeps only RNG detstate capture (`glulx_random_get/set_detstate`) for save/restore determinism.
-6. **Save format** (serial.c) — spec-defined (memory diff + stack + call stubs). Either
-   port it exactly (interop with other interpreters) or define a native format (documented
-   in file-spec); M3 decision.
+6. **Save format** (serial.c) — spec-defined (memory diff + stack + call stubs). Decided at M3: the **glulx-compatible** reference format — port it exactly (interop with other interpreters, including the M7 Gargoyle interop gate); a native Godot format is not adopted.
 7. **Stack addressing** — C relies on pointer casts/alignment for Stk4; GDScript reads
    bytes manually; alignment becomes a non-issue.
 8. **op_glk** — arg list pops from VM stack, then one shim call; `store_operand` dest modes

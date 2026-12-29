@@ -24,7 +24,7 @@ Acceptance gates are **transcript/resource diffs against the upstream reference 
 - **Exit:** scripted playthrough of the adopted sample story transcript-identical, both endings (win path & lose path), per the parent-side landing record.
 
 ## M3 — Persistence (proposed)
-- [ ] serial.c port: save/restore/undo; RNG detstate capture; format decision (**glulx-compatible** vs **native Godot format** — document once).
+- [ ] serial.c port: save/restore/undo; RNG detstate capture; save format: **glulx-compatible** (the reference serial.c on-disk format) — decided by the reference-parity acceptance gates and the M7 interop gate.
 - **Exit:** save → quit → restore → continue, transcript identical; undo chain works.
 
 ## M4 — Graphics (proposed)

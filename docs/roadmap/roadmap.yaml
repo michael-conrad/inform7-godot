@@ -18,7 +18,7 @@ items:
     files: [addons/glulxe_gd/glk/GlkShim.gd, parent:dev/test/games (adopted sample story)]
   - id: m3-persistence
     status: proposed
-    description: serial.c port (save/restore/undo) + RNG detstate; format decision glulx-compatible vs native
+    description: serial.c port (save/restore/undo) + RNG detstate; save format decided glulx-compatible (the reference serial.c on-disk format), grounded on the reference-parity acceptance gates and the M7 interop gate
     acceptance: save->quit->restore->continue identical; undo works
   - id: m4-graphics
     status: proposed
