@@ -23,7 +23,7 @@ All `res://` paths inside the addon assume placement at `addons/glulxe_gd/` (e.g
 | `addons/glulxe_gd/resources/BlorbReader.gd` | IFF/Blorb (.gblorb) parser → story chunk + Pict/Snd resources |
 | `docs/spec/*.md` | this file, Glk shim API (selector surface + Godot mapping), port notes |
 | `docs/roadmap/` | porting roadmap (README + machine-readable YAML) |
-| `test/games/cloak_of_darkness/` | example game: Inform 7 source `cloak.ni` + provenance + expected outcomes |
+| `test/games/` (submodule) | in-repo test stories (media smoke); the harness's sample story lives in the parent repo's test tree (`dev/test/games/`, inform7-godot-dev#10) |
 | `test/games/media_smoke/` | graphics/sound calibration story (needs 2 assets added at build time) |
 | `test/harness/turn_diff.gd` | reference-vs-port transcript differ (MainLoop script) |
 | `test/builds/` | **gitignored** compile artifacts (.ulx/.gblorb, reference transcripts) |

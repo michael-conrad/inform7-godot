@@ -9,10 +9,9 @@
   https://github.com/erkyrath/cheapglk
 - **Inform 7 compiler** (Artistic-2.0) — **not included or shipped**; invoked offline to
   compile test stories. https://github.com/ganelson/inform
-- **Cloak of Darkness test game** — Inform 7 implementation © Emily Short & Graham Nelson
-  (2007), of Roger Firth's 1999 demonstration game (freely-adaptable per the author's site;
-  confirm exact license wording at import). Source of record:
-  https://www.mipmip.org/IFrescue/rf/inform/source.html
+- The sample story games (test content for the harness) live in the parent
+  repository's test tree — see michael-conrad/inform7-godot-dev#10 for the
+  adopted sample's provenance and licensing.
 - **Glulx/Glk specifications** — Glulx spec 3.x, Glk spec 0.7.x (Andrew Plotkin), used as
   the normative reference for the port.
 
