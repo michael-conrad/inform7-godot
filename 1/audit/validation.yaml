@@ -7,4 +7,10 @@ plan:
         ground: "Item 2's instrument (zero git-grep hits for cloak.ni|cloak_of_darkness, .issues excluded) reaches docs/roadmap/roadmap.yaml line 18, but the item enumerated only four surfaces; the instrument would fail on the unlisted file"
     remediation: "docs/roadmap/roadmap.yaml enumerated as the fifth correction surface (deliverable and GREEN updated)"
   round_2:
+    dispatch: "fresh-context plan reviewer round 2, 2026-12-29 (ses_d3fbc2f4fffetQUMjx4svAgMIa)"
+    findings:
+      - class: "incapable instrument — surface-blind verification"
+        ground: "Item 2's enumerated edit surface NOTICE.md never matches the RED/instrument grep pattern (its reference is the spaced prose form 'Cloak of Darkness'), so the zero-hit check passed regardless of correction"
+    remediation: "pattern broadened to cloak.ni|cloak_of_darkness|cloak of darkness across RED, GREEN, and the verification instrument; deliverable wording updated to cover every pattern form"
+  round_3:
     verdict: PENDING_DISPATCH
