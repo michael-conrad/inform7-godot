@@ -98,3 +98,35 @@ spec:
       Terminal cycle: zero findings; all SC-4 line refs verified against the
       live files; every cited capture corroborated; cycles 1-3 remediations
       verified landed; negative-space and repo-boundary checks affirmative.
+plan:
+  - cycle: 1
+    verdict: FAIL
+    findings:
+      - class: "9 — feasibility (untracked plugin.gd.uid)"
+        ground: >-
+          I-1's GREEN cannot move the bare untracked plugin.gd.uid via git mv;
+          the removal step would leave it stranded (or an rm -rf would destroy it).
+      - class: "15 — safety (destructive window)"
+        ground: >-
+          The same gap made the removal step a destructive risk against the
+          spec's preserve-untracked-artifacts disposition.
+      - class: "5 — internal inconsistency (five vs six tracked units)"
+        ground: >-
+          Deliverable said "six tracked" while the tree has five tracked units.
+      - class: "7 — untestable item"
+        ground: >-
+          I-3's RED passed pre-change (no failing assertion).
+      - class: "3 — unreal instrument"
+        ground: >-
+          The sweep's exclusions missed the .git gitdir-pointer file, producing
+          a phantom finding.
+      - class: "5 — internal inconsistency (summary vs instrument)"
+        ground: >-
+          The verification summary called I-1's grep "byte-identity", overstating it.
+    remediation: >-
+      I-1's GREEN names the plain mv of plugin.gd.uid and rmdir-only removal;
+      the count corrected to five tracked units + one untracked file; I-3
+      folded into I-1's instrument (SC-5 at the move commit); the sweep
+      instrument gained the --exclude=.git file exclusion (plan and spec
+      SC-4, spec revision recorded with a targeted-delta scoping verdict);
+      the summary wording corrected to the res:// line-set grep + R100 check.
