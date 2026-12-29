@@ -16,3 +16,35 @@ spec:
       submodule" carries the pipeline through PR preparation). The report's
       draft R-3 (test/.gdignore) was corrected in conversion: test/ stays
       scan-visible for the parent harness consumption ground.
+  - cycle: 1
+    verdict: FAIL
+    findings:
+      - class: "internal contradiction (commit decomposition)"
+        ground: >-
+          R-2's rename-only move and SC-2's zero-M instrument conflicted with
+          R-3/R-4's new-file and update content under a single-commit reading.
+      - class: "internal contradiction (sweep vs preservation)"
+        ground: >-
+          SC-4's admissible-hit enumeration excluded the preserved
+          res:// path lines R-2 mandates to keep byte-identical.
+      - class: "incapable instrument"
+        ground: >-
+          Zero-M cannot observe no-content-edit on renames (git reports
+          edited renames as R, not M); SC-6 sampled one file.
+      - class: "cross-reference sufficiency"
+        ground: >-
+          Sources row 5 named files with no `addons/glulxe_gd` hits and
+          omitted the actual carriers (NOTICE.md, roadmap.yaml, file-spec.md).
+      - class: "fabricated claims (two)"
+        ground: >-
+          "harness script has no class_name" (it has `class_name TurnDiff`)
+          and "parses cleanly" untraceable to the cited capture; Edge Cases
+          asserted a universal negative "no consumer does" without a source.
+    remediation: >-
+      Two-commit decomposition stated (pure-move commit, then content
+      commit); SC-2 re-instrumented on `-M --name-status` R100 similarity
+      plus the res:// grep identity; SC-4's admissible set enumerates the
+      preserved path lines; SC-6 extended to all seven moved plugin files;
+      sources row corrected to the real carriers; the class_name claim
+      removed (scan-visibility grounded on consumption alone); the docs
+      consumer claim recorded scoped, not universal, with the fallback.
