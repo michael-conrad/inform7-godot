@@ -268,5 +268,35 @@ spec:
         scope: "contained"
         home: "contained"
     - cycle: 5
+      verdict: FAIL
+      findings:
+        - id: F1
+          class: internal-contradiction
+          where: [§9 Checksum-field rule row]
+          ground: >-
+            The row attributed checksum recomputation to SC-5, but SC-5's instrument
+            deliberately does not recompute — the stale stored checksum is what makes
+            the guard fire; an implementer following the row would recompute and make
+            SC-5's assert-false fail.
+          remediation: >-
+            The row now states the split: recomputation under the zero-field rule
+            applies to SC-4 and SC-6 through SC-15; SC-5 leaves the stored checksum
+            stale on purpose, and the staleness is the checksum guard's trigger.
+        - id: F2
+          class: internal-contradiction
+          where: [§8 Cost Frame SC-4 entry]
+          ground: >-
+            The cost frame priced SC-4 at two runs while its instrument enumerates
+            three mutated copies (one magic, two version-window).
+          remediation: >-
+            SC-4's cost frame now prices three headless runs and names the three
+            copies.
+      negative_space:
+        negation: "yes"
+        preservation: "yes"
+      repo_boundary:
+        scope: "contained"
+        home: "contained"
+    - cycle: 6
       verdict: pending
       findings: []

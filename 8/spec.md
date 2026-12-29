@@ -191,8 +191,8 @@ without executing story code.
 - **SC-3** — acting costs the byte-range assertions inside the SC-2 run; skipping it
   leaves image placement and zero-fill unverified — a misplaced image corrupts every
   later memory access.
-- **SC-4** — acting costs two headless runs on mutated copies; skipping it leaves
-  wrong-generation files silently accepted.
+- **SC-4** — acting costs three headless runs on mutated copies (one magic, two
+  version-window); skipping it leaves wrong-generation files silently accepted.
 - **SC-5** — acting costs one headless run on a pinned-flip copy; skipping it leaves
   checksum validation unverified.
 - **SC-6/SC-7/SC-8** — acting costs three headless runs on crafted files; skipping them
@@ -220,7 +220,7 @@ without executing story code.
 | Empty input (0 bytes) | Rejected (SC-13); no state change. |
 | Magic correct, version outside 2.0.0–3.1.x | Rejected per R-3 (SC-4). |
 | Decoding-table address zero | Accepted per §1.4 (may be zero) and stored as zero (SC-14); no string-table dereference at load time. |
-| Checksum-field rule | The checksum word participates as zero during computation (§1.4), never as its stored value (SC-5's crafted inputs recompute under this rule). |
+| Checksum-field rule | The checksum word participates as zero during computation (§1.4), never as its stored value. Crafted inputs that must pass every check except the targeted one recompute under this rule (SC-4, SC-6 through SC-15); SC-5 deliberately leaves the stored checksum stale — that staleness is what makes the checksum guard fire. |
 | Memory beyond EXTSTART | Zero-filled to ENDMEM per §1.2 (SC-3). |
 | File length below 256, not a multiple of 256, or EXTSTART ≠ actual file length | Rejected by R-4's file-length guards (SC-6/SC-7/SC-8); the loader never reads past the input on these paths. |
 | RAMSTART below 0x100, EXTSTART below RAMSTART, ENDMEM below EXTSTART, or stack size below 0x100 | Rejected by R-4's fatal header guards (SC-9/SC-10/SC-11/SC-12). |
