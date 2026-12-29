@@ -91,3 +91,10 @@ spec:
       SC-4 item (a) enumerates README's three hits with line refs (:20, :25,
       :30); decision 1 states its tradeoff (the one-commit stale-doc window
       between the move and the content commit, accepted for auditability).
+  - cycle: 4
+    verdict: PASS
+    findings: []
+    note: >-
+      Terminal cycle: zero findings; all SC-4 line refs verified against the
+      live files; every cited capture corroborated; cycles 1-3 remediations
+      verified landed; negative-space and repo-boundary checks affirmative.
