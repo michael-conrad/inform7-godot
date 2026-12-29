@@ -76,3 +76,18 @@ spec:
       SC-9-exercise claim re-grounded on this session's executed harness
       run (exit 2 + stub message, capture /tmp/opencode/runtests.log,
       2026-12-29) with a Documentation Sources row recording the execution.
+  - cycle: 3
+    verdict: FAIL
+    findings:
+      - class: "internal contradiction (sweep vs preservation, residual)"
+        ground: >-
+          SC-4 item (a) left README.md:20's membership undetermined (the
+          enumeration named README by description only, without line refs).
+      - class: "layout non-conformance"
+        ground: >-
+          Key Design Decision 1 stated the two-commit split's benefit with
+          no tradeoff naming (structure standard §1 field 5).
+    remediation: >-
+      SC-4 item (a) enumerates README's three hits with line refs (:20, :25,
+      :30); decision 1 states its tradeoff (the one-commit stale-doc window
+      between the move and the content commit, accepted for auditability).
