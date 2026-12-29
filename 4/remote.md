@@ -1,0 +1,54 @@
+## 1. Intent and Executive Summary
+
+**Problem Statement.** The porting roadmap (`docs/roadmap/README.md`, `docs/roadmap/roadmap.yaml`) carries M3's save-file format as an open either/or — "format decision (**glulx-compatible** vs **native Godot format** — document once)". The decision is a design fork presented as still open; an implementer reaching M3 has no settled target, and sibling roadmap content (M7's "save-format interop tests vs Gargoyle") is written as if the answer could go either way.
+
+**Root Cause / Motivation.** The roadmap was authored with the fork deliberately undecided — a deferral consistent with the original spec's own text, which listed "the save-format decision itself" among M3-adjacent items left open (glulxe_gd#3, Not Included). With the roadmap's acceptance gates being transcript/resource diffs against the reference interpreter, a native Godot save format is on a collision course with that discipline: restore determinism and cross-game save/restore parity with reference glulxe's `serial.c` format are directly observable, and the M7 interop-vs-Gargoyle item only makes sense if saves are in the reference format. The developer has now stated the decision.
+
+**Approach Chosen.** A documentation-only amendment to the two roadmap files: M3 records the save-format decision as **the glulx-compatible save format** (the reference `serial.c` on-disk format, ported per the roadmap's parity discipline) and drops the either/or framing; the native-Godot-format option is no longer presented as a candidate. Milestone statuses, all other M3 content, and every other milestone stay untouched.
+
+**Alternatives Considered & Why Discarded.**
+- *Native Godot save format* — discarded by the developer's stated decision, and on the merits: gated transcripts require save/restore round-trips to behave with reference parity, and a native format would forfeit the M7 interop-vs-Gargoyle gate the roadmap already commits to. It appears in the artifact only as the option that was rejected, never as a live alternative.
+- *Leave the decision open at M3 (no amendment)* — discarded: the developer directed the decision be recorded; an already-settled fork presented as open is the same defect the roadmap's RNG deferral amendment (glulxe_gd#3) fixed for that surface.
+- *Amending M7 instead of (or in addition to) M3* — discarded: the decision's natural home is M3, where the fork is presented; M7's interop item needs no text change once M3 settles the format in its favor.
+- *A hybrid (glulx-compatible plus a native Godot side-channel)* — discarded: nothing in the developer's statement licenses two formats, and the M3 exit criterion is a single round-trip; adding an unspecified second format is invention.
+
+**Key Design Decisions.**
+1. The glulx-compatible format is recorded as the decided M3 format, with the rationale (reference-parity gates + M7 interop) stated beside it so the "document once" instruction from the original roadmap item is satisfied. Tradeoff: one extra sentence of rationale in two docs — negligible.
+2. Documentation-only change; no milestone status moves; no GDScript is written. Tradeoff: implementation detail (serialize opcode surface, `glk_stream_.*_record` interplay) stays with the future M3 plan, which works from the settled M3 text.
+3. The native-Godot-format option is removed as a candidate rather than retained in a "rejected" list. Tradeoff: slightly less decision history in the artifact; the rejected alternative is recorded here in the spec instead, which is where alternatives live per this standard.
+
+**User Intent / Original Prompt.** Developer statement, session 2026-12-29, quoted verbatim:
+1. "Check the roadmap. We should plan on 'The save-format decision at M3 (glulx-compatible vs native Godot format).' to use the glulx-compatible format." — the quote inside the statement is the M3 text as it appears in `docs/roadmap/README.md`; the directive is that the plan-of-record uses the glulx-compatible format.
+
+Session-established facts the statement applies to: roadmap `README.md` M3 carries the either/or with a "document once" note; `roadmap.yaml` `m3-persistence` carries the same fork in its `description`; the M7 item ("save-format interop tests vs Gargoyle") presupposes a compatible format to interop against; glulxe_gd#3's Not-Included section explicitly left this decision open, so it belongs to a separate record.
+
+## 2. Not Included
+
+- Implementing save/restore — no `serial.c` port code is written by this change; M3's implementation duty stays listed and untouched.
+- The RNG work — governed by glulxe_gd#3 and outside this record.
+- Any parent-repo change — the post-merge pointer bump is separate work.
+- Milestone status moves — all milestones keep their current statuses; M3 remains `proposed`.
+- Changes to M0–M2 or M4–M7 milestone text — the decision's blast radius is M3's own text (M7 is unaffected in wording; the decision makes it meaningful).
+
+## 3. Requirements
+
+- R-1 (SHALL): the roadmap's M3 milestone records the save-file format decision as the **glulx-compatible save format** (the reference interpreter's `serial.c` on-disk format), with a one-sentence rationale naming the acceptance-gate parity discipline and the M7 interop gate as the grounds — in both `docs/roadmap/README.md` and `docs/roadmap/roadmap.yaml` (`m3-persistence`). [developer statement 1]
+- R-2 (SHALL NOT): the either/or framing is removed from every roadmap doc that carries it — no roadmap text presents the native Godot save format as an open or live candidate for M3; where the decision text survives, the native format appears only, if at all, as the option that was not chosen. [developer statement 1; roadmap M3 text as of 2026-12-29]
+- R-3 (SHALL NOT — preservation): every M3 element other than the format decision — the `serial.c` port duty (save/restore/undo), RNG detstate capture, the exit criterion (save → quit → restore → continue, transcript identical; undo chain works), and M3's `proposed` status — is unchanged by the amendment; no other milestone's text or status changes. [roadmap state 2026-12-29]
+
+## 8. Cost Frame
+
+- SC-1/SC-2/SC-3: acting — one grep/read pass over two small docs at the commit, minutes; skipping — the roadmap re-presents a settled fork as open, and an M3 implementer re-litigates the decision or, worse, implements the native format against the developer's stated plan of record.
+- SC-4: acting — one `git diff` read of the doc commit; skipping — a documentation amendment that silently rewrites milestone scope (the preservation risk) escapes notice; docs-only changes make accidental scope creep the cheapest defect class to let past, and the most misleading once it enters the plan-of-record.
+
+## 4. Success criteria
+
+| ID | Criterion | Class | Instrument |
+|---|---|---|---|
+| SC-1 | `docs/roadmap/README.md`'s M3 section states the save format is glulx-compatible (the reference `serial.c` format) with the parity/interop rationale, and no longer carries the undecided either-or text. | structural | Read the M3 section; assert it contains the glulx-compatible decision statement and rationale, and zero occurrences of the pre-amendment fork phrasing (`glulx-compatible vs native`, `vs native Godot format`, `document once`). |
+| SC-2 | `docs/roadmap/roadmap.yaml`'s `m3-persistence` entry states the decided glulx-compatible format and no longer carries the fork phrasing. | structural | Read `m3-persistence` in `roadmap.yaml`; assert the decision statement is present and zero occurrences of the fork phrasing remain in the entry (grep the entry + surrounding text). |
+| SC-3 | The undecided framing is absent roadmap-wide. | structural | Grep `docs/roadmap/` for fork-pattern matches (`glulx-compatible vs`, `vs native Godot`, `document once`); assert zero matches. |
+| SC-4 | The M3 milestone's other content, the M7 item, and all milestone statuses are bit-identical to their pre-amendment state — only the format-decision passages changed. | structural | `git diff` of the amendment commit: assert only `docs/roadmap/README.md` and `docs/roadmap/roadmap.yaml` are touched; assert the touched hunks show changes only within the format-decision passage (M3 text and the yaml `description`), with `serial.c`/RNG-detstate lines, the M3 acceptance line, M7 text, and every `status:` line unchanged. |
+
+> Full spec and plan artifacts: https://github.com/michael-conrad/inform7-godot/tree/issues-data/4/
+> Artifacts pointer (AI-facing, branch-relative): `4/` on the `issues-data` branch.
