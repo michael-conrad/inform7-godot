@@ -49,9 +49,10 @@ Session discussion (the exploration record) established the facts these statemen
 | SC-1 | `roadmap.yaml`'s m1 item names `random`/`set_random` and the exact `osdepend.c` xoshiro128** port | structural | grep the m1 item block of `docs/roadmap/roadmap.yaml` for `random`, `set_random`, `xoshiro128`, `osdepend`; file parses clean under Python `yaml.safe_load` |
 | SC-2 | README's M1 section carries one checkbox stating the RNG port — seeded = sequence-identical to the reference interpreter; seed 0 = native entropy | structural | grep the M1 section of `docs/roadmap/README.md` for the checkbox line containing `xoshiro128` and the seed carve-out |
 | SC-3 | Neither roadmap file's M3 text carries the old RNG-algorithm either/or; M3 retains detstate capture and the save-format decision | structural | grep the M3 passages in both files: `detstate` and save-format language present; RNG-algorithm decision phrasing absent |
-| SC-4 | `glulxe-port-notes.md` port table includes `osdepend.c` with count 373; landmine #5 states the exact-port decision and the seed-0 carve-out | structural | grep the port table for `osdepend` + `373`; grep landmine #5 for `xoshiro128` + carve-out; old "decide at M3" RNG phrasing absent |
+| SC-4 | `glulxe-port-notes.md` port table includes `osdepend.c` with count 373; landmine #5 states the exact-port decision, the seed-0 carve-out, and that M3 keeps detstate capture, and carries no leftover RNG-algorithm decision phrasing | structural | grep the port table for `osdepend` + `373`; grep landmine #5 for `xoshiro128` + the carve-out + the M3-detstate arrangement; no "decide at M3"-style RNG-algorithm phrasing remains anywhere in the doc |
 | SC-5 | The added M1 item is one single-concern checkbox; the detstate duty remains an M3 item only | structural | read the M1 section — one checkbox covering opcodes + algorithm; detstate appears in M3, not M1 |
 | SC-6 | The diff touches only the M1/M3 passages of the two roadmap files and the named port-notes passages | structural | git diff scope inspection at verify — no hunks in M0/M2/M4–M7 sections, statuses, or other landmines/table entries |
+| SC-7 | No RNG-item text in either roadmap file presents a native-Godot-RNG alternative for the seeded path; "native" appears only as the seed-0 entropy exception | structural | grep the RNG-context passages of both files for alternative-presenting phrasing (`Godot RNG`, `native RNG`, an either/or construct); zero such hits; every `native` occurrence names the seed-0 entropy exception |
 
 ## 5. Dependencies
 
@@ -68,8 +69,8 @@ Session discussion (the exploration record) established the facts these statemen
 | Requirement | Success criteria |
 |---|---|
 | R-1 | SC-1, SC-2 |
-| R-2 | SC-2 |
-| R-3 | SC-3 |
+| R-2 | SC-2, SC-7 |
+| R-3 | SC-3, SC-4 |
 | R-4 | SC-5 |
 | R-5 | SC-4 |
 | R-6 | SC-6 |
