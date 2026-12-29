@@ -34,7 +34,7 @@ invocation (`godot --headless --script res://addons/glulxe_gd/test/harness/turn_
 - [docs/roadmap/README.md](docs/roadmap/README.md) — porting roadmap M0–M7 (+ [roadmap.yaml](docs/roadmap/roadmap.yaml))
 - [docs/spec/glk-shim-api.md](docs/spec/glk-shim-api.md) — verified Glk selector surface (text/graphics/sound) + Godot node mapping
 - [docs/spec/glulxe-port-notes.md](docs/spec/glulxe-port-notes.md) — port mechanics/landmines
-- [test/games/cloak_of_darkness/](test/games/cloak_of_darkness/) — **example test game** (Emily Short & Graham Nelson I7 port of Roger Firth's demo) gating M2
+- **Sample story game** — the harness's sample story lives in the parent repository's test tree (`dev/test/games/`); see inform7-godot-dev#10 for the adopted sample's provenance and licensing
 - [test/games/media_smoke/](test/games/media_smoke/) — graphics/sound calibration story gating M4/M5
 
 ## Status

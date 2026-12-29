@@ -8,7 +8,7 @@ Acceptance gates are **transcript/resource diffs against the upstream reference 
 - [ ] Parent dev project (in parent repo): minimal scene wiring `GlkShim` → UI nodes; addon enabled.
 - [ ] Build reference: upstream glulxe + cheapglk binary; script `inform7` CLI/Docker builds.
 - [ ] `GlulxeVM.load_story()`: parse Glulx header (magic/version/sizes/start/decoding table/checksum).
-- **Exit:** memory-map dump of the compiled Cloak of Darkness build matches `glulxdump` output.
+- **Exit:** memory-map dump of the compiled sample story build matches `glulxdump` output.
 
 ## M1 — Core VM, headless (proposed)
 - [ ] Opcodes: arithmetic/logic (32-bit masking), control flow, calls/frames/stubs (funcs.c), heap (heap.c), string decoding (string.c), searches, gestalt.
@@ -19,8 +19,8 @@ Acceptance gates are **transcript/resource diffs against the upstream reference 
 ## M2 — Text I/O + event loop (proposed)
 - [ ] Glk text windows/streams → `RichTextLabel`; `request_line_event`/`request_char_event` → `await` signals.
 - [ ] Window/stream selector set from glk.h (core < 0xE0); `select()` event dispatch.
-- [ ] First compile of `test/games/cloak_of_darkness/cloak.ni` via inform7 pipeline.
-- **Exit:** scripted `Test me` playthrough of **Cloak of Darkness** transcript-identical, both endings (win path & trampled-lose path).
+- [ ] First compile of the parent-side adopted sample story (see inform7-godot-dev#10) via the inform7 pipeline.
+- **Exit:** scripted playthrough of the adopted sample story transcript-identical, both endings (win path & lose path), per the parent-side landing record.
 
 ## M3 — Persistence (proposed)
 - [ ] serial.c port: save/restore/undo; RNG detstate capture; format decision (**glulx-compatible** vs **native Godot format** — document once).
@@ -45,5 +45,5 @@ Acceptance gates are **transcript/resource diffs against the upstream reference 
 - [ ] `accel.c` (692) and `float.c` (300) ports; memory/CPU profile; save-format interop tests vs Gargoyle.
 
 ## Milestone example (per project requirement)
-- **Example game: Cloak of Darkness** (`test/games/cloak_of_darkness/`) — gates M2.
+- **Example game: the parent-side adopted sample story** (parent repo `dev/test/games/`, inform7-godot-dev#10) — gates M2.
 - **Media target:** Media Smoke Test (authored in-repo) — gates M4/M5, since a text demo game exercises zero graphics/audio.

@@ -5,7 +5,7 @@ items:
   - id: m0-bootstrap-oracle
     status: proposed
     description: parent dev project, reference glulxe+cheapglk build, inform7 CLI/Docker story builds, Glulx header parse
-    acceptance: memory-map dump of compiled Cloak of Darkness matches glulxdump
+    acceptance: memory-map dump of the compiled sample story build matches glulxdump
     files: [addons/glulxe_gd/vm/GlulxeVM.gd, docs/spec/glulxe-port-notes.md]
   - id: m1-core-vm-headless
     status: proposed
@@ -14,8 +14,8 @@ items:
   - id: m2-text-io-events
     status: proposed
     description: Glk text windows/streams -> RichTextLabel; line/char events via await; core selector set; first story compile
-    acceptance: scripted Cloak of Darkness playthrough transcript-identical, both endings
-    files: [addons/glulxe_gd/glk/GlkShim.gd, test/games/cloak_of_darkness/cloak.ni]
+    acceptance: scripted playthrough of the adopted sample story transcript-identical, both endings (per the parent-side landing record)
+    files: [addons/glulxe_gd/glk/GlkShim.gd, parent:dev/test/games (adopted sample story)]
   - id: m3-persistence
     status: proposed
     description: serial.c port (save/restore/undo) + RNG detstate; format decision glulx-compatible vs native
