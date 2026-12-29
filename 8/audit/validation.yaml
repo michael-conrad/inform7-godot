@@ -1,0 +1,69 @@
+spec:
+  scoping_analysis:
+    verdict: targeted-delta
+    touched:
+      - §1 Approach Chosen (upstream file attribution)
+      - §2 Not Included (alignment bullet)
+      - R-4 (perform_verify parity: checksum + file-length guards)
+      - §4 SC-4 (pinned flip offset) and new SC-4b/SC-4c/SC-4d
+      - §6 traceability row R-4
+      - §7 Documentation Sources row 6
+      - §8 Cost Frame (SC-4b–d economics)
+      - §9 Edge Cases (alignment + length-guard rows)
+      - §10 completion-gate SC enumeration
+    consumers:
+      - §6 traceability row R-4
+      - §8 Cost Frame lines referencing SC-4b/SC-4c/SC-4d
+      - §9 Edge Cases rows referencing the guards
+      - §10 completion-gate SC enumeration
+    grounds: >-
+      No layout restructuring beyond the touched passages and their enumerated
+      consumers; the delta restates R-4's parity bar to match the reference
+      source and re-scopes the affected instruments.
+  cycles:
+    - cycle: 1
+      verdict: FAIL
+      findings:
+        - id: F1
+          class: [gap-analysis, cross-reference-sufficiency, internal-contradiction]
+          where: [R-4, §2, §9]
+          ground: >-
+            perform_verify parity was stated as only the checksum sum rule while the
+            reference serial.c perform_verify also hard-rejects file length < 256,
+            length not a multiple of 256, and EXTSTART != file length; the alignment
+            edge case pointed at perform_verify although the alignment warning is
+            setup_vm's nonfatal check.
+          remediation: >-
+            R-4 restated as perform_verify parity (checksum sum + the three
+            file-length guards); §2 alignment bullet corrected to setup_vm's nonfatal
+            warning; §9 gained the three length-guard rows and corrected the alignment
+            row.
+        - id: F2
+          class: incapable-instrument
+          where: [SC-4]
+          ground: >-
+            A byte flip "anywhere in the initial image" includes the magic/version
+            fields, which R-3 rejects; the unpinned instrument would pass without any
+            checksum validation existing.
+          remediation: >-
+            SC-4 pins the flipped byte to an offset outside bytes 0-7 so only the
+            checksum check can fire.
+        - id: F3
+          class: cross-reference-sufficiency
+          where: [§1 Approach Chosen, §7 row 6]
+          ground: >-
+            The upstream load path was attributed to main.c/glulxe.h; perform_verify
+            is defined in serial.c, magic/version validation in files.c
+            is_gamefile_valid, header reads in vm.c setup_vm.
+          remediation: >-
+            Approach Chosen and §7 row 6 corrected to files.c/vm.c/serial.c; the
+            row's verification updated to the dispatch's live fetch dated 2026-12-29.
+      negative_space:
+        negation: "yes — R-3/R-4 rejection, R-5 no-execution, R-6 no-modification each carry a criterion"
+        preservation: "yes — at-risk memory/Glk surfaces carry SC-6"
+      repo_boundary:
+        scope: "contained — requirements touch only dev/addons/glulxe_gd/ paths"
+        home: "contained — filed in dev/addons/glulxe_gd/.issues/8/"
+    - cycle: 2
+      verdict: pending
+      findings: []
