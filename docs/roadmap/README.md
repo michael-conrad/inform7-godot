@@ -13,6 +13,7 @@ Acceptance gates are **transcript/resource diffs against the upstream reference 
 ## M1 — Core VM, headless (proposed)
 - [ ] Opcodes: arithmetic/logic (32-bit masking), control flow, calls/frames/stubs (funcs.c), heap (heap.c), string decoding (string.c), searches, gestalt.
 - [ ] `store_operand` dest modes exact; `perform_verify` parity.
+- [ ] `random`/`set_random` opcodes + RNG: exact port of `osdepend.c`'s seeded xoshiro128** algorithm — seeded runs sequence-identical to the reference interpreter; seed 0 = native entropy (spec-mandated carve-out).
 - **Exit:** a no-input story (banner → `op_quit`) runs headless; transcript == reference.
 - **Test story:** micro "banner+quit" story under `test/games/` (to be authored when M1 starts).
 

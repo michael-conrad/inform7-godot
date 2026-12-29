@@ -9,7 +9,7 @@ items:
     files: [addons/glulxe_gd/vm/GlulxeVM.gd, docs/spec/glulxe-port-notes.md]
   - id: m1-core-vm-headless
     status: proposed
-    description: core opcodes, calls/stubs, heap, string decoding, searches, gestalt; 32-bit masking discipline
+    description: core opcodes (incl. random/set_random), calls/stubs, heap, string decoding, searches, gestalt; 32-bit masking discipline; exact port of osdepend.c's seeded xoshiro128** RNG (seeded runs sequence-identical to the reference interpreter; seed 0 = native entropy carve-out)
     acceptance: no-input story (banner->quit) headless transcript == reference
   - id: m2-text-io-events
     status: proposed
