@@ -1,0 +1,18 @@
+spec:
+  - cycle: 0
+    verdict: CONVERSION
+    findings: []
+    note: >-
+      Work-entry conversion (issues card §5, agent-owned): defect report
+      filed remote-first on the inform7-godot tracker (2026-12-29) during
+      inform7-godot-dev#5's setup evidence review; triage verdict
+      actionable. Pre-triage freshness gate ran 2026-12-29: submodule HEAD
+      = origin/main = 890b319. Search-before-filing swept the glulxe_gd
+      store — no covering record; the consuming-side sibling is
+      inform7-godot-dev#13. Remote comment set read pre-conversion: 0
+      comments. Developer direction recorded in the spec's User Intent
+      field (2026-12-29: symlink design rejected; "fix your errors"; scope
+      statement "filing submodule spec and implementing for PR in the
+      submodule" carries the pipeline through PR preparation). The report's
+      draft R-3 (test/.gdignore) was corrected in conversion: test/ stays
+      scan-visible for the parent harness consumption ground.
