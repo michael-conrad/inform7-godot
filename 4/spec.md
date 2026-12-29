@@ -43,7 +43,7 @@ Session-established facts the statement applies to: roadmap `README.md` M3 carri
 | ID | Criterion | Class | Instrument |
 |---|---|---|---|
 | SC-1 | `docs/roadmap/README.md`'s M3 section states the save format is glulx-compatible (the reference `serial.c` format) with the parity/interop rationale, and no longer carries the undecided either-or text. | structural | Read the M3 section; assert it contains the glulx-compatible decision statement and rationale, and zero occurrences of the pre-amendment fork phrasing — matched against the Markdown-normalized text (strip `*` emphasis markers before matching) for the fork patterns (`glulx-compatible vs native`, `vs native Godot format`) plus the literal `document once`. |
-| SC-2 | `docs/roadmap/roadmap.yaml`'s `m3-persistence` entry states the decided glulx-compatible format and no longer carries the fork phrasing. | structural | Read `m3-persistence` in `roadmap.yaml`; assert the decision statement is present and zero occurrences of the fork phrasing remain in the entry (grep the entry + surrounding text). |
+| SC-2 | `docs/roadmap/roadmap.yaml`'s `m3-persistence` entry states the decided glulx-compatible format and no longer carries the fork phrasing. | structural | Read the `m3-persistence` entry (`description` + `acceptance` + `files`); assert the `description` names the decided glulx-compatible format (contains `glulx-compatible` and states the decision as the adopted, not candidate, format), and zero matches — within the entry's own text, Markdown-normalized — for the fork patterns (`glulx-compatible vs`, `vs native`, `document once`). |
 | SC-3 | The undecided framing is absent roadmap-wide. | structural | Grep `docs/roadmap/` for fork-pattern matches — against text normalized by stripping `*` emphasis markers — for the patterns (`glulx-compatible vs`, `vs native Godot`, `document once`); assert zero matches. |
 | SC-4 | The M3 milestone's other content, the M7 item, and all milestone statuses are bit-identical to their pre-amendment state — only the format-decision passages changed. | structural | `git diff` of the amendment commit: assert only `docs/roadmap/README.md` and `docs/roadmap/roadmap.yaml` are touched; assert the touched hunks show changes only within the format-decision passage (M3 text and the yaml `description`), with `serial.c`/RNG-detstate lines, the M3 acceptance line, M7 text, and every `status:` line unchanged. |
 
@@ -52,7 +52,7 @@ Session-established facts the statement applies to: roadmap `README.md` M3 carri
 | Reference | Relationship | Status |
 |---|---|---|
 | glulxe_gd#3 | Sibling roadmap amendment (RNG); its Not-Included section explicitly reserved the save-format decision as out of its scope — this record consumes that reservation. Merge-order awareness only (the two amendments touch the same yaml `description` line; they reconcile as they merge) | satisfied (as scope boundary, not as prerequisite) |
-| `docs/roadmap/README.md`, `docs/roadmap/roadmap.yaml` | The deliverable's target files | pending | Current fork text at lines cited in Documentation Sources. |
+| `docs/roadmap/README.md`, `docs/roadmap/roadmap.yaml` | The deliverable's target files — the M3 decision passages R-1 and R-2 edit | pending |
 
 ## 6. Traceability
 
@@ -69,7 +69,7 @@ Session-established facts the statement applies to: roadmap `README.md` M3 carri
 | Roadmap README, M3 section | document (repos-side) | `dev/addons/glulxe_gd/docs/roadmap/README.md` M3 (decision text line 26) | Read 2026-12-29: "format decision (**glulx-compatible** vs **native Godot format** — document once)" |
 | Roadmap YAML, m3-persistence | document (repos-side) | `dev/addons/glulxe_gd/docs/roadmap/roadmap.yaml` m3-persistence (description line 21) | Read 2026-12-29: "serial.c port (save/restore/undo) + RNG detstate; format decision glulx-compatible vs native" |
 | Roadmap README, M7 | document (repos-side) | `dev/addons/glulxe_gd/docs/roadmap/README.md` M7 (line 45) | Read 2026-12-29: "save-format interop tests vs Gargoyle" |
-| glulxe_gd#3 spec | artifact (this store) | `.issues/3/spec.md` §1 Approach, §2 Not Included | Read 2026-12-29: "The save-format decision itself — remains open at M3 (glulx-compatible vs native Godot format)" |
+| glulxe_gd#3 spec | artifact (this store) | `.issues/3/spec.md` §2 Not Included | Read 2026-12-29: "The save-format decision itself — remains open at M3 (glulx-compatible vs native Godot format)" |
 | Developer statement | session record | Session 2026-12-29 chat | Quoted verbatim in §1.6 |
 
 ## 8. Cost Frame

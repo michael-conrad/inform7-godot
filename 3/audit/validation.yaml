@@ -19,3 +19,24 @@ spec:
         ground: "R-3's removal duty operates today only in the port notes, verified by SC-4's instrument, but the table mapped R-3 to SC-3 alone, and SC-4's criterion text did not state the old-phrasing-absence check its instrument carries."
         remediation: "SC-4's criterion now states the no-leftover-RNG-decision-phrasing check explicitly; traceability maps R-3 to SC-3, SC-4."
     notes: "all other classes and families passed: classes 1-4 and 6-10, causal sufficiency, problem fit, fabricated claims, internal contradiction, escape hatches, scope narrowness, cross-reference sufficiency, decomposition, safety"
+  round_2:
+    verdict: FAIL
+    dispatch: "fresh-context spec validation reviewer round 2, 2026-12-29 (ses_d3d6ecdb2ffeCJX7DgKmmJU5cF)"
+    negative_space:
+      negation: yes
+      preservation: yes
+    repo_boundary:
+      scope_containment: yes
+      home_containment: yes
+    findings:
+      - class: "incapable instrument (class 5)"
+        ground: "R-1's parity element (exact port, seeded runs sequence-identical) lived only in SC-2's criterion; SC-2's instrument grepped tokens (xoshiro128, carve-out), so a weaker wording passed; SC-1's four-token grep likewise cannot distinguish exact port from weaker wording."
+        remediation: "SC-1 and SC-2 instruments now also grep the parity wording itself (exact or sequence-identical) in the item's own text; SC-1's criterion names sequence parity."
+      - class: "gap analysis (machine-surface granularity unexercised)"
+        ground: "R-4's no-mega-item / detstate-residency had only a README-surface check (SC-5); a YAML m1 item bundling detstate passed SC-1, SC-3, and SC-5."
+        remediation: "SC-5's instrument now reads both surfaces — README M1 section and roadmap.yaml m1 item — and greps that detstate appears in neither M1 item text."
+      - class: "cross-reference sufficiency (citation location)"
+        ground: "The Dependencies and Documentation Sources rows cited .tools/ref-terp/src/glulxe/osdepend.c unqualified; the filing repo (inform7-godot submodule) has no .tools/ tree — the file lives in the parent repo's provisioned oracle."
+        remediation: "All three citations of the path (intent preamble, Dependencies row, Documentation Sources row) now qualify it as the parent repo (inform7-godot-dev) provisioned oracle."
+    notes: "classes 1-4, 6-9 and the remaining families passed; round-1 remediations verified present in the artifact"
+
