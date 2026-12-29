@@ -193,5 +193,80 @@ spec:
         scope: "contained"
         home: "contained"
     - cycle: 4
+      verdict: FAIL
+      findings:
+        - id: F1
+          class: [cross-reference-sufficiency, internal-contradiction]
+          where: [§1 Approach Chosen, §1 Key Design Decisions, R-4]
+          ground: >-
+            The reference load path never runs perform_verify — main.c loads via
+            is_gamefile_valid, setup_vm, execute_loop only, and perform_verify is
+            called solely from the runtime verify opcode. The load-path-parity
+            framing and the "no port-only rejection policy is added" claim therefore
+            misstated the cited source; setup_vm also reads only seven header fields,
+            with magic/version read in is_gamefile_valid.
+          remediation: >-
+            Approach and KD-2 restated: magic/version per is_gamefile_valid; seven
+            header fields + fatal guards per setup_vm; checksum and file-length
+            checks per perform_verify's algorithm performed at load per the stub's
+            mandate, with the reference's runtime-verify invocation stated.
+        - id: F2
+          class: [invented-requirement, traceability-orphan]
+          where: [R-2 second sentence, SC-15]
+          ground: >-
+            The double-load contract traced to nothing in the provenance — all three
+            anchors are single-load statements and upstream glulxe has no reload path.
+          remediation: >-
+            R-2's double-load sentence and the old SC-15 removed; reload semantics
+            recorded as a deliberate exclusion in §2 with its ground; §9's double-load
+            row reworded to the exclusion.
+        - id: F3
+          class: cross-reference-sufficiency
+          where: [SC-13]
+          ground: >-
+            The "only the header-length guard can reject" isolation claim was false —
+            perform_verify's length guards also fire on a 35-byte input.
+          remediation: >-
+            SC-13's instrument reworded: the 35-byte truncation keeps valid
+            magic/version so those checks pass, and the loader must reject via its
+            length/header guards before reading past the input — no false
+            single-guard attribution.
+        - id: F4
+          class: [gap-analysis, incapable-instrument]
+          where: [SC-5]
+          ground: >-
+            Pinning the flip "beyond the version field" leaves offsets 8-35 (header
+            fields) eligible, where a flip can trip the R-4(c) guards, so checksum-only
+            isolation was not guaranteed.
+          remediation: >-
+            SC-5 pins the flipped byte at an offset >= 36, outside the header
+            entirely — magic, version, and header-guard fields untouched.
+        - id: F5
+          class: gap-analysis
+          where: [SC-4]
+          ground: >-
+            The reference has two version guards (below 0x00020000, above 0x000301FF);
+            a single version mutation leaves one window boundary unexercised.
+          remediation: >-
+            SC-4 now feeds both a below-window (0x0001FFFF) and an above-window
+            (0x00030200) version mutation, each checksum-recomputed.
+        - id: F6
+          class: negative-space
+          where: [§1 Key Design Decisions, §2]
+          ground: >-
+            The accept side of the parity bar ("no port-only rejection", "acceptance
+            behavior matches the reference") carried no criterion: no SC showed a
+            reference-accepted warn-and-load file is accepted by the port.
+          remediation: >-
+            New SC-15: a crafted valid file with a misaligned ENDMEM (passing all
+            R-4(a)-(c) checks) is accepted. R-4 gained the SHALL NOT reject clause;
+            §2's alignment bullet now points at SC-15.
+      negative_space:
+        negation: "yes — accept-side parity now carried by SC-15"
+        preservation: "yes"
+      repo_boundary:
+        scope: "contained"
+        home: "contained"
+    - cycle: 5
       verdict: pending
       findings: []
