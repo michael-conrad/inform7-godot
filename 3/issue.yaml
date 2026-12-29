@@ -1,10 +1,12 @@
 title: 'Roadmap: add exact RNG port item (random/set_random + xoshiro128**) and resolve
   the M3 RNG deferral'
-status: open
+status: closed
 labels:
 - in-pr
 body: ''
 created_at: '2026-12-29T15:55:36+00:00'
-updated_at: '2026-12-29T16:42:51+00:00'
+updated_at: '2026-12-29T16:50:35+00:00'
 remote_url: https://github.com/michael-conrad/inform7-godot/issues/3
 github_url: 'true'
+closed_at: '2026-12-29T16:50:35+00:00'
+close_reason: completed
