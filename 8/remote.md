@@ -1,0 +1,126 @@
+## 1. Intent and Executive Summary
+
+**Problem Statement** — `GlulxeVM.load_story()` is a stub: it cannot verify or parse any
+story file, so no Glulx image can enter the VM. Every downstream milestone (M1 opcode
+execution, M2 text I/O, M3+ saves) needs a loaded, verified memory image, and M0's
+exit gate — a memory-map dump of the compiled sample story matching the reference
+`glulxdump` output — cannot run while the loader is a stub.
+
+**Root Cause / Motivation** — The port began as a skeleton: `load_story()` was declared
+with its M0 contract but left unimplemented ("implement in M0"). The loader is the
+single entry point where header validation and image placement must be exact, because
+M1–M6 acceptance gates all diff transcripts/resources against the reference
+interpreter — a loader that mis-parses the header or accepts corrupt images silently
+poisons every later gate.
+
+**Approach Chosen** — Port the load path of upstream glulxe (`main.c`) in GDScript
+inside `GlulxeVM.load_story(bytes)`: verify magic and version window per Glulx Spec
+3.1.3 §1.4; parse the nine 32-bit header fields into named VM state members through
+the existing `GlulxMemory` big-endian accessors; place the stored initial image into
+memory with zero-fill to ENDMEM per §1.2; validate the checksum with perform_verify
+parity (sum of the entire initial memory as big-endian 32-bit integers, checksum field
+treated as zero, per §1.4); return true/false without executing story code.
+
+**Alternatives Considered & Why Discarded**
+
+- Deferring checksum/version validation to M1 execution — discarded: the M0 exit gate
+  names dump parity for the loaded image, and accepting a corrupt image at M0 shifts
+  every later transcript-diff gate onto a suspect foundation.
+- A bespoke header parse instead of the `GlulxMemory` accessors — discarded:
+  `GlulxMemory` is the port's single big-endian memory surface; a second access path
+  creates drift between the loader and the VM core.
+- Loading via Blorb extraction — discarded: M0's input is a bare `.ulx`; Blorb is M4
+  scope.
+- Parsing header fields without placing the initial image — discarded: the M0 exit
+  gate's dump parity requires the memory map, not the header alone.
+
+**Key Design Decisions**
+
+- Named VM state members for all nine header fields (magic, version, ramstart,
+  extstart, endmem, stacksize, startfunc, decodingtbl, checksum), matching glulxe.h's
+  globals where they exist and adding the rest.
+- Checksum computed with the field zeroed per §1.4 — parity with glulxe's
+  `perform_verify`.
+- `load_story` returns a boolean and performs no dispatch: execution stays M1; the
+  loaded/not-loaded state is binary.
+
+**User Intent / Original Prompt** — verbatim, dated:
+
+- 2026-12-29, developer: "create spec for next item (M0 item 3)".
+- `docs/roadmap/README.md` (this repo), M0 item 3: "`GlulxeVM.load_story()`: parse
+  Glulx header (magic/version/sizes/start/decoding table/checksum)."
+- `docs/roadmap/README.md`, M0 exit: "memory-map dump of the compiled sample story
+  build matches `glulxdump` output."
+- `vm/GlulxeVM.gd` stub comment (current code): "M0: verify 'Glul' magic; capture
+  start-func address, mem/stack sizes, decoding-table addrs per the Glulx file-format
+  spec; validate checksum (perform_verify parity with C)."
+
+## 2. Not Included
+
+- Story execution and opcode dispatch — M1 scope.
+- String decoding — M1 scope.
+- Glk window/stream/event I/O — M2 scope.
+- Save/restore/undo — M3 scope; graphics — M4; sound — M5; soak/fuzz harness — M6;
+  accel/float ports — M7.
+- Blorb (`.gblorb`) container handling — M4 scope; M0's input is a bare `.ulx`.
+- The `turn_diff.gd` transcript harness (M1 stub) — out of scope; the M0 dump check is
+  a separate headless script.
+- Alignment re-validation beyond what the reference load path checks (Glulx Spec
+  §1.2/§1.3 256-byte alignment constraints) — not named by the M0 item; perform_verify
+  parity governs what is checked.
+
+## 3. Requirements
+
+- **R-1** — `GlulxeVM.load_story()` SHALL parse the game-file header per Glulx Spec
+  3.1.3 §1.4: the nine 32-bit big-endian fields at addresses 0–35 — magic, version,
+  RAMSTART, EXTSTART, ENDMEM, stack size, start function, decoding table, checksum —
+  and SHALL store each in a named VM state member, reading through `GlulxMemory`'s
+  big-endian accessors.
+- **R-2** — `load_story()` SHALL place the game file's stored initial memory (EXTSTART
+  bytes) into the VM's memory map and zero-fill the range from EXTSTART to ENDMEM per
+  Glulx Spec §1.2 (the M0 exit gate's dump requires the memory map, not the header
+  alone).
+- **R-3** — `load_story()` SHALL verify the magic number ('Glul') and the version
+  field, accepting game files from version 2.0.0 through 3.1.x inclusive per Glulx
+  Spec §1.4, and SHALL NOT accept any other magic or version — returning false and
+  leaving the VM's memory, pc, and stack state unchanged from before the call.
+- **R-4** — `load_story()` SHALL validate the checksum with perform_verify parity: the
+  sum of the entire initial memory contents considered as big-endian 32-bit integers
+  with the checksum field itself treated as zero (Glulx Spec §1.4), and SHALL NOT
+  accept a file whose checksum does not match — returning false with the same
+  unchanged-state rejection as R-3.
+- **R-5** — `load_story()` SHALL NOT execute story code: no opcode dispatch, no
+  function-call setup, no Glk invocation, and no pc advancement during the load call
+  (execution begins in the M1 execute loop, not in this deliverable).
+- **R-6** — the deliverable SHALL NOT modify `vm/GlulxMemory.gd`, `glk/GlkShim.gd`, or
+  `glk/Gestalt.gd`: the loader consumes their existing accessor, shim, and gestalt
+  behavior unchanged, and the change puts those behaviors at risk.
+
+## 8. Cost Frame
+
+- **SC-1** — acting costs one static read; skipping it accepts a header parse that
+  never materialized into field extraction.
+- **SC-2** — acting costs one headless Godot run plus one `glulxdump` run; skipping it
+  lets a wrong layout or image placement into M1, where every later transcript diff
+  inherits the error.
+- **SC-3/SC-4** — acting costs two headless runs on mutated copies; skipping them
+  leaves acceptance of corrupt or wrong-generation files silent, poisoning all
+  downstream gates.
+- **SC-5** — acting costs the assertions already inside the SC-2 run; skipping it
+  risks execution semantics bleeding into M0.
+- **SC-6** — acting costs one `git diff`; skipping it risks silent drift in the
+  memory/Glk surfaces the whole port depends on.
+
+## 4. Success criteria
+
+| ID | Criterion | Class | Instrument |
+|----|-----------|-------|------------|
+| SC-1 | The load path in `vm/GlulxeVM.gd` extracts all nine header fields (magic, version, RAMSTART, EXTSTART, ENDMEM, stack size, start function, decoding table, checksum) into named VM state members via `GlulxMemory` big-endian reads. | structural | Static read of `vm/GlulxeVM.gd` asserting each of the nine extractions exists and calls the `GlulxMemory` accessors — no execution. |
+| SC-2 | Loading the compiled sample story (parent `dev/builds/disenchantment-bay.ulx`) returns true and produces a memory-map dump whose header fields and initial memory contents match `glulxdump`'s output for the same file. | behavioral | Headless Godot run (parent `scripts/godot.sh`) of the M0 dump script calling `load_story` and printing the memory map; diff against `glulxdump` on the same `.ulx`; zero divergence. This is the roadmap M0 exit gate. |
+| SC-3 | A file with a non-Glulx magic number, or a Glulx file whose version field is outside 2.0.0–3.1.x, is rejected: `load_story` returns false and the VM's memory, pc, and stack state are unchanged from before the call. | behavioral | Headless run feeding a crafted bad-magic file (junk bytes) and a version-mutated copy of the sample with its checksum recomputed (so only the version check can fire); assert false and pre/post state equality. |
+| SC-4 | A corrupted story file — one byte of the sample flipped anywhere in the initial image — is rejected by checksum validation with the same unchanged-state rejection as SC-3. | behavioral | Headless run on a byte-flipped copy of the sample; assert false and unchanged state. |
+| SC-5 | During a successful load, no story code runs: pc and prevpc remain at their pre-load values and no GlkShim method is invoked during the call. | behavioral | The SC-2 headless run additionally asserts pc/prevpc unchanged across the call and observes zero GlkShim invocations during it (a counting shim substitute injected by the dump script). |
+| SC-6 | `vm/GlulxMemory.gd`, `glk/GlkShim.gd`, and `glk/Gestalt.gd` are byte-identical to their committed pre-change content. | structural | `git diff --exit-code` on the three paths at PR boundary; byte-identity is the preservation check R-6 names. |
+
+> Full spec and plan artifacts: https://github.com/michael-conrad/inform7-godot/tree/issues-data/8/
+> Artifacts pointer (AI-facing, branch-relative): `8/` on the `issues-data` branch.
