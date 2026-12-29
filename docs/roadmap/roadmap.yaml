@@ -6,7 +6,7 @@ items:
     status: proposed
     description: parent dev project, reference glulxe+cheapglk build, inform7 CLI/Docker story builds, Glulx header parse
     acceptance: memory-map dump of the compiled sample story build matches glulxdump
-    files: [addons/glulxe_gd/vm/GlulxeVM.gd, docs/spec/glulxe-port-notes.md]
+    files: [vm/GlulxeVM.gd, docs/spec/glulxe-port-notes.md]
   - id: m1-core-vm-headless
     status: proposed
     description: core opcodes (incl. random/set_random), calls/stubs, heap, string decoding, searches, gestalt; 32-bit masking discipline; exact port of osdepend.c's seeded xoshiro128** RNG (seeded runs sequence-identical to the reference interpreter; seed 0 = native entropy carve-out)
@@ -15,7 +15,7 @@ items:
     status: proposed
     description: Glk text windows/streams -> RichTextLabel; line/char events via await; core selector set; first story compile
     acceptance: scripted playthrough of the adopted sample story transcript-identical, both endings (per the parent-side landing record)
-    files: [addons/glulxe_gd/glk/GlkShim.gd, parent:dev/test/games (adopted sample story)]
+    files: [glk/GlkShim.gd, parent:dev/test/games (adopted sample story)]
   - id: m3-persistence
     status: proposed
     description: serial.c port (save/restore/undo) + RNG detstate; save format decided glulx-compatible (the reference serial.c on-disk format), grounded on the reference-parity acceptance gates and the M7 interop gate
@@ -24,12 +24,12 @@ items:
     status: proposed
     description: BlorbReader Pict chunks, graphics windows (wintype 5), image_draw family, rect ops, gestalt honesty
     acceptance: media smoke cover renders at right place/size vs garglk reference screenshot
-    files: [addons/glulxe_gd/resources/BlorbReader.gd, test/games/media_smoke/media_smoke.ni]
+    files: [resources/BlorbReader.gd, test/games/media_smoke/media_smoke.ni]
   - id: m5-sound
     status: proposed
     description: sound chunks -> AudioStreamPlayer channels, play_ext notify/volume/looping, schannel surface
     acceptance: cues fire at scripted moments; notify callbacks reach story logic
-    files: [addons/glulxe_gd/glk/GlkShim.gd]
+    files: [glk/GlkShim.gd]
   - id: m6-full-surface-soak
     status: proposed
     description: hyperlink/mouse/timer events; fuzz harness (random valid commands) across stories

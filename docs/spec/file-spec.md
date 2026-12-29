@@ -15,12 +15,12 @@ All `res://` paths inside the addon assume placement at `addons/glulxe_gd/` (e.g
 
 | Path | Contents |
 |---|---|
-| `addons/glulxe_gd/plugin.cfg`, `plugin.gd` | standard Godot addon registration (runtime-only addon) |
-| `addons/glulxe_gd/vm/GlulxeVM.gd` | the port: story-file load, `execute_loop` port, call frames, heap, serial |
-| `addons/glulxe_gd/vm/GlulxMemory.gd` | big-endian memory accessors over `PackedByteArray` (implemented) |
-| `addons/glulxe_gd/glk/GlkShim.gd` | Glk API surface: verified selector IDs, event signals, `select()` await model (implemented constants) |
-| `addons/glulxe_gd/glk/Gestalt.gd` | capability constants (verified; shim reports honestly) |
-| `addons/glulxe_gd/resources/BlorbReader.gd` | IFF/Blorb (.gblorb) parser → story chunk + Pict/Snd resources |
+| `plugin.cfg`, `plugin.gd` (repo root) | standard Godot addon registration (runtime-only addon) |
+| `vm/GlulxeVM.gd` | the port: story-file load, `execute_loop` port, call frames, heap, serial |
+| `vm/GlulxMemory.gd` | big-endian memory accessors over `PackedByteArray` (implemented) |
+| `glk/GlkShim.gd` | Glk API surface: verified selector IDs, event signals, `select()` await model (implemented constants) |
+| `glk/Gestalt.gd` | capability constants (verified; shim reports honestly) |
+| `resources/BlorbReader.gd` | IFF/Blorb (.gblorb) parser → story chunk + Pict/Snd resources |
 | `docs/spec/*.md` | this file, Glk shim API (selector surface + Godot mapping), port notes |
 | `docs/roadmap/` | porting roadmap (README + machine-readable YAML) |
 | `test/games/` (submodule) | in-repo test stories (media smoke); the harness's sample story lives in the parent repo's test tree (`dev/test/games/`, inform7-godot-dev#10) |
