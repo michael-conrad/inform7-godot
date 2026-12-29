@@ -1,0 +1,21 @@
+spec:
+  round_1:
+    verdict: FAIL
+    dispatch: "fresh-context spec validation reviewer, 2026-12-29 (ses_d3d7a724effeotWT9w1tzO4aBK)"
+    negative_space:
+      negation: no
+      preservation: yes
+    repo_boundary:
+      scope_containment: yes
+      home_containment: yes
+    findings:
+      - class: "incapable instrument (class 5)"
+        ground: "R-2's SHALL NOT (no native-Godot-RNG alternative for the seeded path) mapped only to presence-based SC-2; a re-presented either/or passes the grep. YAML m1 item (SC-1) had no R-2 mapping and no absence check."
+        remediation: "added SC-7: absence criterion — grep RNG-context passages of both roadmap files for alternative-presenting phrasing (Godot RNG, native RNG, either/or construct); zero hits; every 'native' occurrence names the seed-0 entropy exception. Traceability: R-2 now maps SC-2, SC-7. Edge case added so the check does not over-match the carve-out wording."
+      - class: "traceability / gap analysis"
+        ground: "R-5 enumerates three landmine-#5 elements; SC-4's criterion and instrument covered only the decision + carve-out — the 'M3 keeps detstate capture' element had no check."
+        remediation: "SC-4 criterion and instrument extended to cover the third element (M3-detstate arrangement in landmine #5)."
+      - class: "traceability, both directions (mapping under-reports)"
+        ground: "R-3's removal duty operates today only in the port notes, verified by SC-4's instrument, but the table mapped R-3 to SC-3 alone, and SC-4's criterion text did not state the old-phrasing-absence check its instrument carries."
+        remediation: "SC-4's criterion now states the no-leftover-RNG-decision-phrasing check explicitly; traceability maps R-3 to SC-3, SC-4."
+    notes: "all other classes and families passed: classes 1-4 and 6-10, causal sufficiency, problem fit, fabricated claims, internal contradiction, escape hatches, scope narrowness, cross-reference sufficiency, decomposition, safety"

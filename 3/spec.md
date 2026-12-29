@@ -95,9 +95,10 @@ Per-SC: the greps and reads are local file checks costing seconds at verify; the
 - The README/YAML twins are edited in lockstep — SC-2 and SC-3's instruments span both files, so a one-sided edit fails.
 - The seed-0 path must not be presented as deterministic — SC-2's instrument requires the carve-out named in the added item.
 - The "glulx-compatible vs native" phrasing legitimately remains for the save format in M3 — SC-3's instrument must not over-match and demand its removal from the save-format context.
+- SC-7's absence check must not over-match the word "native" itself — "native" legitimately appears in the seed-0 entropy carve-out; the instrument targets alternative-presenting phrasing (an either/or naming a Godot RNG as the seeded-path algorithm), not the exception's wording.
 
 ## 10. Completion gate
 
-All of SC-1 through SC-6 pass before this deliverable is complete; partial completion is not permitted.
+All of SC-1 through SC-7 pass before this deliverable is complete; partial completion is not permitted.
 
 🤖 Co-authored with AI: deepseek-v4-pro (deepseek-v4-pro)
