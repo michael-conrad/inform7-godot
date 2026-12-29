@@ -56,5 +56,17 @@ spec:
         ground: "the port-table header aggregate (core = 7,670 lines C) is a within-passage consumer of the osdepend.c addition; no requirement or criterion stated whether the sum updates, so the table could ship with a contradictory total."
         remediation: "R-5 now SHALLs the updated aggregate (8,043 = 7,670 + 373); SC-4's criterion and instrument check the header reads 8,043; edge-case entry added naming the aggregate as a within-passage consumer."
     notes: "provenance, boundary, and source-claim verification clean; classes 1-4, 6-9 and the traceability/causal-sufficiency/problem-fit/fabricated-claims/internal-contradiction/escape-hatches/scope-narrowness/cross-reference/decomposition/safety families passed"
+  round_4:
+    verdict: PASS
+    dispatch: "fresh-context spec validation reviewer round 4, 2026-12-29 (ses_d3d608640ffeZTaq6b3m5yr3Sc)"
+    negative_space:
+      negation: yes
+      preservation: yes
+    repo_boundary:
+      scope_containment: yes
+      home_containment: yes
+    findings: []
+    notes: "zero-finding round — classes 1-10, all analysis families, negative-space check, and repo-boundary containment all pass; loop exited at this cycle"
+
 
 
