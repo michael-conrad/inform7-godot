@@ -39,7 +39,7 @@ Session discussion (the exploration record) established the facts these statemen
 - R-2 (SHALL NOT): no native-Godot-RNG alternative is presented for the deterministic (seeded) path; where the item mentions the seed-0 path, it SHALL state the spec-mandated native-entropy behavior as the exception, never as an alternative algorithm choice. [statement 1]
 - R-3 (SHALL NOT): the roadmap leaves no RNG-algorithm decision deferred to M3; the M3 milestone text SHALL retain only the RNG detstate-capture serialization duty and the save-file format decision (glulx-compatible vs native Godot format); the "port their exact RNG vs native Godot RNG — decide at M3" framing SHALL be removed from every doc that carries it. [statement 2]
 - R-4 (SHALL): the RNG work enters the roadmap as individually checkable, single-concern checklist items — one M1 item for opcodes + algorithm, detstate capture remaining its own M3 item — preserving the roadmap's per-item granularity; no monolithic multi-concern mega-item SHALL be introduced. [statement 2]
-- R-5 (SHALL): the sibling doc `docs/spec/glulxe-port-notes.md` reflects the same settled decision — the port table SHALL include `osdepend.c` with its measured line count (373), and landmine #5 SHALL state the exact-port decision (xoshiro128**, seed-0 entropy carve-out, M3 keeps detstate capture). [statement 2, "revise roadmap as needed": the amendment as discussed in session, which named the port-notes changes; consistency with R-1/R-3]
+- R-5 (SHALL): the sibling doc `docs/spec/glulxe-port-notes.md` reflects the same settled decision — the port table SHALL include `osdepend.c` with its measured line count (373) and its aggregate SHALL read 8,043 (7,670 + 373), and landmine #5 SHALL state the exact-port decision (xoshiro128**, seed-0 entropy carve-out, M3 keeps detstate capture). [statement 2, "revise roadmap as needed": the amendment as discussed in session, which named the port-notes changes; consistency with R-1/R-3]
 - R-6 (SHALL NOT / preservation): no other milestone's items or acceptance gates (M0, M2, M4–M7 and their exit lines), no status vocabulary, no other landmine, and no other port-table entry changes. [statement 2 — minimal, step-wise revision]
 
 ## 4. Success criteria
@@ -49,10 +49,11 @@ Session discussion (the exploration record) established the facts these statemen
 | SC-1 | `roadmap.yaml`'s m1 item names `random`/`set_random` and the exact `osdepend.c` xoshiro128** port with sequence parity | structural | grep the m1 item block of `docs/roadmap/roadmap.yaml` for `random`, `set_random`, `xoshiro128`, `osdepend` **and** the parity wording (`exact` or `sequence-identical`) in the item's own text; file parses clean under Python `yaml.safe_load` |
 | SC-2 | README's M1 section carries one checkbox stating the RNG port — seeded = sequence-identical to the reference interpreter; seed 0 = native entropy | structural | grep the M1 section of `docs/roadmap/README.md` for the checkbox line containing `xoshiro128`, the seed carve-out, **and** the sequence-parity wording (`sequence-identical` or `exact`) |
 | SC-3 | Neither roadmap file's M3 text carries the old RNG-algorithm either/or; M3 retains detstate capture and the save-format decision | structural | grep the M3 passages in both files: `detstate` and save-format language present; RNG-algorithm decision phrasing absent |
-| SC-4 | `glulxe-port-notes.md` port table includes `osdepend.c` with count 373; landmine #5 states the exact-port decision, the seed-0 carve-out, and that M3 keeps detstate capture, and carries no leftover RNG-algorithm decision phrasing | structural | grep the port table for `osdepend` + `373`; grep landmine #5 for `xoshiro128` + the carve-out + the M3-detstate arrangement; no "decide at M3"-style RNG-algorithm phrasing remains anywhere in the doc |
+| SC-4 | `glulxe-port-notes.md` port table includes `osdepend.c` with count 373 and its aggregate reads 8,043; landmine #5 states the exact-port decision, the seed-0 carve-out, and that M3 keeps detstate capture, and carries no leftover RNG-algorithm decision phrasing | structural | grep the port table for `osdepend` + `373` and the header for `8,043`; grep landmine #5 for `xoshiro128` + the carve-out + the M3-detstate arrangement; no "decide at M3"-style RNG-algorithm phrasing remains anywhere in the doc |
 | SC-5 | The added M1 item is one single-concern checkbox; the detstate duty remains an M3 item only | structural | read the M1 section of README **and** the m1 item of `roadmap.yaml` — each carries one single-concern item covering opcodes + algorithm; `detstate` appears in neither M1 item text (M3-only in both files) |
 | SC-6 | The diff touches only the M1/M3 passages of the two roadmap files and the named port-notes passages | structural | git diff scope inspection at verify — no hunks in M0/M2/M4–M7 sections, statuses, or other landmines/table entries |
 | SC-7 | No RNG-item text in either roadmap file presents a native-Godot-RNG alternative for the seeded path; "native" appears only as the seed-0 entropy exception | structural | grep the RNG-context passages of both files for alternative-presenting phrasing (`Godot RNG`, `native RNG`, an either/or construct); zero such hits; every `native` occurrence names the seed-0 entropy exception |
+| SC-8 | Within the touched M1/M3 passages, the unchanged content stays byte-identical: the README M1 Exit and Test story lines, the README M3 Exit line, the m1/m3 `acceptance` fields, and the non-RNG serial.c save/restore/undo text | structural | git diff inspection at verify — the hunks inside the M1/M3 passages touch only the RNG-related wording (the added item, the revised M3 RNG phrasing); the enumerated lines/fields show no changes |
 
 ## 5. Dependencies
 
@@ -73,7 +74,7 @@ Session discussion (the exploration record) established the facts these statemen
 | R-3 | SC-3, SC-4 |
 | R-4 | SC-5 |
 | R-5 | SC-4 |
-| R-6 | SC-6 |
+| R-6 | SC-6, SC-8 |
 
 ## 7. Documentation Sources
 
@@ -95,10 +96,11 @@ Per-SC: the greps and reads are local file checks costing seconds at verify; the
 - The README/YAML twins are edited in lockstep — SC-2 and SC-3's instruments span both files, so a one-sided edit fails.
 - The seed-0 path must not be presented as deterministic — SC-2's instrument requires the carve-out named in the added item.
 - The "glulx-compatible vs native" phrasing legitimately remains for the save format in M3 — SC-3's instrument must not over-match and demand its removal from the save-format context.
+- The port-table aggregate is a within-passage consumer of the `osdepend.c` addition — SC-4's instrument checks the updated sum (8,043), so the table never ships with a total that contradicts its listed entries.
 - SC-7's absence check must not over-match the word "native" itself — "native" legitimately appears in the seed-0 entropy carve-out; the instrument targets alternative-presenting phrasing (an either/or naming a Godot RNG as the seeded-path algorithm), not the exception's wording.
 
 ## 10. Completion gate
 
-All of SC-1 through SC-7 pass before this deliverable is complete; partial completion is not permitted.
+All of SC-1 through SC-8 pass before this deliverable is complete; partial completion is not permitted.
 
 🤖 Co-authored with AI: deepseek-v4-pro (deepseek-v4-pro)

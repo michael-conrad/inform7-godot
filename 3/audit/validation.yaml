@@ -39,4 +39,22 @@ spec:
         ground: "The Dependencies and Documentation Sources rows cited .tools/ref-terp/src/glulxe/osdepend.c unqualified; the filing repo (inform7-godot submodule) has no .tools/ tree — the file lives in the parent repo's provisioned oracle."
         remediation: "All three citations of the path (intent preamble, Dependencies row, Documentation Sources row) now qualify it as the parent repo (inform7-godot-dev) provisioned oracle."
     notes: "classes 1-4, 6-9 and the remaining families passed; round-1 remediations verified present in the artifact"
+  round_3:
+    verdict: FAIL
+    dispatch: "fresh-context spec validation reviewer round 3, 2026-12-29 (ses_d3d679575ffeRx0ak6jDHPlsGj)"
+    negative_space:
+      negation: yes
+      preservation: no
+    repo_boundary:
+      scope_containment: yes
+      home_containment: yes
+    findings:
+      - class: "gap analysis / preservation (within-passage)"
+        ground: "R-6/SC-6 covered only hunks outside M1/M3; unchanged content inside the touched passages (README M1 Exit + Test story lines, README M3 Exit line, m1/m3 acceptance fields, non-RNG serial.c text) had no preservation criterion or check."
+        remediation: "added SC-8: the enumerated unchanged content inside the M1/M3 passages stays byte-identical; instrument is diff inspection that hunks touch only the RNG-related wording. Traceability: R-6 maps SC-6, SC-8."
+      - class: "gap analysis (boundary condition: port-table aggregate)"
+        ground: "the port-table header aggregate (core = 7,670 lines C) is a within-passage consumer of the osdepend.c addition; no requirement or criterion stated whether the sum updates, so the table could ship with a contradictory total."
+        remediation: "R-5 now SHALLs the updated aggregate (8,043 = 7,670 + 373); SC-4's criterion and instrument check the header reads 8,043; edge-case entry added naming the aggregate as a within-passage consumer."
+    notes: "provenance, boundary, and source-claim verification clean; classes 1-4, 6-9 and the traceability/causal-sufficiency/problem-fit/fabricated-claims/internal-contradiction/escape-hatches/scope-narrowness/cross-reference/decomposition/safety families passed"
+
 
