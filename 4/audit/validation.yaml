@@ -48,3 +48,7 @@ spec:
     verdict: PASS
     dispatch: "fresh-context spec reviewer round 6, 2026-12-29 (ses_d3d62685dffe1F1M0K3A1epFB4)"
     findings: []
+  blocker_revision:
+    date: "2026-12-29"
+    source: "deliverable verify review (ses_d3d55837dffe3W0Up3CSAHFmUx): #4 FAIL, one intent finding — landmine #6 of docs/spec/glulxe-port-notes.md still presented the native-format fork as an open M3 decision, outside SC scope"
+    disposition: "spec amended in place (operative-truth amendment): R-2 extended to name the landmine #6 surface; SC-5 added (landmine #6 decision naming + fork-absence); SC-4's diff scope and the completion gate updated to match; SC instruments otherwise unchanged"

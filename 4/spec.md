@@ -35,7 +35,7 @@ Session-established facts the statement applies to: roadmap `README.md` M3 carri
 ## 3. Requirements
 
 - R-1 (SHALL): the roadmap's M3 milestone records the save-file format decision as the **glulx-compatible save format** (the reference interpreter's `serial.c` on-disk format), with a one-sentence rationale naming the acceptance-gate parity discipline and the M7 interop gate as the grounds — in both `docs/roadmap/README.md` and `docs/roadmap/roadmap.yaml` (`m3-persistence`). [developer statement 1]
-- R-2 (SHALL NOT): the either/or framing is removed from every roadmap doc that carries it — no roadmap text presents the native Godot save format as an open or live candidate for M3; where the decision text survives, the native format appears only, if at all, as the option that was not chosen. [developer statement 1; roadmap M3 text as of 2026-12-29]
+- R-2 (SHALL NOT): the either/or framing is removed from every roadmap doc that carries it — no roadmap text presents the native Godot save format as an open or live candidate for M3; where the decision text survives, the native format appears only, if at all, as the option that was not chosen. The sibling doc `docs/spec/glulxe-port-notes.md` is in this removal's scope for its own fork surface: landmine #6 (its save-format landmine, companion to the landmine #5 surface this change family already edits) SHALL state the settled glulx-compatible decision and SHALL NOT carry the "either port it exactly or define a native format ... M3 decision" fork phrasing. [developer statement 1; roadmap M3 text as of 2026-12-29; blocker re-evaluation 2026-12-29 — verify-reviewer finding]
 - R-3 (SHALL NOT — preservation): every M3 element other than the format decision — the `serial.c` port duty (save/restore/undo), RNG detstate capture, the exit criterion (save → quit → restore → continue, transcript identical; undo chain works), and M3's `proposed` status — is unchanged by the amendment; no other milestone's text or status changes. [developer statement 1 — the directive names only the format decision as the change's subject; the either/or fork text (§1.6, observed roadmap state 2026-12-29) is the only passage carrying the undecided framing, so the preservation bound is the statement's subject-matter bound plus that observed state]
 
 ## 4. Success criteria
@@ -45,7 +45,8 @@ Session-established facts the statement applies to: roadmap `README.md` M3 carri
 | SC-1 | `docs/roadmap/README.md`'s M3 section states the save format is glulx-compatible (the reference `serial.c` format) with the parity/interop rationale, and no longer carries the undecided either-or text. | structural | Read the M3 section (Markdown-normalized: strip `*` emphasis markers); assert presence of all four decision/rationale patterns — `glulx-compatible`, `serial.c`, `parity`, `interop` — and zero occurrences of the fork phrasing (`glulx-compatible vs native`, `vs native Godot format`, `document once`). |
 | SC-2 | `docs/roadmap/roadmap.yaml`'s `m3-persistence` entry states the decided glulx-compatible format — with the rationale grounds per R-1 — and no longer carries the fork phrasing. | structural | Read the `m3-persistence` entry's `description` (+ `acceptance` + `files`); assert presence of all four decision/rationale patterns — `glulx-compatible`, `serial.c`, `parity`, `interop` — and zero matches within the entry's own text (normalized) for the fork patterns (`glulx-compatible vs`, `vs native`, `document once`). |
 | SC-3 | The undecided framing is absent roadmap-wide. | structural | Grep `docs/roadmap/` for fork-pattern matches — against text normalized by stripping `*` emphasis markers — for the patterns (`glulx-compatible vs`, `vs native Godot`, `document once`); assert zero matches. |
-| SC-4 | The M3 milestone's other content, the M7 item, and all milestone statuses are bit-identical to their pre-amendment state — only the format-decision passages changed. | structural | `git diff` of the amendment commit: assert only `docs/roadmap/README.md` and `docs/roadmap/roadmap.yaml` are touched; assert the touched hunks show changes only within the format-decision passage (M3 text and the yaml `description`), with `serial.c`/RNG-detstate lines, the M3 acceptance line, M7 text, and every `status:` line unchanged. |
+| SC-4 | The M3 milestone's other content, the M7 item, and all milestone statuses are bit-identical to their pre-amendment state — only the format-decision passages changed. | structural | `git diff` of the amendment commit: assert only `docs/roadmap/README.md`, `docs/roadmap/roadmap.yaml`, and the landmine #6 passage of `docs/spec/glulxe-port-notes.md` are touched; assert the touched hunks show changes only within the format-decision passages (M3 text, the yaml `description`, landmine #6), with `serial.c`/RNG-detstate lines, the M3 acceptance line, M7 text, and every `status:` line unchanged. |
+| SC-5 | `docs/spec/glulxe-port-notes.md` landmine #6 states the settled glulx-compatible decision (reference format, ported exactly; M7 Gargoyle interop context) and carries no fork phrasing presenting the native format as a live M3 choice. | structural | Read landmine #6: assert presence of `glulx-compatible` and the decided framing (`Decided` + port-exactly/interop wording); assert zero matches for the fork patterns (`or define a native format`, `M3 decision`). |
 
 ## 5. Dependencies
 
@@ -59,8 +60,8 @@ Session-established facts the statement applies to: roadmap `README.md` M3 carri
 | Requirement | SCs |
 |---|---|
 | R-1 | SC-1, SC-2 |
-| R-2 | SC-2, SC-3 |
-| R-3 | SC-4 |
+| R-2 | SC-2, SC-3, SC-5 |
+| R-3 | SC-4, SC-5 |
 
 ## 7. Documentation Sources
 
@@ -70,7 +71,8 @@ Session-established facts the statement applies to: roadmap `README.md` M3 carri
 | Roadmap YAML, m3-persistence | document (repos-side) | `dev/addons/glulxe_gd/docs/roadmap/roadmap.yaml` m3-persistence (description line 21) | Read 2026-12-29: "serial.c port (save/restore/undo) + RNG detstate; format decision glulx-compatible vs native" |
 | Roadmap README, M7 | document (repos-side) | `dev/addons/glulxe_gd/docs/roadmap/README.md` M7 (line 45) | Read 2026-12-29: "save-format interop tests vs Gargoyle" |
 | glulxe_gd#3 spec | artifact (this store) | `.issues/3/spec.md` §2 Not Included | Read 2026-12-29: "The save-format decision itself — remains open at M3 (glulx-compatible vs native Godot format)" |
-| Developer statement | session record | Session 2026-12-29 chat | Quoted verbatim in §1.6 |
+| developer statement | session record | Session 2026-12-29 chat | Quoted verbatim in §1.6 |
+| Port-notes landmine #6 | document (repos-side) | `docs/spec/glulxe-port-notes.md` landmine 6 | Read 2026-12-29: the surviving fork phrasing found by the verify reviewer (blocker re-evaluation 2026-12-29, R-2 scope extension) |
 
 ## 8. Cost Frame
 
@@ -85,6 +87,6 @@ Session-established facts the statement applies to: roadmap `README.md` M3 carri
 
 ## 10. Completion gate
 
-Every success criterion (SC-1 through SC-4) passes before this deliverable is complete. Partial implementation — for example, updating one of the two roadmap files, or updating M3 M-text but leaving the fork phrasing behind — is not permitted; the amendment is complete only when the full criterion set passes on the amendment commit.
+Every success criterion (SC-1 through SC-5) passes before this deliverable is complete. Partial implementation — for example, updating one of the two roadmap files, or updating M3 M-text but leaving the fork phrasing behind — is not permitted; the amendment is complete only when the full criterion set passes on the amendment commit.
 
 🤖 Co-authored with AI: GLM-5.3-Flash (glm-5.3-flash)
