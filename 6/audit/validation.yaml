@@ -48,3 +48,31 @@ spec:
       sources row corrected to the real carriers; the class_name claim
       removed (scan-visibility grounded on consumption alone); the docs
       consumer claim recorded scoped, not universal, with the fallback.
+  - cycle: 2
+    verdict: FAIL
+    findings:
+      - class: "internal contradiction (sweep vs preservation, residual)"
+        ground: >-
+          SC-4's admissible set still omitted the preserved consumer-side
+          deployment references (file-spec.md's mount/placement/harness
+          statements, README's invocation line, NOTICE's contract line) that
+          remain true post-restructure.
+      - class: "invented requirement"
+        ground: >-
+          R-6/SC-6 (rename-history continuity) traced to no developer
+          statement or observed failure, and is a logical consequence of
+          SC-2's R100 mandate — derivative verification.
+      - class: "fabricated claims (residual)"
+        ground: >-
+          "an exercised, working surface (inform7-godot-dev#5 SC-9)" cited
+          an unverified criterion of an open parent issue rather than an
+          executed run.
+    remediation: >-
+      SC-4's admissible set extended to the enumerated consumer-side
+      deployment statements (README mount + invocation, NOTICE contract
+      line, file-spec.md :8/:11-12/:41/:44), with roadmap.yaml's stale
+      internal-layout hits named as the content commit's update targets;
+      R-6/SC-6 deleted (traceability and cost frame updated); the
+      SC-9-exercise claim re-grounded on this session's executed harness
+      run (exit 2 + stub message, capture /tmp/opencode/runtests.log,
+      2026-12-29) with a Documentation Sources row recording the execution.

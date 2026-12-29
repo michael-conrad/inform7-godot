@@ -6,7 +6,7 @@
 
 **Root Cause / Motivation:** The layout was authored by this project's own earlier agent sessions — a self-introduced defect, now corrected at its source rather than worked around in consumers. Evidence (2026-12-29, parent-side headless import during inform7-godot-dev#5's setup): `SCRIPT ERROR: Parse Error: Preload file "res://addons/glulxe_gd/vm/GlulxeVM.gd" does not exist` on the parent's references, and identically the plugin's own internal preloads (e.g. `GlulxeVM.gd:23` preloading `res://addons/glulxe_gd/vm/GlulxMemory.gd`) fail under the nested mount. The consuming-side record is inform7-godot-dev#13; this record owns the source-side correction.
 
-**Approach Chosen:** Move the plugin's deployable content (`addons/glulxe_gd/plugin.cfg`, `plugin.gd`, `plugin.gd.uid`, `vm/`, `glk/`, `resources/`) to the repository root in **two commits**: (1) the **pure-move commit** — renames only, every file's content byte-identical to its pre-move state (`R100` similarity, no added/modified lines); (2) the **content commit** — the additive and update content (`docs/.gdignore`, the self-reference updates R-4 names, and nothing else). `docs/` and `test/` remain in the repo: `docs/` gains a `.gdignore` marker (never consumed by a project), while `test/` stays scan-visible **deliberately** — the parent's harness entry (`scripts/run_tests.sh`, inform7-godot-dev) loads the stub at `res://addons/glulxe_gd/test/harness/turn_diff.gd`, an exercised, working surface (inform7-godot-dev#5 SC-9) that a `.gdignore` would break. Self-references inside the repo are swept and updated in the content commit. Every internal `res://` path and the README's mount instruction then hold exactly as written.
+**Approach Chosen:** Move the plugin's deployable content (`addons/glulxe_gd/plugin.cfg`, `plugin.gd`, `plugin.gd.uid`, `vm/`, `glk/`, `resources/`) to the repository root in **two commits**: (1) the **pure-move commit** — renames only, every file's content byte-identical to its pre-move state (`R100` similarity, no added/modified lines); (2) the **content commit** — the additive and update content (`docs/.gdignore`, the self-reference updates R-4 names, and nothing else). `docs/` and `test/` remain in the repo: `docs/` gains a `.gdignore` marker (never consumed by a project), while `test/` stays scan-visible **deliberately** — the parent's harness entry (`scripts/run_tests.sh`, inform7-godot-dev) loads the stub at `res://addons/glulxe_gd/test/harness/turn_diff.gd`, a surface executed this session (2026-12-29: `scripts/run_tests.sh` → exit 2 with the deliberate stub message; capture `/tmp/opencode/runtests.log`, parent workspace) that a `.gdignore` would break. Self-references inside the repo are swept and updated in the content commit. Every internal `res://` path and the README's mount instruction then hold exactly as written.
 
 **Alternatives Considered & Why Discarded:**
 - Parent-side remount + tracked symlink bridge (the earlier parent-side proposal) — discarded on the developer's explicit rejection (2026-12-29: "a symlink is a fucking script kiddie hack"): it works around the defect in the consumer instead of correcting it at the source it belongs to.
@@ -16,7 +16,7 @@
 
 **Key Design Decisions:**
 1. Two-commit restructure: pure-move commit (renames only, `R100`) then a content commit (`.gdignore`, self-reference updates) — the preservation facts are auditable per commit.
-2. `docs/.gdignore` only — `test/` stays visible for the harness-consumption ground stated above (the parent's harness entry is the exercised, working surface; no parse-cleanliness claim is made about the harness script — its scan-visibility is decided by consumption, not by content inspection).
+2. `docs/.gdignore` only — `test/` stays visible for the harness-consumption ground stated above (the parent's harness entry was executed this session, exit 2 + stub message, capture `/tmp/opencode/runtests.log`; no parse-cleanliness claim is made about the harness script — its scan-visibility is decided by consumption, not by content inspection).
 3. Repo-root remains non-project (no `project.godot` is added); the repo is a plugin dir with docs, exactly the deployable shape.
 4. Consumers re-sync their pointer to the restructure commit (inform7-godot-dev's records track that on their side).
 
@@ -40,7 +40,6 @@ Observed failures (2026-12-29): the parent's headless import and editor-scan cap
 - R-3 (scan-exclusion): `docs/` SHALL carry a `.gdignore` marker; `test/` SHALL NOT (the harness-consumption ground, Key Design Decision 2).
 - R-4 (self-references): The repo's own files referencing the old nested path SHALL be updated (or verifiably unaffected) so the repo reads standalone-true after the move; the README's mount instruction SHALL agree with the landed layout. The admissible residual set is enumerated by SC-4.
 - R-5 (must-not-happen): No consuming project SHALL see the plugin registered twice or under a second path — exactly one `plugin.cfg` exists in the tree, and the repo root is the single registration surface.
-- R-6 (unchanged-behavior): Git history SHALL record the restructure as renames, so blame/log continuity for the moved files survives.
 
 ## Success criteria
 
@@ -49,9 +48,8 @@ Observed failures (2026-12-29): the parent's headless import and editor-scan cap
 | SC-1 | Plugin deployable content at the repo root | structural | `git ls-tree -r --name-only HEAD` read-back: `plugin.cfg` at root; `vm/`, `glk/`, `resources/`, `plugin.gd` at root; no `addons/` directory remains in the tree |
 | SC-2 | Pure-rename move, paths byte-identical | structural | `git diff-tree -r -M --name-status <pre-move tip> <pure-move commit>`: every entry has status `R` with similarity `100` (no `M`, no `D`/`A` outside the rename set, no `R` below 100); `git grep "res://addons/glulxe_gd"` line set at the move commit identical to the pre-move tip's set |
 | SC-3 | Scan-exclusion markers as decided | structural | `test -f docs/.gdignore` passes at the restructure tip; `test -f test/.gdignore` fails (the deliberate absence) |
-| SC-4 | Self-references updated; README agrees with layout | structural | grep sweep over the repo (excluding `.git`, `.issues/`) for `addons/glulxe_gd`: every hit belongs to the enumerated admissible set — (a) the README's mount instruction (consumer-side), (b) the plugin scripts' preserved internal `res://addons/glulxe_gd/...` path lines (R-2's byte-identical set), (c) the harness comment line; no hit outside the set remains at the restructure tip |
+| SC-4 | Self-references updated; README agrees with layout | structural | grep sweep over the repo (excluding `.git`, `.issues/`) for `addons/glulxe_gd` at the restructure tip: every hit belongs to the enumerated admissible set — (a) consumer-side mount/deployment statements that remain true unchanged: `README.md` mount instruction and invocation line, `NOTICE.md`'s contract line, `docs/spec/file-spec.md`'s placement assumptions and harness invocation (:8, :11–12, :41, :44); (b) the plugin scripts' preserved internal `res://addons/glulxe_gd/...` path lines (R-2's byte-identical set); (c) the harness comment line (`test/harness/turn_diff.gd:5`). Any hit outside the set — in particular the stale internal-layout references previously at `docs/roadmap/roadmap.yaml` (:9,:18,:27,:32), which name the repo's own nested file locations — is a finding; those are the content commit's update targets and must not remain |
 | SC-5 | Single registration surface | structural | `find . -name plugin.cfg -not -path './.git/*' -not -path './.issues/*'` yields exactly one path, the repo root |
-| SC-6 | Rename-history continuity | structural | `git log --follow --oneline` at the restructure tip for each of the moved plugin files — `plugin.cfg`, `plugin.gd`, `vm/GlulxeVM.gd`, `vm/GlulxMemory.gd`, `glk/GlkShim.gd`, `glk/Gestalt.gd`, `resources/BlorbReader.gd` — lists the pre-move history entries through the rename |
 
 ## Dependencies
 
@@ -70,7 +68,6 @@ Observed failures (2026-12-29): the parent's headless import and editor-scan cap
 | R-3 | SC-3 |
 | R-4 | SC-4 |
 | R-5 | SC-5 |
-| R-6 | SC-6 |
 
 ## Documentation Sources
 
@@ -79,7 +76,7 @@ Observed failures (2026-12-29): the parent's headless import and editor-scan cap
 | Current nested layout (the defect) | code | `addons/glulxe_gd/` tree at `890b319` | read 2026-12-29 |
 | Parent-side failure captures (both error shapes) | log | `/tmp/opencode/launch-editor-5.log` (parent workspace) | read 2026-12-29 |
 | README mount instruction | doc | `README.md` | read 2026-12-29 |
-| Harness stub consumption path | code | `test/harness/turn_diff.gd` + parent `scripts/run_tests.sh` | read 2026-12-29 |
+| Harness stub consumption path | code | `test/harness/turn_diff.gd` + parent `scripts/run_tests.sh` | read 2026-12-29; executed once this session — `scripts/run_tests.sh` exit 2 + stub message, capture `/tmp/opencode/runtests.log` (2026-12-29) |
 | Repo self-references carrying the nested path (the R-4 update set) | doc | `NOTICE.md` (:8), `docs/roadmap/roadmap.yaml` (:9,:18,:27,:32), `docs/spec/file-spec.md` (:8–44) | read 2026-12-29 (grep-verified at `890b319`; `AGENTS.md` and `docs/roadmap/README.md` carry none) |
 
 ## Cost Frame
@@ -87,7 +84,6 @@ Observed failures (2026-12-29): the parent's headless import and editor-scan cap
 - SC-1/SC-5: tree read-backs, seconds; skipping leaves the layout claim unverified — the whole defect persists.
 - SC-2: diff + grep comparison, seconds; skipping leaves the pure-rename guarantee asserted, not demonstrated.
 - SC-3/SC-4: file existence + sweep, seconds; skipping risks a broken harness path or stale self-references.
-- SC-6: log --follow, seconds; skipping leaves rename continuity unproven for blame archaeology.
 
 ## Edge Cases
 
@@ -100,6 +96,6 @@ Observed failures (2026-12-29): the parent's headless import and editor-scan cap
 
 ## Completion gate
 
-Every success criterion SC-1 … SC-6 passes before this deliverable is complete; partial restructuring is not permitted.
+Every success criterion SC-1 … SC-5 passes before this deliverable is complete; partial restructuring is not permitted.
 
 🤖 Co-authored with AI: build/plan agent (deepseek-v4-pro)
