@@ -1,0 +1,50 @@
+spec:
+  round_1:
+    verdict: FAIL
+    dispatch: "fresh-context spec reviewer, 2026-12-29 (ses_d3d6bcdfbffe7uHDFtgsPrGv56)"
+    findings:
+      - class: "non-blocking traceability grounding — R-3/SC-4 preservation anchor implicit"
+        ground: "R-3 cited only [roadmap state 2026-12-29]; no explicit statement anchor"
+      - class: "wording defect — Edge Case 1 garbled rationale citation"
+        ground: "'fork phrase still present verbatim per R-2 grounds' did not state the actual hazard"
+    remediation: "R-3 grounding made explicit (subject-matter bound of developer statement 1 plus observed roadmap state); Edge Case 1 rewritten to name the yaml description line as the merge hazard surface"
+  round_2:
+    verdict: FAIL
+    dispatch: "fresh-context spec reviewer round 2, 2026-12-29 (ses_d3d6a53c9ffelUiEkD2LbCtyAr)"
+    findings:
+      - class: "defective instrument — absence patterns cannot match the actual fork text"
+        ground: "README fork text is Markdown-bold-marked ('**glulx-compatible** vs **native Godot format**'), which the literal patterns cannot match; the absence assertions would pass on a non-amended README"
+      - class: "structure deviation — Dependencies table carried a fourth Notes column"
+        ground: "standard requires exactly Reference/Relationship/Status; the merge-conflict note rode a Notes column"
+    remediation: "SC-1/SC-3 instruments match against Markdown-normalized text (strip '*' before matching); Notes column dropped, its content folded into the glulxe_gd#3 Relationship cell"
+  round_3:
+    verdict: FAIL
+    dispatch: "fresh-context spec reviewer round 3, 2026-12-29 (ses_d3d682b5cffeX6dqVgB89SfgFR)"
+    findings:
+      - class: "malformed row — Dependencies row with four columns in a three-column table"
+        ground: "the roadmap-files row carried a stray fourth cell"
+      - class: "inaccurate source location — Documentation Sources cited §1 Approach for #3 quote"
+        ground: "the quoted 'save-format decision itself' passage lives only in .issues/3/spec.md §2 Not Included"
+      - class: "non-binary instrument — SC-2 pinned no patterns and an undefined surface"
+        ground: "'grep the entry + surrounding text' and 'states the decision as the adopted, not candidate, format' were not two-reader-reproducible"
+    remediation: "roadmap row reduced to three columns with the note folded into Relationship; #3 location corrected to §2; SC-2 pattern-pinned (glulx-compatible, serial.c, parity, interop plus fork-absence patterns on the entry's own normalized text)"
+  round_4:
+    verdict: FAIL
+    dispatch: "fresh-context spec reviewer round 4, 2026-12-29 (ses_d3d641ddeffeUUYjcSoYH38X88)"
+    findings:
+      - class: "coverage gap — R-1's rationale-in-yaml clause uninstrumented"
+        ground: "SC-2 checked only format naming in the yaml; a reader could omit the rationale there and pass"
+      - class: "non-binary instrument — SC-1 positive half unpinned"
+        ground: "'contains the decision statement and rationale' named no patterns"
+    remediation: "SC-1 and SC-2 both assert presence of all four decision/rationale patterns (glulx-compatible, serial.c, parity, interop); the semantic 'adopted, not candidate' clause removed"
+  round_5:
+    verdict: FAIL
+    dispatch: "fresh-context spec reviewer round 5, 2026-12-29 (ses_d3d65be51ffeT6LpeQgxbr2sjx)"
+    findings:
+      - class: "source-fidelity defect — §1.6 claimed the developer quote reproduced README text"
+        ground: "the quote paraphrases; README carries different wording ('format decision (**...** vs **...** — document once)')"
+    remediation: "§1.6 gloss reworded: the quote paraphrases the roadmap fork text, which §7 quotes verbatim"
+  round_6:
+    verdict: PASS
+    dispatch: "fresh-context spec reviewer round 6, 2026-12-29 (ses_d3d62685dffe1F1M0K3A1epFB4)"
+    findings: []
