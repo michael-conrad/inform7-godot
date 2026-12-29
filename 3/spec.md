@@ -23,7 +23,7 @@
 **User Intent / Original Prompt.** Developer statements, session 2026-12-29, quoted verbatim:
 1. "we want the new VM in Godot to closely match the reference VM in behavior so that the gamebooks work the same."
 2. "revise roadmap as needed, be sure to keep things broken down into multiple steps to prevent agent overload"
-Session discussion (the exploration record) established the facts these statements apply to: the roadmap mentions RNG only as M3's "RNG detstate capture"; `osdepend.c` (glulxe's RNG + memory-allocation home) is absent from the port table; the reference source's own comment names the seeded algorithm xoshiro128** chosen "to aid cross-platform testing and debugging" (`.tools/ref-terp/src/glulxe/osdepend.c` lines 14–26, `glulx_setrandom`/`glulx_random`/`glulx_random_get/set_detstate` at lines 230–269); the two currently gated stories contain no randomness usage (grep over `Disenchantment Bay.i7` and `media_smoke.ni`: zero matches), which is why the deferral has not bitten yet.
+Session discussion (the exploration record) established the facts these statements apply to: the roadmap mentions RNG only as M3's "RNG detstate capture"; `osdepend.c` (glulxe's RNG + memory-allocation home) is absent from the port table; the reference source's own comment names the seeded algorithm xoshiro128** chosen "to aid cross-platform testing and debugging" (parent repo (inform7-godot-dev) provisioned oracle, `.tools/ref-terp/src/glulxe/osdepend.c` lines 14–26, `glulx_setrandom`/`glulx_random`/`glulx_random_get/set_detstate` at lines 230–269); the two currently gated stories contain no randomness usage (grep over `Disenchantment Bay.i7` and `media_smoke.ni`: zero matches), which is why the deferral has not bitten yet.
 
 ## 2. Not Included
 
@@ -46,11 +46,11 @@ Session discussion (the exploration record) established the facts these statemen
 
 | ID | Criterion | Class | Instrument |
 |---|---|---|---|
-| SC-1 | `roadmap.yaml`'s m1 item names `random`/`set_random` and the exact `osdepend.c` xoshiro128** port | structural | grep the m1 item block of `docs/roadmap/roadmap.yaml` for `random`, `set_random`, `xoshiro128`, `osdepend`; file parses clean under Python `yaml.safe_load` |
-| SC-2 | README's M1 section carries one checkbox stating the RNG port — seeded = sequence-identical to the reference interpreter; seed 0 = native entropy | structural | grep the M1 section of `docs/roadmap/README.md` for the checkbox line containing `xoshiro128` and the seed carve-out |
+| SC-1 | `roadmap.yaml`'s m1 item names `random`/`set_random` and the exact `osdepend.c` xoshiro128** port with sequence parity | structural | grep the m1 item block of `docs/roadmap/roadmap.yaml` for `random`, `set_random`, `xoshiro128`, `osdepend` **and** the parity wording (`exact` or `sequence-identical`) in the item's own text; file parses clean under Python `yaml.safe_load` |
+| SC-2 | README's M1 section carries one checkbox stating the RNG port — seeded = sequence-identical to the reference interpreter; seed 0 = native entropy | structural | grep the M1 section of `docs/roadmap/README.md` for the checkbox line containing `xoshiro128`, the seed carve-out, **and** the sequence-parity wording (`sequence-identical` or `exact`) |
 | SC-3 | Neither roadmap file's M3 text carries the old RNG-algorithm either/or; M3 retains detstate capture and the save-format decision | structural | grep the M3 passages in both files: `detstate` and save-format language present; RNG-algorithm decision phrasing absent |
 | SC-4 | `glulxe-port-notes.md` port table includes `osdepend.c` with count 373; landmine #5 states the exact-port decision, the seed-0 carve-out, and that M3 keeps detstate capture, and carries no leftover RNG-algorithm decision phrasing | structural | grep the port table for `osdepend` + `373`; grep landmine #5 for `xoshiro128` + the carve-out + the M3-detstate arrangement; no "decide at M3"-style RNG-algorithm phrasing remains anywhere in the doc |
-| SC-5 | The added M1 item is one single-concern checkbox; the detstate duty remains an M3 item only | structural | read the M1 section — one checkbox covering opcodes + algorithm; detstate appears in M3, not M1 |
+| SC-5 | The added M1 item is one single-concern checkbox; the detstate duty remains an M3 item only | structural | read the M1 section of README **and** the m1 item of `roadmap.yaml` — each carries one single-concern item covering opcodes + algorithm; `detstate` appears in neither M1 item text (M3-only in both files) |
 | SC-6 | The diff touches only the M1/M3 passages of the two roadmap files and the named port-notes passages | structural | git diff scope inspection at verify — no hunks in M0/M2/M4–M7 sections, statuses, or other landmines/table entries |
 | SC-7 | No RNG-item text in either roadmap file presents a native-Godot-RNG alternative for the seeded path; "native" appears only as the seed-0 entropy exception | structural | grep the RNG-context passages of both files for alternative-presenting phrasing (`Godot RNG`, `native RNG`, an either/or construct); zero such hits; every `native` occurrence names the seed-0 entropy exception |
 
@@ -61,7 +61,7 @@ Session discussion (the exploration record) established the facts these statemen
 | `docs/roadmap/README.md` | file the change edits | satisfied |
 | `docs/roadmap/roadmap.yaml` | file the change edits | satisfied |
 | `docs/spec/glulxe-port-notes.md` | file the change edits | satisfied |
-| `.tools/ref-terp/src/glulxe/osdepend.c` | source for the algorithm name and the measured line count | satisfied (measured 2026-12-29) |
+| parent repo (inform7-godot-dev) provisioned oracle: `.tools/ref-terp/src/glulxe/osdepend.c` | source for the algorithm name and the measured line count | satisfied (measured 2026-12-29) |
 | GitHub repo `michael-conrad/inform7-godot` | tracker + issue store hosting the record | satisfied |
 
 ## 6. Traceability
@@ -82,7 +82,7 @@ Session discussion (the exploration record) established the facts these statemen
 | Roadmap (human) | document | `docs/roadmap/README.md` | bounded read, 2026-12-29 — current M1/M3 text |
 | Roadmap (machine) | document | `docs/roadmap/roadmap.yaml` | bounded read, 2026-12-29 — current m1/m3 entries |
 | Port notes | document | `docs/spec/glulxe-port-notes.md` | bounded read, 2026-12-29 — port table, landmine #5 |
-| glulxe upstream source | code | `.tools/ref-terp/src/glulxe/osdepend.c` | bounded read, 2026-12-29 — xoshiro128** comment (lines 14–26), RNG API (lines 230–269), length 373 (`wc -l`) |
+| glulxe upstream source | code | parent repo (inform7-godot-dev), provisioned: `.tools/ref-terp/src/glulxe/osdepend.c` | bounded read, 2026-12-29 — xoshiro128** comment (lines 14–26), RNG API (lines 230–269), length 373 (`wc -l`) |
 | Developer statements | session record | session transcript 2026-12-29 | quoted verbatim in the intent preamble |
 
 ## 8. Cost Frame
