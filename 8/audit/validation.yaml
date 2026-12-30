@@ -303,3 +303,60 @@ spec:
       notes: >-
         Zero-finding round. All load-bearing claims verified against their cited
         sources; negative-space and repo-boundary checks affirmative.
+
+plan_validation:
+  - cycle: 1
+    verdict: FAIL
+    findings: >-
+      Six findings from the fresh-context dispatch against the plan validation
+      standards: (1) item-2 guard cross-referenced a nonexistent item 17;
+      (2) SC-3's first leg carried in item 2 broke the daisy-chain with item 3;
+      (3) bookkeeping item 11 (SC-16 re-label of item 2's work); (4) items 9/10
+      untestable REDs (absence verification without a live failure state);
+      (5) item 13's dead RED (a re-read that passed at item 1's landing);
+      (6) item 12's RED field lacked the required failing-assertion content.
+    remediation: >-
+      Cross-reference corrected; SC-3 legs moved to item 3; the bookkeeping item
+      deleted and items renumbered to 12; items 9/10 reframed as absence-observing
+      accept runs with the static guard-set enumeration as the falsifiable
+      instrument; closure item reframed as a fact-check closure pass (four
+      recorded instruments a-d); preservation item reframed as a PR-boundary
+      structural check.
+  - cycle: 2
+    verdict: PASS
+    findings: []
+    notes: >-
+      Zero-finding round; no new defects introduced; traceability covers SC-1..SC-17
+      both directions.
+
+implementation_cycle:
+  branch: feature/8-m0-load-story
+  base_tip: 0bc8908
+  per_item_evidence: >-
+    One commit per landed item (8161242 item1 parse; items2-3 success commit +
+    placement + dump instrument; item4 magic/version guards; item5 checksum RED
+    executed against the landed item-4 state via stash swap, then GREEN; item6
+    file-length guards RED executed (2 accepts + 1 OOB crash) then GREEN; item7
+    header guards RED 4/4 then GREEN (two non-isolated cases corrected and
+    re-committed before the green run); item8 truncation cases with the recorded
+    no-revision verdict on its already-green RED; items 9-10 accept runs; item11
+    closure) — each run's executed output in the session record.
+  closure_runs:
+    - instrument: scripts/godot.sh --headless ... dump_header.gd -- dev/builds/disenchantment-bay.ulx
+      result: "exit 0; SC-16 asserts pass; SC-3 byte-range asserts pass; SC-2 header diff vs .tools/ref-terp/bin/glulxdump CLEAN"
+    - instrument: scripts/godot.sh --headless ... load_reject.gd -- dev/builds/disenchantment-bay.ulx
+      result: "exit 0; 15/15 cases OK (SC-4..SC-15 reject and accept sets)"
+    - instrument: static read of vm/GlulxeVM.gd
+      result: "nine read4(H_*) extractions into named members committed only after validation; guard-set enumeration diffed clean against R-3/R-4 (11 conditions, exactly the spec set)"
+    - instrument: git diff --exit-code 0bc8908 -- vm/GlulxMemory.gd glk/GlkShim.gd glk/Gestalt.gd
+      result: "SC17_PRESERVED_CLEAN"
+  plan_re_evaluations:
+    - >-
+      items 2/3 GREEN merged: the image placement is the load's own effect and
+      shares the success-commit block; item 3's evidence is its executed
+      assertions in the runs. Recorded in the item2-3 commit message.
+    - >-
+      item 8's RED already-green at cycle: the sub-36-byte rejection landed as
+      item 1's parse precondition; reasoned no-revision verdict recorded in the
+      item8 commit message — the cases still execute and their evidence stands.
+
