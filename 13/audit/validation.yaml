@@ -1,0 +1,51 @@
+spec:
+  - round: 1
+    date: "2026-12-30"
+    verdict: FAIL
+    findings:
+      - id: F1
+        class: "factual defect"
+        description: >-
+          The mandated new changes-to-date.md entry was misnumbered D9; the decision log
+          runs D1-D10, so the new entry is D11. Five consumers named D9.
+        remediation: >-
+          Renamed D9 to D11 in all five consumers (Approach Chosen item 4, R-6, SC-5,
+          Not Included, Dependencies); added the header date-clause to R-6/SC-5.
+      - id: F2
+        class: "gap analysis + internal contradiction (analysis families)"
+        description: >-
+          glulxercise.md section 2.2 carries the same false no-apt-package claim as D7,
+          left uncorrected; SC-7's hunk scope blocked fixing it.
+        remediation: >-
+          R-5 extended to the 2.2 passage; SC-4 and SC-7 passage lists updated to cover it.
+      - id: F3
+        class: "gap analysis (analysis families)"
+        description: >-
+          changes-to-date.md header claims all changes through 2026-12-29; the new dated
+          entry falsifies it, and R-7 forbade the fix.
+        remediation: >-
+          R-6 and SC-5 now require the header date claim update in the same change.
+      - id: F4
+        class: "untestable clause (class 2) + ambiguous criterion (class 4)"
+        description: >-
+          R-2's 'and its named spec' -G clause and R-3's 'the docs' no-inform7 clause
+          lacked verifying instruments for the glulxercise.md half.
+        remediation: >-
+          R-3 reworded to name both surfaces; SC-4 instrument extended to verify the
+          inform6 -G invocation, the no-inform7 statement, and the 2.2 passage.
+    proactive_checks:
+      negation: "no (F2 instance); resolved by the R-5/2.2 amendment"
+      preservation: "yes"
+      repo_boundary: "pass (both prongs)"
+    revision_scoping_verdict: whole-artifact
+    scoping_grounds: >-
+      The touched passages' consumers span the preamble, requirements, the SC table,
+      dependencies, cost frame, and documentation sources; the enumeration is complete
+      and the restatement spans nearly every section.
+    fat_selfconflict_re_evaluation: >-
+      Not fat: single concern, 8 requirements, 7 atomic SCs, no bundled criteria.
+      No self-conflicts introduced. Net change: clause additions and the D9-to-D11
+      rename; no deletions.
+    stacking_analysis: >-
+      No cross-concern conflicts; the amendments touch disjoint passages and land in
+      one pass (rename first, then clause extensions; the order does not matter).
