@@ -284,3 +284,34 @@ revisions:
       remediation cycle per defect-class family runs before escalation fires; this
       round's remediation is the last in-place revision for this family before
       escalation.
+  - round: 6
+    date: "2026-12-30"
+    verdict: FAIL
+    findings:
+      - id: 1
+        class: "internal contradiction in effect + gap analysis (analysis families) — new family, first sighting"
+        description: >-
+          The section 9 drift-contingency Resolutions directed implementation-time
+          wording changes (degrade to manual source-build; re-word apt facts; re-word
+          versions) that contradict the pinned SC elements and the section 10
+          all-must-pass gate, with no criterion-revision mechanism named. The recurring
+          element-alignment family did not reappear this round.
+        remediation: >-
+          All four drift entries rewritten to the spec-level contingency shape:
+          before implementation, the affected criterion elements are revised in place
+          with re-verified facts, recorded in the validation record and re-validated;
+          the gate then applies to the revised criteria. The sibling spec's section 9
+          was corrected to the same shape in the same workflow.
+    proactive_checks:
+      negation: "yes"
+      preservation: "yes"
+      repo_boundary: "pass (both prongs)"
+    revision_scoping_verdict: targeted-delta
+    scoping_grounds: >-
+      Touched passages: the four drift entries in section 9 (and the sibling spec's
+      matching entries). Consumer enumeration complete: no other passage cites these
+      entry texts. No layout restructuring.
+    fat_selfconflict_re_evaluation: >-
+      Not fat; no self-conflicts; net change is Resolution rewording with no
+      requirement-content change.
+    stacking_analysis: "No cross-concern conflicts; order-independent edits."
