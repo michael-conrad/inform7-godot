@@ -1,6 +1,8 @@
 title: 'Spec: GlulxRNG — exact xoshiro128** RNG port + golden-vector harness (roadmap
   M1)'
-status: open
+status: closed
+closed_at: '2026-12-30T05:45:25+00:00'
+closed_by: https://github.com/michael-conrad/inform7-godot/pull/12
 labels:
 - needs-approval
 body: ''
