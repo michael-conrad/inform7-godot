@@ -41,3 +41,32 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings; round-2 remediation confirmed sufficient (SC-3 whole-file-read observes the all-zero-state rejection prohibition); all classes/families, negative-space, and containment resolved affirmatively"
+plan:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/11/plan.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "internal inconsistency (class 5), traceability element"
+        classification: finding
+        detail: "§6 traceability table carried a phantom 'Item 3 | SC-7' row though §3 defines only Items 1 and 2."
+        remediation: "Phantom row removed; SC-7 traces to Items 1 and 2's instruments."
+    checks-affirmative:
+      - SC-1..SC-7 coverage both directions; acyclic explicit ordering; instrument runnability; structure sections; boundary exclusions reconciled; scaffold §2–§7 fact consistency
+  - round: 2
+    date: 2026-12-30
+    artifact: ".issues/11/plan.md (revised after round 1)"
+    verdict: FAIL
+    findings:
+      - class: "instrument coverage (classes 1/12)"
+        classification: finding
+        detail: "SC-5's both-deliverable token grep observed only for GlulxRNG.gd (Item 1); rng_test.gd carried by no instrument."
+        remediation: "SC-5 both-file grep added to Item 2's instrument."
+    checks-affirmative:
+      - round-1 remediation verified; 23-assertion sum (7+2+2+2+1+2+2+1+2+1+1) checked; RED validity at trunk 0409b7f; no scope enlargement
+  - round: 3
+    date: 2026-12-30
+    artifact: ".issues/11/plan.md (revised after round 2)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; all classes/families/negative-space/containment resolved affirmatively"
