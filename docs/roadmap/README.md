@@ -4,16 +4,17 @@ Machine-readable twin: [roadmap.yaml](roadmap.yaml). Statuses: proposed | active
 Acceptance gates are **transcript/resource diffs against the upstream reference interpreter**
 (glulxe + cheapglk built once per platform) unless stated.
 
-## M0 — Bootstrap & oracle (proposed)
-- [ ] Parent dev project (in parent repo): minimal scene wiring `GlkShim` → UI nodes; addon enabled.
-- [ ] Build reference: upstream glulxe + cheapglk binary; script `inform7` CLI/Docker builds.
-- [ ] `GlulxeVM.load_story()`: parse Glulx header (magic/version/sizes/start/decoding table/checksum).
-- **Exit:** memory-map dump of the compiled sample story build matches `glulxdump` output.
+## M0 — Bootstrap & oracle (active)
+- [x] Root dev-repo rig (`inform7-godot-dev`): vendored Godot 4.8 (`scripts/provision-godot.sh`), editor co-process `launch.sh` + gdmcp on :9080, headless wrapper `scripts/godot.sh`, dev project `dev/` with the submodule mounted at `dev/addons/glulxe_gd/`. All plugin dev and harness runs go through this rig — no scratch projects.
+- [x] Reference interpreter scripted: `scripts/build_reference.sh` → `.tools/ref-terp/bin/glulxe` + `glulxdump` oracle.
+- [x] `GlulxeVM.load_story()`: Glulx header parse, image placement, checksum (merged #8/#9).
+- [ ] Known-good baseline: vendor glulxercise (public-domain Glulx unit suite) into `test/games/glulxercise/` (`.inf` + provenance README committed); build with apt `inform6-compiler`; reference runs `all` → "All tests passed."; baseline transcript under parent `dev/builds/` (gitignored). Spec: `docs/spec/glulxercise.md`.
+- **Exit:** memory-map dump of the adopted sample story build matches `glulxdump`; glulxercise baseline green.
 
 ## M1 — Core VM, headless (proposed)
 - [ ] Opcodes: arithmetic/logic (32-bit masking), control flow, calls/frames/stubs (funcs.c), heap (heap.c), string decoding (string.c), searches, gestalt.
 - [ ] `store_operand` dest modes exact; `perform_verify` parity.
-- [ ] `random`/`set_random` opcodes + RNG: exact port of `osdepend.c`'s seeded xoshiro128** algorithm — seeded runs sequence-identical to the reference interpreter; seed 0 = native entropy (spec-mandated carve-out).
+- [ ] `vm/GlulxRNG.gd`: exact port of `osdepend.c`'s seeded xoshiro128** + SplitMix32 (spec-pinned); golden-vector harness `test/harness/rng_test.gd` (23 checks, vectors from compiled reference C, run via parent `scripts/godot.sh`); `op_random`/`op_setrandom` wired in dispatch. Specs: `docs/spec/glulx-rng.md`, `docs/spec/glulxercise.md`.
 - **Exit:** a no-input story (banner → `op_quit`) runs headless; transcript == reference.
 - **Test story:** micro "banner+quit" story under `test/games/` (to be authored when M1 starts).
 
@@ -21,7 +22,7 @@ Acceptance gates are **transcript/resource diffs against the upstream reference 
 - [ ] Glk text windows/streams → `RichTextLabel`; `request_line_event`/`request_char_event` → `await` signals.
 - [ ] Window/stream selector set from glk.h (core < 0xE0); `select()` event dispatch.
 - [ ] First compile of the parent-side adopted sample story (see inform7-godot-dev#10) via the inform7 pipeline.
-- **Exit:** scripted playthrough of the adopted sample story transcript-identical, both endings (win path & lose path), per the parent-side landing record.
+- **Exit:** scripted playthrough of the adopted sample story transcript-identical, both endings (win path & lose path), per the parent-side landing record; glulxercise `detrandom` class transcript-identical (first deterministic RNG gate — `random` class structural-only, never byte-diffed; `docs/spec/glulxercise.md` §4).
 
 ## M3 — Persistence (proposed)
 - [ ] serial.c port: save/restore/undo; RNG detstate capture; save format: **glulx-compatible** (the reference serial.c on-disk format) — decided by the reference-parity acceptance gates and the M7 interop gate.
@@ -40,7 +41,7 @@ Acceptance gates are **transcript/resource diffs against the upstream reference 
 ## M6 — Full-surface soak (proposed)
 - [ ] Hyperlink + mouse + timer events; `glulxdump`-independent debugging aids.
 - [ ] Turn-diff fuzz harness: random valid command streams, N stories, reference vs port.
-- **Exit:** zero divergence over a 10k-command fuzz across CoD + media smoke + one larger community story (to be licensed at that point).
+- **Exit:** zero divergence over a 10k-command fuzz across the adopted sample story + media smoke + glulxercise (public-domain Glulx unit suite — licensing solved).
 
 ## M7 — Hardening & perf (proposed, optional)
 - [ ] `accel.c` (692) and `float.c` (300) ports; memory/CPU profile; save-format interop tests vs Gargoyle.
