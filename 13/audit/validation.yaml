@@ -82,3 +82,65 @@ spec:
       traceability-row cell expansion.
     stacking_analysis: >-
       No cross-concern conflicts; two disjoint table edits, order-independent.
+  - round: 3
+    date: "2026-12-30"
+    verdict: FAIL
+    findings:
+      - id: 1
+        class: "untestable clause (class 2) / incapable instrument (class 5)"
+        description: >-
+          SC-1's README-half element named 'GitHub', strictly weaker than the
+          'ganelson/inform' repository R-2 mandates; a M0 item omitting the repo name
+          would pass SC-1. Same shape as round-2 finding A, README half.
+        remediation: >-
+          SC-1's element list now requires naming ganelson/inform explicitly.
+      - id: 2
+        class: "untestable clause (class 2) / incapable instrument (class 5)"
+        description: >-
+          SC-4 verified the fallback install command but no element required the 6.42
+          figure R-3's glulxercise.md half mandates.
+        remediation: >-
+          SC-4's fallback element now reads 'apt inform6-compiler, 6.42'.
+      - id: 3
+        class: "layout non-conformance (class 9) / traceability incompleteness"
+        description: >-
+          Section 6 mapped R-3 to SC-1, SC-4, omitting SC-2, whose 'apt 6.42 stated as
+          fallback only' clause verifies R-3's README-half elements.
+        remediation: "Section 6 R-3 row now maps SC-1, SC-2, SC-4."
+      - id: 4
+        class: "cross-reference sufficiency (analysis families)"
+        description: >-
+          The load-bearing tree-absence claim (test/games/glulxercise absent, verified
+          2026-12-30) had no section 7 source row naming its verification mechanism.
+        remediation: >-
+          Added a section 7 row: ls test/games/ in session 2026-12-30, directory
+          absent, only media_smoke present.
+      - id: 5
+        class: "cross-reference sufficiency (analysis families), factual"
+        description: >-
+          The glulxercise.md toolchain table sits at lines 36-43 in section 2, before
+          the section 2.1 heading at line 45; the artifact attributed it to section 2.1
+          in the section 7 row and SC-7's passage list.
+        remediation: >-
+          Section 7 row corrected to name the table's real location; SC-7's passage
+          list corrected to 'section 2's toolchain table (lines 36-43)' and 'section
+          2.1's build section'.
+    proactive_checks:
+      negation: "yes"
+      preservation: "yes"
+      repo_boundary: "pass (both prongs)"
+    revision_scoping_verdict: targeted-delta
+    scoping_grounds: >-
+      Touched passages: SC-1, SC-4, and SC-7 criterion cells; the section 6 R-3 row;
+      two section 7 rows. Consumer enumeration complete: no other passage cites these
+      texts. No layout restructuring beyond the touched passages.
+    fat_selfconflict_re_evaluation: >-
+      Not fat; no self-conflicts; net change is element additions and attribution
+      corrections, no deletions of requirement content.
+    stacking_analysis: >-
+      No cross-concern conflicts; five disjoint table edits, order-independent.
+    class_recurrence_note: >-
+      Class 2 and class 9 recurred from round 2 (finding A / finding B). Per the loop
+      rule this is reshuffle classification regardless of individual-finding novelty;
+      the count trigger mandates the structural re-evaluation before further in-place
+      revision at the next failing cycle (cycle 4).
