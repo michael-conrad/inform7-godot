@@ -37,14 +37,25 @@ projects, and never hand-edit parent-owned Godot files (gdmcp-primary rule).
 |---|---|---|
 | Godot 4.8 engine | root repo `scripts/provision-godot.sh` (vendored, pinned) | ✅ the only engine used |
 | Headless engine calls | root repo `scripts/godot.sh` (isolated home, `--path dev`) | ✅ |
-| I6 compiler | apt `inform6-compiler` (+ `inform6-library`) | ✅ packaged (6.42 on this box). Primary path. |
+| I6 compiler | target source: the provisioned latest Inform 7 stable's bundled inform6 (`inform7-godot-dev/.tools/inform/bin/inform6`, installed by the parent's `scripts/provision-inform.sh`) | ✅ ships with the v10.1.2 distribution (inform6 6.41) — the primary suite builder. |
+| I6 compiler (fallback) | apt `inform6-compiler` (+ `inform6-library`) | ⬜ packaged (6.42) but not installed here (`sudo apt install inform6-compiler` to add it); use only if the provisioned route is unavailable. |
 | Reference VM (glulxe) | root repo `scripts/build_reference.sh` → `.tools/ref-terp/bin/glulxe` | ✅ scripted (clones glulxe + cheapglk, builds both) |
 | Glulxdump oracle | same script → `.tools/ref-terp/bin/glulxdump` | ✅ |
 | apt `godot3-server` | — | ⚠️ Godot **3** — never use (cannot run GDScript 4) |
 
-### 2.1 Suite build (apt compiler)
+### 2.1 Suite build (provisioned inform6 primary; apt fallback)
+
+The target source is the latest Inform 7 stable (v10.1.2, `ganelson/inform`),
+provisioned by the parent repo's `scripts/provision-inform.sh` into the gitignored
+`.tools/inform/bin/`. Its bundled inform6 compiles the library-free suite (primary
+route); apt `inform6-compiler` 6.42 is the fallback only (apt carries no inform7
+package).
 
 ```bash
+# primary: provisioned bundled inform6 (parent provisioning step — see scripts/provision-inform.sh)
+inform7-godot-dev/.tools/inform/bin/inform6 -G glulxercise.inf glulxercise.ulx
+
+# fallback, if the provisioned route is unavailable:
 sudo apt install inform6-compiler
 inform6 -G glulxercise.inf glulxercise.ulx   # -G = Glulx format
 ```
@@ -52,18 +63,17 @@ inform6 -G glulxercise.inf glulxercise.ulx   # -G = Glulx format
 glulxercise is library-free I6, so `inform6-library` is not required for it. Land the
 `.ulx` under the root repo's gitignored `dev/builds/` (same place story builds land).
 Record the compiler version in the baseline note (it can change compiled output between
-versions). Fallback if apt is unavailable: build DavidKinder/Inform6 from source (GitHub
-releases ship only win32 binaries).
+versions).
 
-### 2.2 Reference VM (already scripted; no package exists)
+### 2.2 Reference VM (already scripted; apt packages glulxe, not cheapglk)
 
 ```bash
 scripts/build_reference.sh      # clones erkyrath/glulxe + cheapglk, builds both, installs:
                                 # .tools/ref-terp/bin/glulxe and .tools/ref-terp/bin/glulxdump
 ```
 
-No apt package for glulxe/cheapglk exists; the script's source build is preferable anyway —
-the oracle then matches the port target (glulxe master) exactly.
+apt packages glulxe (0.6.1 on this apt) but not cheapglk; the script's source build is
+preferred either way — the oracle then matches the port target (glulxe master) exactly.
 
 ## 3. Reference-run mechanics
 
@@ -103,8 +113,10 @@ from glulxercise (whose determinism check is self-referential). See
 
 ## 5. Milestone integration
 
-- **M0**: vendor the suite (`.inf` + provenance README), build it via apt, run `all` once
-  on the scripted reference VM → "All tests passed." Baseline transcript under
+- **M0**: vendor the suite (`.inf` + provenance README), build it with the provisioned
+  bundled inform6 (§2.1 primary route; apt `inform6-compiler` as fallback only), run
+  `all` once on the scripted reference VM → "All tests passed." Baseline transcript
+  under
   `dev/builds/` (gitignored). This is the known-good starting point: the reference passes
   100% before any porting.
 - **M1**: opcode implementation order follows glulxercise class dependencies; each

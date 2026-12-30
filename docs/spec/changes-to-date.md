@@ -1,6 +1,6 @@
 # Changes to date — RNG path, test baseline, dev-environment alignment
 
-Consolidated record of all changes made 2026-12-29. Companion specs this file summarizes:
+Consolidated record of all changes made 2026-12-29 and 2026-12-30. Companion specs this file summarizes:
 `glulx-rng.md` (scaffold + golden vectors) and `glulxercise.md` (known-good suite + baseline).
 Evidence tiers per repo convention: corpus / metadata / log / online.
 
@@ -18,6 +18,7 @@ Evidence tiers per repo convention: corpus / metadata / log / online.
 | D8 | Development environment = root dev-repo **`inform7-godot-dev`** (vendored Godot 4.8 via `provision-godot.sh`, headless wrapper `godot.sh`, editor rig `launch.sh` + gdmcp :9080, `run_tests.sh`). No scratch projects, no bare godot invocations. | Root-repo AGENTS.md rules (corpus: parent repo). |
 | D9 | Repo hygiene: all work migrated from a stale detached clone (old pre-#6 layout at `c0883ff`, no remote) into the live submodule checkout (`dev/addons/glulxe_gd`); the stale clone was deleted after verifying `c0883ff` is an ancestor of live HEAD (nothing lost). | (corpus: git history) |
 | D10 | Roadmap updated: M0 → **active** (rig, reference build, `load_story` done; glulxercise baseline pending), M1 RNG bullet → `GlulxRNG` + 23-check harness, M2 + `detrandom` gate, M6 fuzz stories = adopted sample story + media smoke + glulxercise. | (corpus: `docs/roadmap/*`) |
+| D11 | Toolchain corrections (correct D7): apt **packages glulxe** (0.6.1 — `apt-cache search glulx`) but **not cheapglk** (empty policy and search), so D7's "no apt package for glulxe/cheapglk exists" was wrong on glulxe; toolchain pin superseded: the apt `inform6-compiler` 6.42 suite-build pin is now the **fallback only** — the target source is the latest **Inform 7 stable (v10.1.2, `ganelson/inform`)** provisioned by the parent's **`scripts/provision-inform.sh`** into the gitignored `.tools/inform/bin/`, whose bundled inform6 (6.41) builds the library-free suite. | Corrects D7's claim (corpus: D7 above); apt probes, latest-I7 release + Flathub/.deb inspection 2026-12-30 (log); provisioning route landed with `inform7-godot-dev#17` (corpus: parent `scripts/provision-inform.sh`). |
 
 ## 2. File change inventory
 
