@@ -11,7 +11,7 @@ Deliver the roadmap M0 "Known-good baseline" item: vendor the public-domain glul
 - **Repository:** `dev/addons/glulxe_gd` (repo inform7-godot) — the branch lands here and the PR files against `michael-conrad/inform7-godot`.
 - **Branch:** `feature/15-glulxercise-baseline`, created off the verified trunk tip (trunk-freshness pass executed at branch time; tip recorded in the pass's live output, currently `7d2f214`).
 - **Parent repo (workspace root, inform7-godot-dev):** execution surface only — the items run `.tools/inform/bin/inform6` (Inform 6.41, provisioned), `.tools/ref-terp/bin/glulxe` (built reference VM), and write build fixtures into the gitignored `dev/builds/`. No parent-repo tracked file changes (spec Not-Included; SC-3/SC-6 guard this).
-- **Environment facts the items rely on:** the upstream source URL is reachable for a fresh byte-compare fetch; `dev/builds/` exists and is covered by the parent's `.gitignore`; the reference VM reads stdin line commands (cheapglk) and the `all`/`quit` input form is the scaffold-§3 mechanism.
+- **Environment facts the items rely on:** the upstream source URL is reachable for a fresh byte-compare fetch; `dev/builds/` exists and is covered by the parent's `.gitignore`; the reference VM reads stdin line commands (cheapglk) and the `all`/`quit` input form is the scaffold-§3 mechanism; the parent's `git status` state inside this cycle necessarily shows the submodule line ` M dev/addons/glulxe_gd` — the recorded gitlink (`2993395`) sits behind the submodule's checkout at its remote trunk tip (`7d2f214`), a sanctioned pointer-drift state that per branch rule 2(c) rides with the next real parent change and that this work never remediates or commits parent-side.
 
 **Boundary exclusions** (each with its ground):
 - No change to `docs/spec/glulxercise.md`, `docs/spec/file-spec.md`, or the roadmap files — R-7/SC-6 keep them byte-unchanged.
@@ -55,7 +55,7 @@ Deliver the roadmap M0 "Known-good baseline" item: vendor the public-domain glul
 - **RED:** the transcript file does not exist, so the file-existence-and-version assertion fails.
 - **GREEN:** capture the item-3 run's stdout via redirect (`> dev/builds/glulxercise-baseline.txt` — cheapglk has no transcript flag, scaffold §3 mechanism) and record the compiler version in the baseline note from `inform6 -v` output.
 - **Tier marks:** no authored test; instrument class: fact check (existence + content).
-- **Instrument:** the file exists at `dev/builds/glulxercise-baseline.txt`; its header/note carries the inform6 version string (`Inform 6.41 …`).
+- **Instrument:** the file exists at `dev/builds/glulxercise-baseline.txt`; its header/note carries the compiler version string measured live in the baseline note flow (`inform6 -v` output — recorded verbatim, whichever value the routing in item 3 produced: `Inform 6.41 …` under the provisioned primary toolchain, the fallback's `6.42` under the sanctioned contingency).
 - **Guard:** R-3 — the transcript is a gitignored fixture, never committed; item 5's staged-manifest instrument observes the absence.
 
 ### Item 5 — Scope-clean per-issue commit (SC-3)
@@ -71,9 +71,9 @@ Deliver the roadmap M0 "Known-good baseline" item: vendor the public-domain glul
 
 - **Deliverable:** executed instrument output establishing that every pre-existing tracked path is byte-unchanged against the verified base tip, so the branch's committed diff is the two new files and nothing else.
 - **RED:** at item start, no executed instrument this cycle has compared the pre-existing tree against the base tip: items 1–4 ran a compiler and editor tooling over the workspace, and the byte-identity assertion would fail if any of that execution modified a tracked file — the unverified state is the RED state.
-- **GREEN:** run the scope instruments over the committed branch state and act on the result — a contamination finding repairs the commit scope before any further step.
+- **GREEN:** run the scope instruments over the committed branch state and act on the result — a contamination finding repairs the commit scope before any further step. The expected parent-side submodule divergence (execution surface environment fact) is not a finding; it is the branch rule 2(c) deferred pointer state.
 - **Tier marks:** no authored test; instrument class: fact check (git diff).
-- **Instrument:** `git diff --exit-code main..HEAD -- docs/spec/glulxercise.md docs/spec/file-spec.md docs/roadmap/` (empty) plus `git diff --numstat main..HEAD` naming exactly the two new files; additionally `git -C <parent> status --porcelain` shows no parent-side tracked-file change.
+- **Instrument:** `git diff --exit-code main..HEAD -- docs/spec/glulxercise.md docs/spec/file-spec.md docs/roadmap/` (empty) plus `git diff --numstat main..HEAD` naming exactly the two new files; additionally `git -C <parent> status --porcelain -- ':(exclude)dev/addons/glulxe_gd'` is empty — the excluded submodule path is the sole permitted parent-side entry, carrying exactly the expected gitlink divergence ` M dev/addons/glulxe_gd` (checkout at the submodule's remote trunk tip vs the parent's recorded `2993395`, deferred per branch rule 2(c)); a parent-side porcelain entry on any other path is a contamination signal and repairs the commit scope.
 - **Guard:** the guard is the assertion itself — preservation of R-7's byte-unchanged boundary; the branch tip's base (the trunk-freshness-verified tip) anchors the comparison.
 
 ## 4. Dependency order

@@ -12,3 +12,12 @@ spec:
       - "fabricated claims: none; sha256 8443f773..., .gitignore line 12, inform6 6.41, file-spec line 29/32 citations all accurate"
       - "layout conformance: ten sections in order, footer byline only"
       - "negative-space: negation (.ulx/transcript uncommitted -> SC-3) and preservation (scaffold/docs unchanged -> SC-6) each carry a criterion"
+plan:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/15/plan.md"
+    verdict: FAIL
+    findings:
+      - "class 3/5 — item 6's parent-side instrument ('git -C <parent> status --porcelain shows no parent-side tracked-file change') is unfulfillable in the expected post-commit state: the submodule divergence line ' M dev/addons/glulxe_gd' is guaranteed present (checkout at remote trunk tip 7d2f214 vs recorded gitlink 2993395), producing a false contamination signal on a clean state"
+      - "class 5 — item 4's instrument pins the note content to 'Inform 6.41 …' while the plan's own routing (item 3, spec edge case 2) makes the recorded version variable under the sanctioned apt-fallback contingency; a correct 6.42 note would fail"
+    notes: "both findings remediated in place: item 6 rewritten to the pathspec-excluded porcelain form with the expected divergence line named as the sole permitted parent-side entry; item 4 instrument rewritten to assert the live-measured 'inform6 -v' string (value whichever item 3's routing produced). All other classes and families assessed clean by the reviewer. Re-validation dispatched as round 2 (fresh context)."
