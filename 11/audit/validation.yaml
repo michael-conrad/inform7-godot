@@ -77,3 +77,34 @@ verify:
     verdict: PASS
     findings: []
     notes: "reviewer re-executed harness (23 checks passed, exit 0); vector-literal diff zero divergence; func enumeration 4 public + 3 private; §5 masking verified; zero-state gate absent; SC-5 grep zero hits both files; diff scope two files only; intent and negative-space clean"
+plan-extension:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/11/plan-extension.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "item atomicity (class 10); structure (class 16 §3 one-item-per-SC)"
+        classification: finding
+        detail: "Item 1 bundled three SCs (SC-X1..X3) each independently verifiable."
+        remediation: "Split to Items 1..3, one per SC."
+    checks-affirmative: "coverage, instruments real, scope fit, deferrals routed, verification closure, internal consistency"
+  - round: 2
+    date: 2026-12-30
+    artifact: ".issues/11/plan-extension.md (after r1)"
+    verdict: FAIL
+    findings:
+      - class: "structure non-conformance (class 16 §4)"
+        classification: finding
+        detail: "§4 Dependency order absent (numbering skipped 3->5)."
+        remediation: "§4 restored as its own section with reasons."
+      - class: "instrument feasibility (class 3/9)"
+        classification: finding
+        detail: "Item 1's GREEN/instrument depended on session-ephemeral /tmp paths."
+        remediation: "Instrument switched to live-URL re-fetch + cmp/sha256sum; /tmp demoted to convenience intermediate."
+    checks-affirmative: "r1 remediation verified; grain judgments for Items 2/3 returned not-findings"
+  - round: 3
+    date: 2026-12-30
+    artifact: ".issues/11/plan-extension.md (after r2)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; all classes/families/structure resolved affirmatively"
