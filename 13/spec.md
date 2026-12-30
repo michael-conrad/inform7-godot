@@ -53,13 +53,13 @@ Observed failures (2026-12-30): roadmap.yaml M0 description claims vendored/buil
 
 | ID | Criterion | Class | Instrument |
 |---|---|---|---|
-| SC-1 | `docs/roadmap/README.md`'s M0 baseline item carries the toolchain prerequisite: the latest-I7 source-build route (v10.1.2, GitHub, `scripts/first.sh`, build deps git/make/clang-or-gcc), the apt fallback with its install command (`sudo apt install inform6-compiler`), and the statement that apt has no inform7 package | structural | read `docs/roadmap/README.md`; verify each named element appears in the M0 item and the install command is command-shaped |
+| SC-1 | `docs/roadmap/README.md`'s M0 baseline item carries the toolchain prerequisite: the latest-I7 source-build route (v10.1.2, `ganelson/inform`, `scripts/first.sh`, build deps git/make/clang-or-gcc), the apt fallback with its install command (`sudo apt install inform6-compiler`), and the statement that apt has no inform7 package | structural | read `docs/roadmap/README.md`; verify each named element appears in the M0 item and the install command is command-shaped |
 | SC-2 | `docs/roadmap/README.md` names the bundled inform6 from the I7 distribution as the glulxercise builder (`inform6 -G`), with apt 6.42 stated as fallback only | structural | read the M0 item; verify the primary/fallback roles and the `-G` invocation |
 | SC-3 | roadmap.yaml's m0 description contains none of the completion claims ("vendored", "built", "baseline 'all' run green"); it states the remaining M0 work and the same toolchain routes as the README | structural | read `docs/roadmap/roadmap.yaml`; verify the completion claims are absent and the routes present |
-| SC-4 | glulxercise.md states the machine truth: the toolchain table no longer reads as if the compiler is installed (distinguishes available-in-apt from installed); §2.1 names the latest Inform 7 stable (v10.1.2, `ganelson/inform`) as the target-source toolchain and its primary route — the bundled inform6 from the 10.1.2 distribution with the `inform6 -G` invocation — and carries the fallback install command and the no-inform7-in-apt statement; §2.2 no longer claims no apt package for glulxe (states glulxe packaged, cheapglk not, scripted source build preferred) | structural | read `docs/spec/glulxercise.md` §2 in full; verify each named element per passage |
+| SC-4 | glulxercise.md states the machine truth: the toolchain table no longer reads as if the compiler is installed (distinguishes available-in-apt from installed); §2.1 names the latest Inform 7 stable (v10.1.2, `ganelson/inform`) as the target-source toolchain and its primary route — the bundled inform6 from the 10.1.2 distribution with the `inform6 -G` invocation — and carries the fallback install command (apt `inform6-compiler`, 6.42) and the no-inform7-in-apt statement; §2.2 no longer claims no apt package for glulxe (states glulxe packaged, cheapglk not, scripted source build preferred) | structural | read `docs/spec/glulxercise.md` §2 in full; verify each named element per passage |
 | SC-5 | changes-to-date.md carries a new dated entry (D11) correcting D7's glulxe-packaging claim and recording the pin supersession; D7's original text is byte-unchanged against the pre-change copy; the header's date claim is updated to cover the new entry | structural | read the file; verify the new entry's presence and content; diff D7's passage against the pre-change captured text; verify the header |
 | SC-6 | roadmap README and roadmap.yaml agree on M0's toolchain routes, versions, and completion-state wording | structural | read both files; compare the twin statements |
-| SC-7 | The scoped diff touches only the four named files, and within them only the passages R-1–R-6 require: the roadmap README M0 item, the roadmap.yaml m0 description, glulxercise.md §2.1's toolchain table/build section and §2.2's Reference-VM passage, and changes-to-date.md's D11 entry plus header date claim; M1–M7 text, exit gates, and D7's own text are unchanged | structural | read the diff hunks; verify each hunk lies in the named passages |
+| SC-7 | The scoped diff touches only the four named files, and within them only the passages R-1–R-6 require: the roadmap README M0 item, the roadmap.yaml m0 description, glulxercise.md §2's toolchain table (lines 36–43), §2.1's build section, and §2.2's Reference-VM passage, and changes-to-date.md's D11 entry plus header date claim; M1–M7 text, exit gates, and D7's own text are unchanged | structural | read the diff hunks; verify each hunk lies in the named passages |
 
 ## 5. Dependencies
 
@@ -73,7 +73,7 @@ Observed failures (2026-12-30): roadmap.yaml M0 description claims vendored/buil
 |---|---|
 | R-1 | SC-1 |
 | R-2 | SC-1, SC-2, SC-4 |
-| R-3 | SC-1, SC-4 |
+| R-3 | SC-1, SC-2, SC-4 |
 | R-4 | SC-3 |
 | R-5 | SC-4 |
 | R-6 | SC-5 |
@@ -86,7 +86,8 @@ Observed failures (2026-12-30): roadmap.yaml M0 description claims vendored/buil
 |---|---|---|---|
 | `docs/roadmap/README.md` (M0 item) | corpus | this repo | read in session 2026-12-30 |
 | `docs/roadmap/roadmap.yaml` (m0 description) | corpus | this repo | read in session 2026-12-30 |
-| `docs/spec/glulxercise.md` §2 | corpus | this repo | read in session 2026-12-30 (§2.1 table lines 36–56; §2.2 lines 58–66 — heading "no package exists", body "No apt package for glulxe/cheapglk exists") |
+| `docs/spec/glulxercise.md` §2 | corpus | this repo | read in session 2026-12-30 (toolchain table lines 36–43 under §2, before the §2.1 heading at line 45; §2.1 lines 45–56; §2.2 lines 58–66 — heading "no package exists", body "No apt package for glulxe/cheapglk exists") |
+| `test/games/glulxercise/` tree absence | corpus | this repo | `ls test/games/` in session 2026-12-30: directory absent, only `media_smoke` present |
 | `docs/spec/changes-to-date.md` | corpus | this repo | read in full in session 2026-12-30: decision log runs D1–D10; header line 3 claims all changes through 2026-12-29; D7 carries the no-apt-package claim |
 | `apt-cache policy inform6-compiler inform6-library`; `apt-cache search inform7|inform6|glulx` | log | local probe | bounded shell run 2026-12-30: candidate 6.42-1build1 not installed; inform6-library 6.12.6; no inform7 package; glulxe packaged |
 | `https://api.github.com/repos/ganelson/inform/releases/latest` | online | GitHub API | fetched 2026-12-30: v10.1.2 (2022-08-31); no CLI tarball asset |
