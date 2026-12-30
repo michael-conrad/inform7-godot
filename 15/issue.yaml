@@ -5,4 +5,6 @@ labels:
 - needs-approval
 body: ''
 created_at: '2026-12-30T19:29:46+00:00'
-updated_at: '2026-12-30T19:29:46+00:00'
+updated_at: '2026-12-30T19:30:33+00:00'
+github_url: 'true'
+remote_url: https://github.com/michael-conrad/inform7-godot/issues/15
