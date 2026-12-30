@@ -32,7 +32,7 @@ Observed failures (2026-12-30): roadmap.yaml M0 description claims vendored/buil
 - Toolchain installation on any machine — this change documents requirements, it does not perform installations.
 - Vendoring, building, or baselining glulxercise — M0's own remaining work item; this fix only corrects the docs that describe it.
 - Any M1–M7 roadmap content beyond M0's toolchain wording — milestone text, exit gates, and the rest stay as they are.
-- The parent repo's `docs/repo-setup.md` requirement fix — sibling spec `inform7-godot-dev#N` (filed second; its number recorded in §5).
+- The parent repo's `docs/repo-setup.md` requirement fix — sibling spec `inform7-godot-dev#17` (filed second).
 - The parent's `scripts/build_story.sh` docker fallback (stale 6M62) — recorded as an out-of-scope observation; re-pinning is its own change.
 - The parent's `scripts/build_reference.sh` — unchanged; the apt-glulxe observation is recorded in the D9 entry only (the scripted reference build remains the project's reference path).
 
