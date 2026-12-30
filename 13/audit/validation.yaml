@@ -49,3 +49,36 @@ spec:
     stacking_analysis: >-
       No cross-concern conflicts; the amendments touch disjoint passages and land in
       one pass (rename first, then clause extensions; the order does not matter).
+  - round: 2
+    date: "2026-12-30"
+    verdict: FAIL
+    findings:
+      - id: A
+        class: "untestable clause (class 2)"
+        description: >-
+          R-2's glulxercise.md identification half (name the latest Inform 7 stable as
+          the target-source toolchain) had no instrument: SC-4 verified the 10.1.2 pin
+          and the -G invocation but not the Inform 7 / latest / target-source naming.
+        remediation: >-
+          SC-4's criterion text extended: section 2.1 names the latest Inform 7 stable
+          (v10.1.2, ganelson/inform) as the target-source toolchain.
+      - id: B
+        class: "layout non-conformance (class 9)"
+        description: >-
+          Section 6 mapped R-2 to SC-2 only; R-2 is dual-surface and its halves are
+          verified by SC-1 (README latest-I7 naming) and SC-4 (glulxercise.md half).
+        remediation: "Section 6 R-2 row now maps SC-1, SC-2, SC-4."
+    proactive_checks:
+      negation: "yes"
+      preservation: "yes"
+      repo_boundary: "pass (both prongs)"
+    revision_scoping_verdict: targeted-delta
+    scoping_grounds: >-
+      Touched passages: the SC-4 criterion cell and the section 6 R-2 row. Consumer
+      enumeration complete: no other passage cites SC-4's criterion wording or R-2's
+      mapping. No layout restructuring beyond the touched passages.
+    fat_selfconflict_re_evaluation: >-
+      Not fat; no self-conflicts; net change is one criterion-clause addition and one
+      traceability-row cell expansion.
+    stacking_analysis: >-
+      No cross-concern conflicts; two disjoint table edits, order-independent.
