@@ -1,9 +1,8 @@
 title: 'Spec: roadmap toolchain documentation fix — latest Inform 7 target source,
   apt fallback, truthful state claims (M0 docs)'
 status: open
-labels:
-- needs-approval
+labels: []
 body: ''
 created_at: '2026-12-30T15:23:51+00:00'
-updated_at: '2026-12-30T15:23:55+00:00'
+updated_at: '2026-12-30T18:44:47+00:00'
 remote_url: https://github.com/michael-conrad/inform7-godot/issues/13
