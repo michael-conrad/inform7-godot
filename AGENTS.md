@@ -16,3 +16,8 @@ Conventions (inherited from the developer's other repos):
 - Upstream attribution is mandatory in NOTICE.md (glulxe/glulx MIT — derivative work must
   keep the notice; Inform compiler Artistic-2.0 is **not** shipped, only invoked offline).
 - Test data provenance lives beside the data (test/games/*/README.md).
+- **Live upstream reference sources are in scope here**: source code from the
+  glulxe and Inform 7 codebases may be added and tracked in the appropriate
+  repo when needed to maintain a live reference for this project (attribution
+  and NOT-shipping rules above still apply; the mechanism — submodule vs
+  vendored snapshot — is chosen when the reference is actually added).
