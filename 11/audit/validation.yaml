@@ -21,5 +21,23 @@ spec:
       - repo-boundary containment (scope, home)
   - round: 2
     date: 2026-12-30
-    artifact: ".issues/11/spec.md (post-revision)"
-    verdict: PENDING
+    artifact: ".issues/11/spec.md (revised after round 1)"
+    verdict: FAIL
+    findings:
+      - class: "incapable instrument"
+        classification: finding
+        detail: "SC-5's grep instrument observes three of R-7's four absences; the all-zero-state-table rejection prohibition is a semantic property no grep token detects, and no other instrument (including SC-1's assertion groups) exercised it — the edge-case bullet's claim that the restore assertion covers the absence was factually wrong."
+        remediation: "SC-3's criterion and whole-file-read instrument extended to verify no conditional treats an all-zero xo_table as invalid; edge-case bullet corrected to name the structural read as the check; R-7 traceability row extended to SC-3."
+    checks-affirmative:
+      - round-1 remediations verified in place
+      - assertion-inventory arithmetic and output contract vs scaffold sections 6/7/8
+      - R-4 masking-site inventory complete
+      - R-2 citations verified against osdepend.c
+      - traceability both directions, layout conformance
+      - negative-space (negation, preservation); repo-boundary containment
+  - round: 3
+    date: 2026-12-30
+    artifact: ".issues/11/spec.md (revised after round 2)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; round-2 remediation confirmed sufficient (SC-3 whole-file-read observes the all-zero-state rejection prohibition); all classes/families, negative-space, and containment resolved affirmatively"

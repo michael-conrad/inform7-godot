@@ -53,7 +53,7 @@ Observed failure (2026-12-30): no `vm/GlulxRNG.gd` and no `test/harness/rng_test
 |---|---|---|---|
 | SC-1 | The delivered harness passes all 23 assertions via the parent rig: run exits 0 with final output line `RngTest: 23 checks passed` | behavioral | run `scripts/godot.sh --headless --script res://addons/glulxe_gd/test/harness/rng_test.gd` from the parent repo root; observe exit code 0 and the final line |
 | SC-2 | Both deliverable files exist at the R-1 paths with the declared class shape (`GlulxRNG` = RefCounted, no Node dependency; harness `extends SceneTree` with `_initialize()`) | structural | open both files: read the `class_name`/`extends` declarations and the harness entrypoint |
-| SC-3 | The class's public surface is exactly the R-2 four methods (names and signatures per the scaffold §2 table) with no additional public method, and the seed-0 branch of `set_seed` seeds the same engine from the low 32 bits of unix seconds rather than any other entropy source | structural | read `GlulxRNG.gd`: enumerate `func` declarations minus the three private helpers; compare against the §2 table; read the `set_seed(0)` branch and verify the seeding expression matches the scaffold §4 time-seeding form (`Time.get_unix_time_from_system()` masked to the low 32 bits, feeding the xoshiro engine); read the whole file |
+| SC-3 | The class's public surface is exactly the R-2 four methods (names and signatures per the scaffold §2 table) with no additional public method; the seed-0 branch of `set_seed` seeds the same engine from the low 32 bits of unix seconds rather than any other entropy source; and no code path treats an all-zero state table as invalid (the R-7 no-rejection clause) | structural | read `GlulxRNG.gd`: enumerate `func` declarations minus the three private helpers; compare against the §2 table; read the `set_seed(0)` branch and verify the seeding expression matches the scaffold §4 time-seeding form (`Time.get_unix_time_from_system()` masked to the low 32 bits, feeding the xoshiro engine); read the whole file and verify no conditional rejects or special-cases an all-zero `xo_table` (no `[0,0,0,0]` validity gate — the `set_detstate` load path and any validity checks are read in full) |
 | SC-4 | Every arithmetic result at the scaffold §5 sites is masked `& 0xFFFFFFFF`, and a masked negative value cannot appear in state or output | structural | read the class: locate each §5 site (seed sum, both SplitMix32 multiplies, `s1 * 5`, rotate, `* 9`, `s1 << 9`, `rotl(…, 11)`) and verify each is masked; SC-1's passing golden streams corroborate non-negativity |
 | SC-5 | No Godot RNG usage, no extra public API beyond R-2, no zero-state rejection, no `push_error`/`push_warning` anywhere in the two deliverables | structural | grep both deliverables for `RandomNumberGenerator`, `randi()`, `randf()`, `push_error`, `push_warning`, `long_jump` — zero hits |
 | SC-6 | The harness carries the scaffold §6 vectors exactly: the full 7-seed table (16 draws each), the five additional reference value sets, and the 23-assertion inventory of scaffold §7 | structural | diff the harness's vector literals and assertion inventory against `docs/spec/glulx-rng.md` §6/§7 content — value equality, zero divergence |
@@ -83,7 +83,7 @@ Observed failure (2026-12-30): no `vm/GlulxRNG.gd` and no `test/harness/rng_test
 | R-4 | SC-4 |
 | R-5 | SC-6 |
 | R-6 | SC-1 |
-| R-7 | SC-5 |
+| R-7 | SC-5, SC-3 |
 | R-8 | SC-7 |
 | R-9 | SC-7, SC-5 |
 
@@ -111,7 +111,7 @@ Observed failure (2026-12-30): no `vm/GlulxRNG.gd` and no `test/harness/rng_test
 - **Wrong-size `set_detstate` table** — flag flips unconditionally, table ignored at any size ≠ 4 (assertion group 6's two checks); SC-6 verifies both assertions are present.
 - **Copy semantics** — `get_detstate()`'s table must be a `duplicate()`; callers mutating the returned table cannot corrupt the stream (assertion 10).
 - **Reseed restart / mid-stream restore** — reseeding and `set_detstate` restore exact positions (assertions 2/3/5); restored streams must equal their reference sequences.
-- **All-zero state table** — glulxe accepts it as a valid restore; the deliverable must not add a rejection (R-7; the harness asserts no rejection behavior — the restore assertion loads a table the class cannot special-case).
+- **All-zero state table** — glulxe accepts it as a valid restore; the deliverable must not add a rejection (R-7). SC-1's runtime assertions do not exercise this absence (the restore assertion's table is non-zero; the fresh-instance assertion reads initial zeros without a rejection path) — the check is SC-3's whole-file read: no conditional rejects or special-cases an all-zero `xo_table`.
 - **Native-branch engine identity** — the seed-0 branch seeds the *same* xoshiro engine with system time (low 32 bits), not Godot's RNG: SC-5's zero-hit grep on Godot RNG names is the engine check, SC-3's branch read verifies the time-seeding source; the time value itself is never asserted.
 
 ## 10. Completion gate
