@@ -89,15 +89,20 @@ Seven items, one per spec success criterion SC-1–SC-7; docs-only, no code chan
 - **RED:** reading the yaml shows the description claims "glulxercise vendored +
   built (apt inform6-compiler) + baseline 'all' run green" while
   `test/games/glulxercise/` is absent from the tree — the assertion "no completion
-  claim for unbuilt work" fails against the current text.
+  claim for unbuilt work" fails against the current text. (The file as it stands
+  also does not load as YAML: `yaml.safe_load` exits 1 at line 7, column 61 — the
+  unquoted `inform7-godot-dev:` colon-inside-space inside the m0 description plain
+  scalar, the exact field this item edits.)
 - **GREEN:** rewrite the description's glulxercise clause to the pending-remaining
-  work with the twin routes; no other yaml item touched.
+  work with the twin routes, and emit the rewritten description as a YAML-safe
+  scalar — blockquote-folded or double-quoted so its colons parse — repairing the
+  existing line-7 parse blocker inside the same field; no other yaml item touched.
 - **Tier marks:** no authored tests; instrument class = fact check.
 - **Instrument:** read `docs/roadmap/roadmap.yaml`; verify the completion claims
   ("vendored", "built", "baseline ... green") are absent, the pending statement is
-  present, the twin routes are present — and that the file still loads as YAML
-  (a Python `yaml.safe_load` of the file exits 0, closing the malformed-YAML failure
-  mode the element reads alone would not catch).
+  present, the twin routes are present — and that the file parses as YAML after the
+  item's edit: a Python `yaml.safe_load` of the file exits 0 (before the edit it
+  exits 1 at line 7, fixing the pre-existing parse failure the edit rewrites away).
 - **Guard:** confinement to the m0 item's description field — the other
   `items:` entries and `acceptance:`/`files:` fields are untouched; re-checked by
   item 7.
@@ -247,7 +252,8 @@ Every SC is covered by exactly one item; no item lacks a trace.
     gate; a post-implementation drift is M0's own remaining work, not this change.
   - *Prose accuracy beyond the pinned elements within a passage* — reviewer
     judgment at the fresh-context verify dispatch.
-  - *Unobserved semantic drift of the yaml structure under the description edit* —
-    closed by item 3's `yaml.safe_load` instrument.
+  - *A malformed-YAML m0 description after the edit* (the file parses neither
+    before nor after) — closed by item 3's `yaml.safe_load` instrument, which exits
+    0 after the edit after exiting 1 at today's line-7 colon blocker.
   - *D7 byte damage or M1–M7 scope bleed* — closed by item 7's hunk sweep and item
     6's byte diff.
