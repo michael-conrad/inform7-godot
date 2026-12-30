@@ -119,3 +119,20 @@ Observed failure (2026-12-30): no `vm/GlulxRNG.gd` and no `test/harness/rng_test
 All of SC-1 through SC-7 pass before this deliverable is complete; partial completion is not permitted.
 
 🤖 Co-authored with AI: GLM-5.3-Flash (glm-5.3-flash)
+
+## 10. Scope extension (developer directive, session 2026-12-30): live upstream RNG reference sources
+
+Added scope after PR #12 was filed (rides the same branch/PR): track upstream reference sources applicable to the RNG per the new AGENTS.md convention. Two sources apply; both fetched live in the filing session:
+
+- `reference/upstream/xoshiro128starstar.c` — canonical xoshiro128** file, David Blackman & Sebastiano Vigna, public domain, `https://prng.di.unimi.it/xoshiro128starstar.c` (fetched 2026-12-30; the site's current copy is version 1.1 with the site's newer arbitrary-jump section appended — the jump machinery does not apply to this port, R-7/scaffold §2, and no engine file consumes it).
+- `reference/upstream/osdepend.c` — glulxe master `erkyrath/glulxe`, MIT, `https://raw.githubusercontent.com/erkyrath/glulxe/master/osdepend.c`, sha256 `5c53c9219e987806c3a43626213b18edcaa63f779a229308fbd2603fff5e037b` (fetched 2026-12-30). This is also today's live home of SplitMix32 (the standalone `prng.di.unimi.it/splitmix32.c` returns 404 live-verified today), matching the scaffold's citation of the RNG section.
+
+Not applicable: vendor nothing else (no jump `f2x.c` machinery, no other PRNG families — the port's authority surface is exactly these two files' RNG-relevant content). Deliverable: the two verbatim files + a `reference/upstream/README.md` carrying per-file provenance (URL, fetch date, sha256, license, applicability) and the refresh procedure; no build/engine consumption path.
+
+### Success criteria (extension)
+
+| ID | Criterion | Class | Instrument |
+|---|---|---|---|
+| SC-X1 | The two vendored files are byte-verbatim for their stated sources, at `reference/upstream/`, with sha256 recorded in the README matching `sha256sum` | structural | diff each vendored file against the live fetch (`xoshiro128starstar.c`: URL fetch diff; `osdepend.c`: URL fetch diff) and run `sha256sum` |
+| SC-X2 | `reference/upstream/README.md` states per-file provenance (URL, fetch date, sha256, license), applicability (which RNG port areas each informs, noting the jump section's non-applicability and SplitMix32's live home), and the refresh procedure | structural | read the README |
+| SC-X3 | No consumption path: no build/scene file, script, or docs claim the vendored sources as compiled inputs; the plugin build and harness are untouched | structural | `git diff --stat` scope check; grep for the vendored filenames outside `reference/upstream/` |
