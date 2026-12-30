@@ -4,7 +4,16 @@ track: inform-port
 items:
   - id: m0-bootstrap-oracle
     status: active
-    description: root dev-repo rig in use (inform7-godot-dev: vendored Godot 4.8, godot.sh, launch.sh/gdmcp); reference built via build_reference.sh; load_story merged; glulxercise vendored + built (apt inform6-compiler) + baseline 'all' run green
+    description: >-
+      root dev-repo rig in use (inform7-godot-dev: vendored Godot 4.8, godot.sh,
+      launch.sh/gdmcp); reference built via build_reference.sh; load_story merged;
+      glulxercise baseline pending: vendor the suite into test/games/glulxercise/,
+      build it with the provisioned Inform 7 toolchain — latest Inform 7 stable
+      (v10.1.2, ganelson/inform) provisioned by the parent's provision-inform.sh
+      into the gitignored .tools/inform/bin/, whose bundled inform6 compiles it
+      (.tools/inform/bin/inform6 -G); fallback only: apt inform6-compiler (6.42,
+      sudo apt install inform6-compiler; apt carries no inform7 package) — then
+      run 'all' on the reference VM ("All tests passed.")
     acceptance: memory-map dump of the adopted sample story matches glulxdump; glulxercise baseline 'All tests passed.'
     files: [vm/GlulxeVM.gd, docs/spec/glulxe-port-notes.md, docs/spec/glulxercise.md]
   - id: m1-core-vm-headless
