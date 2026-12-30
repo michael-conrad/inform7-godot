@@ -108,3 +108,10 @@ plan-extension:
     verdict: PASS
     findings: []
     notes: "zero findings; all classes/families/structure resolved affirmatively"
+verify-extension:
+  - round: 1
+    date: 2026-12-30
+    artifact: "submodule feature/11-glulx-rng extension commits 6c4d487..ccc01c3 (three reference-surface files)"
+    verdict: PASS
+    findings: []
+    notes: "reviewer re-fetched both URLs live (cmp identical), hashes match README and plan; README provenance/applicability/refresh verified; no consumption path (citation-only hits); scope exactly three files; NOTICE/parent untouched"
