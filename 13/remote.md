@@ -24,6 +24,12 @@
 - "it is preferred that everything be inform7 latest"
 - "where possible"
 - "as that is our target source"
+- "can the needed tooling be provisioned in the repo ignored .tools/ setup?"
+- "per your recommendation"
+- "is it not possible to retrieve the needed deb packages or other official builds and use the precompiled binaries?"
+- "would not the flatpak version be more recent?"
+- "the versioning clearly indicates the flatpak version is NEWER and more RECENT"
+- "no fucking bitrot excuses"
 
 Observed failures (2026-12-30): roadmap.yaml M0 description claims vendored/built/baseline-green while `test/games/glulxercise/` is absent from the tree; apt `inform6-compiler` not installed on the machine while glulxercise.md states "✅ packaged (6.42 on this box)"; D7's "no apt package for glulxe/cheapglk exists" contradicted by `apt-cache search glulx` (glulxe packaged, cheapglk not).
 
@@ -58,7 +64,7 @@ Observed failures (2026-12-30): roadmap.yaml M0 description claims vendored/buil
 | ID | Criterion | Class | Instrument |
 |---|---|---|---|
 | SC-1 | `docs/roadmap/README.md`'s M0 baseline item carries the toolchain prerequisite: the provisioned latest-I7 route named as the target-source toolchain (v10.1.2, `ganelson/inform`, provisioned by the parent's `scripts/provision-inform.sh` into `.tools/inform/bin/`), the apt fallback with its install command (`sudo apt install inform6-compiler`), and the statement that apt has no inform7 package | structural | read `docs/roadmap/README.md`; verify each named element appears in the M0 item and the install command is command-shaped |
-| SC-2 | `docs/roadmap/README.md` names the provisioned bundled inform6 (`.tools/inform/bin/`) as the glulxercise builder (`.tools/inform/bin/inform6 -G`), with apt 6.42 stated as fallback only | structural | read the M0 item; verify the primary/fallback roles and the `.tools/inform/bin/inform6 -G` invocation |
+| SC-2 | `docs/roadmap/README.md` names the provisioned bundled inform6 (`.tools/inform/bin/`) as the glulxercise builder (`.tools/inform/bin/inform6 -G`), with apt 6.42 stated as fallback only | structural | read the M0 item; verify the primary/fallback roles (apt stated as fallback only), the 6.42 figure, and the `.tools/inform/bin/inform6 -G` invocation |
 | SC-3 | roadmap.yaml's m0 description contains none of the completion claims ("vendored", "built", "baseline 'all' run green"); it states the remaining M0 work as pending (the glulxercise vendoring, build, and baseline run); and it carries the same toolchain routes as the README | structural | read `docs/roadmap/roadmap.yaml`; verify the completion claims are absent, the pending-remaining-work statement present, and the routes present |
 | SC-4 | glulxercise.md states the machine truth: the toolchain table no longer reads as if the compiler is installed (distinguishes available-in-apt from installed); §2.1 names the latest Inform 7 stable (v10.1.2, `ganelson/inform`), provisioned via the parent's `scripts/provision-inform.sh` into `.tools/inform/bin/`, as the target-source toolchain and its primary route — the provisioned bundled inform6 with the `.tools/inform/bin/inform6 -G` invocation — and carries the fallback install command (apt `inform6-compiler`, 6.42) and the no-inform7-in-apt statement; §2.2 no longer claims no apt package for glulxe (states glulxe packaged, cheapglk not, scripted source build preferred); §5's M0 bullet follows the same primary/fallback build wording (the provisioned bundled inform6 primary, apt fallback) | structural | read `docs/spec/glulxercise.md` §2 in full and §5's M0 bullet; verify each named element per passage |
 | SC-5 | changes-to-date.md carries a new dated entry (D11) correcting D7's glulxe-packaging claim and recording the pin supersession; D7's original text is byte-unchanged against the pre-change copy; the header's date claim is updated to cover the new entry | structural | read the file; verify the new entry's presence and content; diff D7's passage against the pre-change captured text; verify the header |
