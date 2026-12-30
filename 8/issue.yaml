@@ -1,8 +1,8 @@
 title: 'Spec: M0 — GlulxeVM.load_story() header parse, image placement, checksum validation'
 status: open
 labels:
-- needs-approval
+- spec
 body: ''
 created_at: '2026-12-29T23:15:56+00:00'
-updated_at: '2026-12-29T23:15:58+00:00'
+updated_at: '2026-12-30T01:04:35+00:00'
 remote_url: https://github.com/michael-conrad/inform7-godot/issues/8
