@@ -10,19 +10,31 @@ Vendor the two upstream reference sources the spec extension names (SC-X1..SC-X3
 - Boundary exclusions: no engine/plugin file change; no docs change beyond the new README; NOTICE.md untouched (sources vendored under their own licenses with provenance beside; the NOTICE attribution rows govern the derivative work and are unchanged); parent repo untouched.
 - Live-source authority: both files byte-fetched this session (`/tmp` copies): `https://prng.di.unimi.it/xoshiro128starstar.c`, `https://raw.githubusercontent.com/erkyrath/glulxe/master/osdepend.c` (sha256 `5c53c9219e987806c3a43626213b18edcaa63f779a229308fbd2603fff5e037b`).
 
-## 3. Items
+## 3. Items — one item per success criterion
 
-- **Item 1 (SC-X1, SC-X2, SC-X3).**
-  **Deliverable** — `reference/upstream/xoshiro128starstar.c`, `reference/upstream/osdepend.c` (verbatim copies of the session-fetched sources), and `reference/upstream/README.md` (per-file provenance: URL, fetch date 2026-12-30, sha256, license; applicability incl. jump-section non-applicability and SplitMix32's live home in osdepend.c; refresh procedure: re-fetch URL, sha256 diff, record new hash and date).
+- **Item 1 (SC-X1) — vendored verbatim sources.**
+  **Deliverable** — `reference/upstream/xoshiro128starstar.c` and `reference/upstream/osdepend.c`, byte-verbatim copies of the session-fetched sources.
   **RED** — `reference/upstream/` does not exist in the tree.
-  **GREEN** — copy the fetched files verbatim from `/tmp/opencode/xos/`, write the README, record both hashes.
+  **GREEN** — copy both files verbatim from `/tmp/opencode/xos/`.
   **Tier marks** — no authored test; structural instruments only.
-  **Instrument** — `diff`/`cmp` each vendored file against a fresh re-fetch; `sha256sum` matches README; grep for vendored filenames outside the directory; `git diff --stat` scope check.
-  **Guard** — the harness run of this session guards no engine behavior change (files unread at runtime).
+  **Instrument** — `cmp` each vendored file against `/tmp/opencode/xos/<name>` and `sha256sum` over both (`2e3e540e…141a67`, `5c53c921…e037b`).
+  **Guard** — files land only under `reference/upstream/`; nothing else created (the Item-3 scope check closes this).
 
-## 4. Dependency order
+- **Item 2 (SC-X2) — provenance README.**
+  **Deliverable** — `reference/upstream/README.md`: per-file provenance (URL, fetch date 2026-12-30, sha256, license), applicability (xoshiro128** core informs the port's scramble/step; osdepend.c is the live home of the ported RNG section and of SplitMix32 — `prng.di.unimi.it/splitmix32.c` 404s live; the file's tail jump machinery is non-applicable per R-7), refresh procedure (re-fetch each URL, cmp, record new sha256 + date).
+  **RED** — the vendored sources carry no provenance surface in the tree.
+  **GREEN** — write the README.
+  **Tier marks** — no authored test; structural instrument only.
+  **Instrument** — read the README; check each stated sha256 against Item 1's `sha256sum` output.
+  **Guard** — README records fetched dates/hashes only as stated in spec §10; no engine-behavior claims (nothing is compiled).
 
-Single item; no ordering constraint beyond branch existence (holds).
+- **Item 3 (SC-X3) — no-consumption-path closure.**
+  **Deliverable** — none (absence-observation closure): confirmation that no build/scene/script/docs surface consumes the vendored files.
+  **RED** — vacuously true before Item 1's copies exist; the check's subject is the post-Item-2 tree. It fails whenever scope bleeds beyond `reference/upstream/`.
+  **GREEN** — no change; scope bleed is remediated before the next commit.
+  **Tier marks** — no authored test; structural instruments only.
+  **Instrument** — grep the tree for the vendored filenames outside `reference/upstream/`; `git diff --stat` against the branch base over the extension shows only the three reference-surface files.
+  **Guard** — is itself SC-X3's guard; the main cycle's harness run stands for unchanged engine behavior.
 
 ## 5. Deferrals
 
@@ -33,11 +45,13 @@ Single item; no ordering constraint beyond branch existence (holds).
 
 | Item | SC(s) |
 |---|---|
-| Item 1 | SC-X1, SC-X2, SC-X3 |
+| Item 1 | SC-X1 |
+| Item 2 | SC-X2 |
+| Item 3 | SC-X3 |
 
 ## 7. Verification summary
 
-Structural only (cmp/sha256/grep/scope) at Item 1; no authored test; the single-run harness from the main cycle covers the unobserved failure mode "engine behavior changed" (it cannot: no consumption path — observed structurally by SC-X3's instrument).
+Structural only: cmp/sha256 at Item 1, README read + hash cross-check at Item 2, grep/scope at Item 3; no authored test; the single-run harness from the main cycle covers the unobserved failure mode "engine behavior changed" (it cannot: no consumption path — observed structurally by SC-X3's instrument).
 
 ## 8. Status boundary
 
