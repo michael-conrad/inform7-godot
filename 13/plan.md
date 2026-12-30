@@ -41,8 +41,9 @@ Seven items, one per spec success criterion SC-1–SC-7; docs-only, no code chan
 ## Items
 
 **Item 1 (SC-1 — README M0 toolchain prerequisite).**
-- **Deliverable:** the M0 baseline item in `docs/roadmap/README.md` (the third
-  unchecked M0 bullet) states the glulxercise-build toolchain with every route's
+- **Deliverable:** the M0 baseline item in `docs/roadmap/README.md` (the section's
+  one unchecked bullet — the baseline item, line 11 — after three checked bullets)
+  states the glulxercise-build toolchain with every route's
   install command: target-source route = latest Inform 7 stable (v10.1.2,
   `ganelson/inform`), provisioned by the parent's `scripts/provision-inform.sh` into
   the gitignored `.tools/inform/bin/`; fallback = apt `inform6-compiler` with
@@ -179,19 +180,24 @@ Seven items, one per spec success criterion SC-1–SC-7; docs-only, no code chan
 **Item 7 (SC-7 — scoped-diff hunk sweep).**
 - **Deliverable:** the verification record for the accumulated diff of items 1–6 —
   this item edits nothing unless the sweep finds a violation.
-- **RED:** running `git diff` (against the branch's base tip) over the four files
-  and asserting every hunk lies inside the SC-7-named passages — README M0 item,
+- **RED:** running `git diff` (against the branch's base tip) with the two-stage
+  assertion — stage 1: the changed-file set equals exactly the four named files;
+  stage 2: every hunk lies inside the SC-7-named passages (README M0 item,
   yaml m0 description, glulxercise.md §2 table (lines 36–43), §2.1 build section,
   §2.2 Reference-VM passage, §5 M0 bullet, changes-to-date.md D11 row + header date
-  claim — fails wherever scope bled.
+  claim) — fails wherever scope bled, within the four files or into any fifth.
 - **GREEN:** a violation's hunk is reverted to its base content; a clean sweep
   records PASS in the audit validation record as the item's commit-time evidence.
 - **Tier marks:** no authored tests; instrument class = fact check (diff read).
-- **Instrument:** `git diff <base-tip> -- docs/roadmap/README.md
+- **Instrument:** two-stage sweep: stage 1 — `git diff --name-only <base-tip>`
+  over the whole tree asserts the changed-file set equals exactly the four named
+  docs files (closes the cross-file-bleed failure mode a pathspec-restricted sweep
+  cannot see); stage 2 — `git diff <base-tip> -- docs/roadmap/README.md
   docs/roadmap/roadmap.yaml docs/spec/glulxercise.md docs/spec/changes-to-date.md`;
   walk every hunk against the named-passage list.
-- **Guard:** this item is R-7's enforcement mechanism — its sweep is D7
-  byte-preservation's second check and M1–M7 preservation's global check.
+- **Guard:** this item is R-7's enforcement mechanism — its two-stage sweep is the
+  cross-file-bleed check (stage 1), D7 byte-preservation's second check and
+  M1–M7 preservation's global check (stage 2).
 
 ## Dependency order
 
@@ -255,5 +261,6 @@ Every SC is covered by exactly one item; no item lacks a trace.
   - *A malformed-YAML m0 description after the edit* (the file parses neither
     before nor after) — closed by item 3's `yaml.safe_load` instrument, which exits
     0 after the edit after exiting 1 at today's line-7 colon blocker.
-  - *D7 byte damage or M1–M7 scope bleed* — closed by item 7's hunk sweep and item
-    6's byte diff.
+  - *D7 byte damage, M1–M7 scope bleed, or cross-file bleed beyond the four named
+    docs files* — closed by item 7's two-stage sweep (whole-tree changed-file set +
+    within-file hunk walk) and item 6's byte diff.

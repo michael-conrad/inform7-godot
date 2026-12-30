@@ -347,3 +347,26 @@ plan:
           at line 7 before it); RED states the pre-existing parse failure; GREEN
           now pins the YAML-safe scalar emission (folded/quoted) inside the item's
           confinement; verification-summary closure wording aligned.
+  - round: 2
+    date: "2026-12-30"
+    verdict: FAIL
+    findings:
+      - id: 1
+        class: "absence-observing-instrument family (instrument gap)"
+        description: >-
+          Item 7's instrument was pathspec-restricted to the four named files, so
+          the SC-7 first clause (only the four files touched) was structurally
+          unfailable for it — a bleed into any fifth file was invisible; no
+          instrument, guard, or summary route observed cross-file bleed.
+        remediation: >-
+          Two-stage sweep pinned: stage 1 whole-tree git diff --name-only asserts
+          the changed-file set equals exactly the four files; stage 2 hunk walk
+          within them; verification-summary closure aligned to the two-stage shape.
+      - id: 2
+        class: "alternatives/current-state claims family"
+        description: >-
+          Item 1's deliverable identified the edit target as "the third unchecked
+          M0 bullet"; the M0 section has one unchecked bullet (the baseline item,
+          line 11) after three checked ones — a factual misstatement of current
+          state, though the target itself was unambiguous.
+        remediation: "Descriptor corrected to the section's one unchecked bullet (the baseline item, line 11)."
