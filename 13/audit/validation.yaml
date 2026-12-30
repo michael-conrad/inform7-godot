@@ -384,3 +384,50 @@ plan:
       descriptor corrected). Fresh whole-plan review clean across all defect
       classes and analysis families; live probes confirmed every current-state and
       tool claim. Plan validation loop closed: 3 rounds, no count trigger.
+implementation:
+  - date: "2026-12-30"
+    branch: feature/13-roadmap-toolchain-docs
+    base_tip: 2993395a46481603ec6fe7c3a55afc2dbe649d43
+    items:
+      - item: 1
+        sc: SC-1
+        commit: 643cfee
+        red: "README M0 item lacked install command / target-source route / no-inform7 statement (grep: 0 matches) — confirmed"
+        green_verified: "all SC-1 elements present in the M0 item (grep: 4/4 matches); one-line diff"
+      - item: 2
+        sc: SC-2
+        commit: 5b93804
+        red: "no .tools/inform/bin/inform6 -G invocation, no 6.42 figure, no fallback-only marker (grep: 0 matches) — confirmed"
+        green_verified: "primary route + fallback only + 6.42 + -G invocation present (grep: 1 each)"
+      - item: 3
+        sc: SC-3
+        commit: 28b8a04
+        red: "completion claim on line 7; yaml.safe_load exits 1 at line 7 col 61 — confirmed"
+        green_verified: "glulxercise completion claims absent, pending statement + twin routes present, safe_load parses (8 items), folded scalar repairs the pre-existing parse blocker"
+      - item: 4
+        sc: SC-6
+        commit: none (GREEN = zero reconciliation needed per plan)
+        red: "twin comparison across routes/versions/completion-state wording — executed read"
+        green_verified: "twins agree on all three facets; no edit needed (adaptation recorded: nothing to commit)"
+      - item: 5
+        sc: SC-4
+        commit: f4e11d3
+        red: "table packaged-as-installed row, apt-only 2.1, false 2.2 claim, apt-only 5 M0 bullet — confirmed by read"
+        green_verified: "packaged/installed distinction, provisioned primary + apt 6.42 fallback install command + no-inform7 statement, corrected 2.2 (glulxe packaged/cheapglk not/source build preferred), corrected 5 bullet; old false claim strings absent (grep)"
+      - item: 6
+        sc: SC-5
+        commit: 2132b26
+        red: "no D11; D7 carries the claim; header date claim 2026-12-29 — confirmed"
+        green_verified: "D11 present; D7 byte-identical vs captured pre-change text (cmp exit 0); header covers 2026-12-30"
+      - item: 7
+        sc: SC-7
+        commit: none (clean sweep; no revert needed per plan)
+        red: "two-stage sweep against base tip"
+        green_verified: "stage 1 changed-file set == exactly the four named files; stage 2 all 7 hunks inside named passages (README M0 bullet; yaml m0 description; changes-to-date.md header + D11 row; glulxercise.md table/2.1/2.2/5-bullet); D7 byte-identical"
+    suite_green_disposition: >-
+      run_tests.sh exits 2 with the documented pre-M1 stub (push_error 'TurnDiff:
+      implement per roadmap M1'), captured this session pre-change (baseline) —
+      the documented deliberate stub state until roadmap M1 (parent AGENTS.md),
+      unchanged by this docs-only change; no regression tier exists to run
+      (no tests in either repo yet). Dispositioned as the tracked until-M1
+      roadmap state, not a slipped-through red.
