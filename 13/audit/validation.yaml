@@ -241,3 +241,46 @@ revisions:
     stacking_analysis: >-
       This amendment refines the sibling script's provisioning source; it lands before
       the sibling's script spec is finalized so no ordering conflict exists.
+  - round: 5
+    date: "2026-12-30"
+    verdict: FAIL
+    findings:
+      - id: 1
+        class: "untestable clause (class 2) / incapable instrument (class 5) — recurring class, fourth sighting"
+        description: >-
+          SC-2's criterion carries the README-half 6.42 figure ('with apt 6.42 stated
+          as fallback only') but its instrument enumerated only the roles and the -G
+          invocation — a mandated element with no observing instrument element. The
+          round-4 alignment pass missed exactly this cell.
+        remediation: >-
+          SC-2's instrument now enumerates the primary/fallback roles (apt stated as
+          fallback only), the 6.42 figure, and the .tools/inform/bin/inform6 -G
+          invocation. An exhaustive criterion-to-instrument element walk across all
+          seven SCs confirms SC-2 was the only remaining gap.
+      - id: 2
+        class: "self-containment violation (class 6) / provenance-anchor incompleteness"
+        description: >-
+          The User Intent field lacked the derivation quotes for the provisioned-route
+          mechanism ('per your recommendation') and the flatpak-primacy direction
+          ('would not the flatpak version be more recent?' and its follow-ups).
+        remediation: >-
+          All seven later developer statements are now quoted verbatim and dated in
+          the User Intent field.
+    proactive_checks:
+      negation: "yes"
+      preservation: "yes"
+      repo_boundary: "pass (both prongs)"
+    revision_scoping_verdict: targeted-delta
+    scoping_grounds: >-
+      Touched passages: the SC-2 instrument cell and the User Intent field. Consumer
+      enumeration complete: no other passage cites either text. No layout
+      restructuring.
+    fat_selfconflict_re_evaluation: >-
+      Not fat; no self-conflicts; net change is one instrument-element addition and
+      the provenance quotes' completion.
+    stacking_analysis: "No cross-concern conflicts; two disjoint edits, order-independent."
+    loop_note: >-
+      Recurring class (2/5) fourth sighting. Per the loop rule, exactly one further
+      remediation cycle per defect-class family runs before escalation fires; this
+      round's remediation is the last in-place revision for this family before
+      escalation.
