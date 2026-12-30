@@ -1,0 +1,65 @@
+## 1. Intent and Executive Summary
+
+**Problem Statement.** The plugin has no RNG implementation: `vm/GlulxRNG.gd` does not exist in the tree (verified 2026-12-30: `vm/` holds only `GlulxMemory.gd` and `GlulxeVM.gd`), and `test/harness/rng_test.gd` does not exist. Roadmap M1 carries the RNG item (exact port of glulxe `osdepend.c`'s seeded xoshiro128** + SplitMix32, golden-vector harness, dispatch wiring), and roadmap M2's first deterministic acceptance gate (glulxercise `detrandom` transcript diff) cannot run without the RNG. The implementation work is specified in the scaffold `docs/spec/glulx-rng.md` but is not anchored to any issue-store spec, so no plan → implement → PR cycle can start for it.
+
+**Root Cause / Motivation.** The scaffold and its companion docs (roadmap amend, file-spec rows, port-notes landmine 5) were filed through inform7-godot#10, but the work was never registered in the issue store — no record carries the RNG implementation's spec, plan, or validation history. The developer's statement that the RNG parity ("the gamebooks work the same") is a behavior-parity duty at M1 (quoted in the sibling record `.issues/3/spec.md`) makes this the blocking prerequisite for M1's transcript gates and M2's `detrandom` gate.
+
+**Approach Chosen.** Implement the two scaffold deliverables and nothing else: `vm/GlulxRNG.gd` (verbatim port of the reference RNG section and POSIX macro path) and `test/harness/rng_test.gd` (the 23-assertion golden-vector harness), verified headlessly through the parent rig. The scaffold document remains the operative normative source: algorithm step order, constants, vectors, assertion inventory, run flow — the deliverable implements it; this spec adds the acceptance and preservation surface the implementation cycle gates on.
+
+**Alternatives Considered & Why Discarded.**
+- *Adopt the GodotXoshiro256++ asset (store.godotengine.org) as the reference* — discarded: xoshiro256++ with SplitMix64 seeding, a different family member whose sequences diverge from glulxe; breaks sequence parity and the transcript gates. (Rejected in record D2 of `docs/spec/changes-to-date.md`; landmine 5 carries the record.)
+- *Use glulxercise `DRandomTest` as the value-level authority* — discarded: it is self-referential (interpreter vs itself), so a wrong-but-deterministic algorithm passes; the compiled-reference golden vectors remain the authority, with DRandomTest's reseed/distinctness pattern mirrored. (Scaffold §6.1.)
+- *Bundle the `op_random`/`op_setrandom` dispatch wiring into this change* — discarded: different file (`GlulxeVM.gd`), different concern, and the M1 opcode-dispatch work is its own roadmap bullet; bundling makes the change multi-concern and widens the diff the preservation gates must hold. Wiring follows in its own cycle.
+- *Native Godot RNG for the seeded path* — discarded by the settled roadmap decision (record `.issues/3`, R-2): cannot produce sequence-identical transcripts against the reference interpreter.
+
+**Key Design Decisions.**
+1. Port-verbatim policy: no algorithmic changes, no "improvements" — every divergence from the C is a bug (scaffold §2). Tradeoff: none for the stated problem; the acceptance gates are sequence-identity gates.
+2. RNG in a self-contained `RefCounted` class with zero VM dependencies, vector-testable headlessly without a full VM (follows the `GlulxMemory` split precedent; file-spec row carries the shape). Tradeoff: one small shared-nothing class instead of RNG-in-VM, which keeps the oracle cheap.
+3. Vector authority = compiled upstream C extraction, embedded in the scaffold §6; the harness asserts those tables and is run via the parent rig. Tradeoff: the vectors pin the build platform's semantics (mod-2³² wrapped arithmetic), which is exactly the semantics the port must reproduce.
+4. This change writes only the two new files; every existing plugin file stays untouched (preservation criteria gate it). Tradeoff: the M1 opcode bullet gains no RNG benefit until the wiring cycle — accepted, matching milestone granularity.
+
+**User Intent / Original Prompt.** Developer statements, quoted verbatim and dated:
+- (Session 2026-12-29, carried in record `.issues/3/spec.md`): "we want the new VM in Godot to closely match the reference VM in behavior so that the gamebooks work the same."
+- (Session 2026-12-29, record `.issues/3/spec.md`): "revise roadmap as needed, be sure to keep things broken down into multiple steps to prevent agent overload" — milestone granularity instruction.
+- (Session 2026-12-30, this record's filing session): "the RNG spec is missing, did you not create it?" ... "Where is the spec you were to file for the RNG class file?" ... "I do not have a spec for the RNG" ... "read the fucking skill cards that need to be fucking loaded to fucking file the proper fucking spec" — the developer identified the missing spec-anchoring of the RNG implementation work and directed the spec filing this record carries.
+
+Observed failure (2026-12-30): no `vm/GlulxRNG.gd` and no `test/harness/rng_test.gd` in the tree at submodule trunk `0409b7f`; `docs/spec/glulx-rng.md` present but no `.issues/` record anchored the implementation work.
+
+## 2. Not Included
+
+- `op_random`/`op_setrandom` dispatch wiring in `GlulxeVM.gd` — separate M1 opcode work, own cycle (design decision 4).
+- glulxercise vendoring/baselining and the `detrandom` gate run — M0 pending task and M2 acceptance work, own records.
+- RNG detstate save/restore integration — M3 work.
+- Changes to `docs/spec/glulx-rng.md`, `docs/spec/glulxercise.md`, roadmap files, file-spec rows, or port-notes — the scaffold and its companions stay authoritative and byte-unchanged by this work (preservation, R-8).
+- Any parent-repo file change — the deliverables are submodule files; the parent project is only the execution surface (`scripts/godot.sh`), untouched.
+
+## 3. Requirements
+
+- R-1 (SHALL): the deliverables SHALL exist at the scaffold's declared paths: `vm/GlulxRNG.gd` and `test/harness/rng_test.gd`, the class declared `class_name GlulxRNG`, `extends RefCounted`, with no Node/scene/engine dependency, and the harness `extends SceneTree` with `_initialize()` running the checks per the scaffold §1/§4/§7. [developer statement: RNG parity duty; scaffold §1]
+- R-2 (SHALL): `GlulxRNG.gd` SHALL port the reference RNG section verbatim — glulxe `osdepend.c` lines 230–326 with the POSIX native-RNG macro path (fallback block, lines 221–224), Windows `rand_s` path not ported — same state layout, operation order, and constants, with the public surface exactly `set_seed(seed: int)`, `next_u32() -> int`, `get_detstate() -> Dictionary`, `set_detstate(flag: bool, table: Array)` and the private helpers SplitMix32 seeding, raw 4-word load, and the xoshiro128** step per scaffold §2's table. [developer statement: parity; scaffold §2]
+- R-3 (SHALL): the class SHALL hold the scaffold §4 behavioral contract: initial statics (state table all zeros, `use_native == true`); `set_seed(0)` sets `use_native = true` and seeds the same engine from the low 32 bits of unix seconds; nonzero seed seeds via SplitMix32; `get_detstate()` returns a copy (`flag + exactly 4-word table`); `set_detstate` sets the flag unconditionally, loads the table only at size 4, otherwise leaves the state unchanged, silently; reseeding restarts the sequence and `set_detstate` restores a mid-stream position exactly. [scaffold §4]
+- R-4 (SHALL): every arithmetic result at the scaffold §5 sites SHALL be masked `& 0xFFFFFFFF` (seed + 0x9E3779B9, both SplitMix32 multiplies, `s1 * 5`, the rotate, `* 9`, `s1 << 9`, the `rotl(..., 11)`), so every state word stays in `0..0xFFFFFFFF` as a non-negative int. [developer statement: parity; scaffold §5 — the divergence class D4 identifies]
+- R-5 (SHALL): the harness SHALL assert the scaffold §6 golden vectors exactly — the 7 seeds' 16-draw sequences and the additional reference values — as the 23 mandatory assertions of scaffold §7, with the §7 output contract (`FAIL: <label> (got <g>, want <w>)` lines; final line `RngTest: <N> checks passed` / `RngTest: <f>/<N> checks FAILED`; `quit(0)` all green, `quit(1)` on any failure). [scaffold §6, §7]
+- R-6 (SHALL): the harness SHALL run through the parent rig headlessly — `scripts/godot.sh --headless --script res://addons/glulxe_gd/test/harness/rng_test.gd` from the parent repo root — with the run's expected outcome `RngTest: 23 checks passed`, exit 0. [scaffold §8]
+- R-7 (SHALL NOT): the deliverables SHALL NOT use Godot's RNG (`RandomNumberGenerator`, `randi()`, `randf()`) anywhere; SHALL NOT add public API beyond the R-2 four methods (no `jump()`/`long_jump()`, no floats, no range helpers); SHALL NOT reject an all-zero state table; SHALL NOT emit `push_error`/`push_warning` from the contract surface. [scaffold §4; scaffold §2 Windows-path exclusion; landmine 5 record]
+- R-8 (preservation, SHALL NOT): the existing docs SHALL NOT change: the file-spec rows for both deliverables (`docs/spec/file-spec.md`), the `glulx-rng.md` content including its §6 vector tables, and port-notes landmine 5's pointer to the RNG deliverable; no existing plugin file's tracked content SHALL change (`GlulxeVM.gd`, `GlulxMemory.gd`, and the rest) — the diff touches only the two new files. [design decision 4; scaffold §9 bullets 2–4]
+- R-9 (SHALL NOT / scope): no VM dispatch or Glk-shim code SHALL gain RNG behavior in this change; nothing outside the two deliverable files may import, preload, or call `GlulxRNG`. [design decision 4; alternative 3 discarded]
+
+## 8. Cost Frame
+
+- Per-SC: SC-1 is one headless engine run through the rig (seconds); SC-2..SC-6 are bounded file reads/greps (seconds each); SC-7 is two git commands. Skipping SC-1's cost: the 23 assertions could hide a golden-stream divergence — the exact failure the compiled-C vectors exist to catch, and the one that breaks M2's `detrandom` gate. Skipping SC-4's cost: the unmasked SplitMix32 multiply wraps to a negative int in GDScript — the scaffold §5 records it as the #1 divergence bug, invisible until a seeded transcript gate fires. Skipping SC-7's cost: undocumented scope bleed into `GlulxeVM.gd` would couple the RNG landing to VM behavior changes its own cycle never validated.
+
+## 4. Success criteria
+
+| ID | Criterion | Class | Instrument |
+|---|---|---|---|
+| SC-1 | The delivered harness passes all 23 assertions via the parent rig: run exits 0 with final output line `RngTest: 23 checks passed` | behavioral | run `scripts/godot.sh --headless --script res://addons/glulxe_gd/test/harness/rng_test.gd` from the parent repo root; observe exit code 0 and the final line |
+| SC-2 | Both deliverable files exist at the R-1 paths with the declared class shape (`GlulxRNG` = RefCounted, no Node dependency; harness `extends SceneTree` with `_initialize()`) | structural | open both files: read the `class_name`/`extends` declarations and the harness entrypoint |
+| SC-3 | The class's public surface is exactly the R-2 four methods (names and signatures per the scaffold §2 table) with no additional public method | structural | read `GlulxRNG.gd`: enumerate `func` declarations minus the three private helpers; compare against the §2 table; read the whole file |
+| SC-4 | Every arithmetic result at the scaffold §5 sites is masked `& 0xFFFFFFFF`, and a masked negative value cannot appear in state or output | structural | read the class: locate each §5 site (seed sum, both SplitMix32 multiplies, `s1 * 5`, rotate, `* 9`, `s1 << 9`, `rotl(…, 11)`) and verify each is masked; SC-1's passing golden streams corroborate non-negativity |
+| SC-5 | No Godot RNG usage, no extra public API beyond R-2, no zero-state rejection, no `push_error`/`push_warning` anywhere in the two deliverables | structural | grep both deliverables for `RandomNumberGenerator`, `randi()`, `randf()`, `push_error`, `push_warning`, `long_jump` — zero hits |
+| SC-6 | The harness carries the scaffold §6 vectors exactly: the full 7-seed table (16 draws each), the four additional reference value sets, and the 23-assertion inventory of scaffold §7 | structural | diff the harness's vector literals and assertion inventory against `docs/spec/glulx-rng.md` §6/§7 content — value equality, zero divergence |
+| SC-7 | The scoped diff of the work touches only the two new deliverable files; file-spec rows, `glulx-rng.md`, port-notes landmine 5, `GlulxeVM.gd`, and `GlulxMemory.gd` are unchanged | structural | `git diff --stat` scope inspection and `git diff --exit-code` on the preserved files at the implementation branch |
+
+> Full spec and plan artifacts: https://github.com/michael-conrad/inform7-godot/tree/issues-data/11/
+> Artifacts pointer (AI-facing, branch-relative): `11/` on the `issues-data` branch.
