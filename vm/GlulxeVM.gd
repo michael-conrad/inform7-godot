@@ -9,11 +9,12 @@ extends RefCounted
 ##   funcs.c 312  -> call frames / call stubs
 ##   heap.c 481   -> VM-internal allocator (block chain lives IN VM memory)
 ##   string.c 893 -> _decode_string / string printing (compressed table forms)
-##   serial.c 1399-> save/restore/undo (+ RNG detstate)
+##   serial.c 1399-> save/restore/undo (RNG detstate via GlulxRNG)
 ##   search.c 266 -> linear/binary/linked search opcodes
 ##   gestalt.c 97 -> feature queries
 ##   glkop.c 1526 -> dispatch surface lives HERE as GlkShim calls (see glk/GlkShim.gd)
-##   accel.c/float.c/debugger.c/profile.c/platform glue -> skipped or deferred (see docs/spec/glulxe-port-notes.md)
+##   osdepend.c (RNG part) -> vm/GlulxRNG.gd: glulx_setrandom/glulx_random, xoshiro128** engine + detstate
+##   accel.c/float.c/debugger.c/profile.c/platform glue (osdepend.c minus RNG) -> skipped or deferred (see docs/spec/glulxe-port-notes.md)
 ##
 ## State (glulxe.h globals) -> members: pc, prevpc, stackptr, frameptr, valstackbase,
 ## localsbase, endmem, ramstart, endgamefile, stacksize, stringtable, protectstart/end.

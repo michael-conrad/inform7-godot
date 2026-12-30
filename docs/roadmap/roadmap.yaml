@@ -3,18 +3,19 @@
 track: inform-port
 items:
   - id: m0-bootstrap-oracle
-    status: proposed
-    description: parent dev project, reference glulxe+cheapglk build, inform7 CLI/Docker story builds, Glulx header parse
-    acceptance: memory-map dump of the compiled sample story build matches glulxdump
-    files: [vm/GlulxeVM.gd, docs/spec/glulxe-port-notes.md]
+    status: active
+    description: root dev-repo rig in use (inform7-godot-dev: vendored Godot 4.8, godot.sh, launch.sh/gdmcp); reference built via build_reference.sh; load_story merged; glulxercise vendored + built (apt inform6-compiler) + baseline 'all' run green
+    acceptance: memory-map dump of the adopted sample story matches glulxdump; glulxercise baseline 'All tests passed.'
+    files: [vm/GlulxeVM.gd, docs/spec/glulxe-port-notes.md, docs/spec/glulxercise.md]
   - id: m1-core-vm-headless
     status: proposed
-    description: core opcodes (incl. random/set_random), calls/stubs, heap, string decoding, searches, gestalt; 32-bit masking discipline; exact port of osdepend.c's seeded xoshiro128** RNG (seeded runs sequence-identical to the reference interpreter; seed 0 = native entropy carve-out)
-    acceptance: no-input story (banner->quit) headless transcript == reference
+    description: core opcodes (incl. op_random via GlulxRNG), calls/stubs, heap, string decoding, searches, gestalt; 32-bit masking discipline; exact port of osdepend.c's seeded xoshiro128** RNG (seeded runs sequence-identical to the reference interpreter; seed 0 = native entropy carve-out)
+    acceptance: no-input story (banner->quit) headless transcript == reference; rng_test.gd 23 checks green via parent rig
+    files: [vm/GlulxRNG.gd, docs/spec/glulx-rng.md, test/harness/rng_test.gd]
   - id: m2-text-io-events
     status: proposed
     description: Glk text windows/streams -> RichTextLabel; line/char events via await; core selector set; first story compile
-    acceptance: scripted playthrough of the adopted sample story transcript-identical, both endings (per the parent-side landing record)
+    acceptance: scripted playthrough of the adopted sample story transcript-identical, both endings (per the parent-side landing record); glulxercise detrandom transcript-identical (random = structural-only)
     files: [glk/GlkShim.gd, parent:dev/test/games (adopted sample story)]
   - id: m3-persistence
     status: proposed
@@ -33,7 +34,7 @@ items:
   - id: m6-full-surface-soak
     status: proposed
     description: hyperlink/mouse/timer events; fuzz harness (random valid commands) across stories
-    acceptance: zero divergence over 10k-command fuzz vs reference
+    acceptance: zero divergence over 10k-command fuzz vs reference across adopted sample story + media smoke + glulxercise
   - id: m7-hardening-perf
     status: proposed
     description: accel.c + float.c ports, perf/memory profile, save interop vs Gargoyle
