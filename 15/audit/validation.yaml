@@ -1,0 +1,14 @@
+spec:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/15/spec.md"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; reviewer read the artifact and every file it names (docs/spec/glulxercise.md scaffold, docs/roadmap/README.md, docs/spec/file-spec.md, parent .gitignore, parent .tools and dev/builds claims, inform7-godot#8 spec); all defect classes 1-11, analysis families, negative-space check, and repo-boundary containment resolved affirmatively"
+    checks-affirmative:
+      - "traceability both directions (R-1..R-7 <-> SC-1..SC-6, no orphans)"
+      - "repo-boundary containment: scope repo inform7-godot equals filing home .issues/15 + remote #15"
+      - "cross-reference sufficiency: M0 item-3 exclusion supported by inform7-godot#8 SC-2/SC-3"
+      - "fabricated claims: none; sha256 8443f773..., .gitignore line 12, inform6 6.41, file-spec line 29/32 citations all accurate"
+      - "layout conformance: ten sections in order, footer byline only"
+      - "negative-space: negation (.ulx/transcript uncommitted -> SC-3) and preservation (scaffold/docs unchanged -> SC-6) each carry a criterion"
