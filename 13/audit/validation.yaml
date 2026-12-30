@@ -197,3 +197,47 @@ spec:
       evidence-backed section 7 expansion, no requirement-content deletions.
     stacking_analysis: >-
       No cross-concern conflicts; disjoint cell edits land in one pass, order-independent.
+revisions:
+  - date: "2026-12-30"
+    kind: developer-direction amendment
+    developer_statement: "per your recommendation"
+    change: >-
+      Adopted the provisioned toolchain route: the docs now name the parent's
+      scripts/provision-inform.sh (pinned v10.1.2 into gitignored .tools/inform/bin/)
+      as the target-source provisioning route, with the provisioned bundled inform6 as
+      the glulxercise builder; the script itself is the sibling spec's deliverable.
+    revision_scoping_verdict: whole-artifact
+    scoping_grounds: >-
+      The route wording appears in the preamble (Approach Chosen item 1, KDD 1), R-2,
+      R-5, R-6, SC-1, SC-2, SC-4, Dependencies, and Edge Cases — consumers span most
+      sections; whole-artifact applies.
+    fat_selfconflict_re_evaluation: >-
+      Not fat; no self-conflicts; net change is route-wording substitution plus two
+      edge cases and one dependency row — no requirement-content deletions.
+    stacking_analysis: >-
+      The provisioned-route wording lands with the sibling's script deliverable; the
+      sibling pair stays under one approval; no order conflicts within this artifact.
+  - date: "2026-12-30"
+    kind: developer-direction amendment
+    developer_statement: >-
+      "would not the flatpak version be more recent?" / "the versioning clearly
+      indicates the flatpak version is NEWER and more RECENT" / "no fucking bitrot
+      excuses"
+    change: >-
+      The provision source for the sibling's script is the newest official build: the
+      Flathub flatpak (com.inform7.IDE stable, app 2.0.3 — newer than the release
+      .deb's 2.0.0) as primary, the GitHub .deb as deterministic fallback. Verified by
+      local inspection: both carry the same toolchain versions (inform7 10.1.2
+      'Krypton', inform6 6.41) with the flatpak's binaries as newer rebuilds; Inter
+      kits byte-identical.
+    revision_scoping_verdict: whole-artifact
+    scoping_grounds: >-
+      The route-source wording touches KDD 1 and the section 7 source rows; the
+      amendment is bounded to those passages and their consumers.
+    fat_selfconflict_re_evaluation: >-
+      Not fat; no self-conflicts; the earlier 'discarded as the CLI source' flatpak
+      claim is replaced by the verified inspection record — no contradictory
+      statements remain in the artifact.
+    stacking_analysis: >-
+      This amendment refines the sibling script's provisioning source; it lands before
+      the sibling's script spec is finalized so no ordering conflict exists.
