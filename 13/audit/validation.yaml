@@ -144,3 +144,56 @@ spec:
       rule this is reshuffle classification regardless of individual-finding novelty;
       the count trigger mandates the structural re-evaluation before further in-place
       revision at the next failing cycle (cycle 4).
+  - round: 4
+    date: "2026-12-30"
+    verdict: FAIL
+    findings:
+      - id: 1
+        class: "untestable clause (class 2) / incapable instrument (class 5) — recurring class"
+        description: >-
+          SC-3's criterion carries three elements but its instrument verifies only two:
+          the remaining-work statement R-4 mandates has no observing element. Third
+          sighting of the mandated-element-without-instrument family (round 2 A; round 3
+          1, 2).
+      - id: 2
+        class: "cross-reference sufficiency (analysis families)"
+        description: >-
+          The cheapglk-unpackaged claim is load-bearing (Problem Statement, R-5, R-6)
+          but the section 7 apt row named no probe that could observe it.
+      - id: 3
+        class: "internal contradiction (analysis family, gap-analysis frame)"
+        description: >-
+          glulxercise.md section 5 line 106 prescribes 'build it via apt' in a touched
+          file, contradicting the new primary route; no criterion covers it and SC-7
+          pins it unchanged.
+    proactive_checks:
+      negation: "yes"
+      preservation: "yes"
+      repo_boundary: "pass (both prongs)"
+    structural_reevaluation:
+      outcome: Sound
+      grounds: >-
+        Repo boundaries: clean (single repo, home store, sibling split). Separation of
+        concerns: single concern, coherent. Atomic decomposition: 8 R / 7 SC, each
+        atomic; not over-fat. Intent: reachable, accurately stated. The structure
+        stands; the recurring class traces to a systemic cause — requirement element
+        lists and instrument element lists were authored separately and patched
+        per-round — so the remedy is one comprehensive R-to-SC element-alignment pass
+        over the whole artifact, not another point patch.
+    remediation_plan: >-
+      Comprehensive alignment pass: SC-1 gains the target-source role element; R-4 and
+      SC-3 gain the pending-remaining-work element on both sides; R-5, SC-4, and SC-7
+      gain the section 5 M0-bullet coverage; section 7 rows gain the cheapglk
+      verification (apt-cache policy/search cheapglk: empty) and the section 5 read
+      note. Per the loop rule, one further remediation cycle per defect-class family
+      runs before escalation fires.
+    revision_scoping_verdict: whole-artifact
+    scoping_grounds: >-
+      The comprehensive pass touches the preamble Problem Statement, R-4, R-5, SC-1,
+      SC-3, SC-4, SC-7, and two section 7 rows — consumers span most sections; the
+      whole-artifact verdict applies.
+    fat_selfconflict_re_evaluation: >-
+      Not fat; no self-conflicts introduced; net change is element additions and one
+      evidence-backed section 7 expansion, no requirement-content deletions.
+    stacking_analysis: >-
+      No cross-concern conflicts; disjoint cell edits land in one pass, order-independent.
