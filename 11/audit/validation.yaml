@@ -1,0 +1,25 @@
+spec:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/11/spec.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "cross-reference sufficiency / fabricated claims"
+        classification: finding
+        detail: "SC-6 stated the scaffold §6 'additional reference values' as four value sets; the normative source carries five (seed-42/10-draws, seed-7/0-draws, raw-4-word-restore next-8, size-3 set_detstate next-4, seed-5 triple). Count corrected to five."
+        remediation: "SC-6 count corrected in place."
+      - class: "incapable instrument"
+        classification: finding
+        detail: "R-3's seed-0 time-seeding sub-requirement (low 32 bits of unix seconds, scaffold §4) was observed by no capable instrument: assertion group 7 is range-only and the runtime cannot distinguish the time source; SC-5's grep verifies engine identity only, SC-3 enumerated the public surface only."
+        remediation: "R-2 now names the seed-0 branch expression explicitly; SC-3's criterion and instrument extended to read the set_seed(0) branch and verify the seeding expression matches the scaffold §4 time-seeding form; R-3 traces to SC-3 already. Edge-case bullet updated to name both checks."
+    checks-affirmative:
+      - citations (osdepend.c line ranges, statics, README M1 line 17, assertion inventory sum 23, masking-site enumeration, overflow arithmetic)
+      - layout conformance
+      - defect classes 1-4 and 6-11
+      - analysis families (traceability, causal sufficiency, problem fit, contradiction, escape hatches, scope, decomposition, safety)
+      - negative-space (negation, preservation)
+      - repo-boundary containment (scope, home)
+  - round: 2
+    date: 2026-12-30
+    artifact: ".issues/11/spec.md (post-revision)"
+    verdict: PENDING
