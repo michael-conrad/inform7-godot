@@ -13,3 +13,9 @@ spec:
       - "value/side-effect split (11 value / 7 side-effect) matches exec.c"
       - "R-2..R-5 semantics (sign extension, address arithmetic, bit indexing, fatal guards) accurate against exec.c/operand.c"
       - "traceability, causal sufficiency, layout conformance, negative-space/preservation, repo-boundary containment all pass"
+  - round: 2
+    date: 2026-12-30
+    artifact: ".issues/22/spec.md (revised after round 1)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; round-1 Approach-vs-R-1 collaborator mismatch fixed (side-effect opcodes now mutate via GlulxMemory/MachineState, StoreTarget confined to the router's value-opcode path); opcode enumeration, value/side-effect split, and R-2..R-5 semantics all accurate against exec.c/operand.c"

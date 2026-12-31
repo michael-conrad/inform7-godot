@@ -1,0 +1,22 @@
+spec:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/23/spec.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "fabricated claim / cross-reference sufficiency / internal contradiction"
+        classification: finding
+        detail: "The premise 'free-block chain lives inside VM memory' (Problem Statement, Root Cause, R-3, KDD #1, the host-allocator-discarded alternative) is false: heap.c's free-block chain is a host-side doubly-linked list of heapblock_t nodes (addr/len/isfree/next/prev, glulx_malloc), not VM-memory bytes; only the heap data lives in VM memory. heap_get_summary serializes only allocated blocks."
+        remediation: "Premise corrected throughout to the host-side block list; R-3 re-derived (maintain host-side address-ordered list, merge adjacent free blocks at alloc time, heap_get_summary computes the summary on demand); KDD #1 and the discarded-alternative ground re-derived; port-notes landmine #4 corrected in the same workflow."
+      - class: "incapable instrument / untestable criterion"
+        classification: finding
+        detail: "SC-3 asserted 'in-memory free-block chain bytes match the reference' — the reference has no such observable (the chain is host-side and not in any save format)."
+        remediation: "SC-3 rewritten to assert heap_get_summary parity (heap_start, alloc_count, each allocated block's addr/len in address order) for a fixed alloc/free sequence."
+      - class: "gap analysis / internal contradiction"
+        classification: finding
+        detail: "R-1 omitted heap_get_summary — the function SC-3 and the Edge Cases/Cost Frame save-fidelity rationale depend on; and R-3 said 'maintain the heap summary' though heap.c computes it on demand."
+        remediation: "heap_get_summary added to R-1's function set; R-3 corrected to 'computed on demand'."
+    checks-affirmative:
+      - "opcode-level semantics (mzero/mcopy/malloc/mfree + dest<src direction) correct against exec.c"
+      - "layout conformance, traceability 1:1, repo-boundary containment all hold"
+      - "no invented requirement beyond the heap family; additive new class, no preservation risk"
