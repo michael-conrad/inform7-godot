@@ -1,0 +1,90 @@
+## 1. Intent and Executive Summary
+
+**Problem Statement.** The M1 jump/control family — `op_jump`, `op_jz`, `op_jnz`, `op_jeq`, `op_jne`, `op_jlt`, `op_jge`, `op_jgt`, `op_jle`, `op_jltu`, `op_jgeu`, `op_jgtu`, `op_jleu`, `op_jumpabs` (14 opcodes, 0x20–0x2D + 0x104) — has no issue-store spec or `vm/ControlFlowOps.gd` class. These opcodes own the signed-vs-unsigned comparison split and the branch/return mechanic every story's control flow depends on.
+
+**Root Cause / Motivation.** glulxe implements the jumps inline in `exec.c` with a shared `PerformJump` label; the developer directed a family class, not inline math. The signed (`jlt`…`jle`) vs unsigned (`jltu`…`jleu`) comparison split (landmine #1) and the `pc + offset - 2` branch arithmetic plus the 0/1 function-return convention are the exact semantics the port must match.
+
+**Approach Chosen.** `vm/ControlFlowOps.gd` (`RefCounted`) with one method per opcode. The branch test returns a boolean (taken/not-taken); the branch effect (set `MachineState.pc = pc + offset - 2`, or the 0/1 function-return signal) is applied through the router/call machinery per the shared `PerformJump` semantics. Signed comparisons use signed 32-bit; the `_u` variants use unsigned 32-bit.
+
+**Alternatives Considered & Why Discarded.**
+
+- Inline the jumps in the router — discarded: developer "not inline math … like the legacy C"; the family class isolates the signed/unsigned split.
+- Fold `op_jumpabs` into the gestalt/memsize range (its numeric neighborhood) — discarded: it is a jump, grouped with control flow (umbrella chart).
+
+**Key Design Decisions.**
+
+1. The branch *test* is pure (returns taken/not-taken); the branch *effect* (pc update or return) is applied by the router using the shared `PerformJump` semantics. Tradeoff: the comparison logic is trivially testable; the pc mutation stays in one place.
+2. Signed vs unsigned is explicit per opcode: `jlt`/`jge`/`jgt`/`jle` compare signed, `jltu`/`jgeu`/`jgtu`/`jleu` compare unsigned. Tradeoff: no host-language integer comparison silently re-interprets the operands.
+
+**User Intent / Original Prompt** — verbatim, dated (2026-12-30, this session): "each family … as classes and to not use inline math … like the legacy C"; "per family is better"; "proceed to spec".
+
+Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/ControlFlowOps.gd`), dependency order item (3).
+
+## 2. Not Included
+
+- `op_call`/`op_return`/`op_catch`/`op_throw`/`op_tailcall` — the Call/frame family, own sub-spec (the 0/1 return path delegates to its `leave_function`/`pop_callstub`).
+- The arithmetic and comparison *values* used by `jeq`/`jlt` — the arithmetic family.
+- Float/double jumps (`op_jfeq`…`op_jdisinf`) — deferred M7.
+
+## 3. Requirements
+
+- **R-1 (SHALL):** `vm/ControlFlowOps.gd` SHALL be a `RefCounted` class exposing one method per opcode; each SHALL return the branch-taken result (boolean) without writing `MachineState`. [developer "classes … not inline math"; umbrella R-5 (no Store operand → side-effect via router)]
+- **R-2 (SHALL):** `jeq`/`jne` SHALL test `==`/`!=`; `jz`/`jnz` SHALL test `== 0`/`!= 0`; `jlt`/`jge`/`jgt`/`jle` SHALL test the signed comparisons `<`/`>=`/`>`/`<=`; `jltu`/`jgeu`/`jgtu`/`jleu` SHALL test the unsigned comparisons. [exec.c jump cases; landmine #1 signed/unsigned split]
+- **R-3 (SHALL):** `jump` and `jumpabs` SHALL branch unconditionally. [exec.c op_jump/op_jumpabs]
+- **R-4 (SHALL):** The branch effect SHALL follow the shared `PerformJump` semantics: offset `0` or `1` is a function return (`leave_function`, then `pop_callstub(offset)` if the stack is non-empty; `done_executing` if the stack empties); any other offset sets `pc = pc + offset - 2`. [exec.c PerformJump]
+
+## 4. Success criteria
+
+| ID | Criterion | Class | Instrument |
+|----|-----------|-------|------------|
+| SC-1 | `vm/ControlFlowOps.gd` is a `RefCounted` with 14 named methods returning booleans, none writing `MachineState`. | structural | Read the file; assert class declaration, 14 method names, boolean returns, no `MachineState` write. |
+| SC-2 | Signed vs unsigned comparison split holds: `jlt(-1, 0)` is taken (signed), `jltu(-1, 0)` is not taken (unsigned `0xFFFFFFFF > 0`). | behavioral | A golden-vector harness (parent `scripts/godot.sh`) asserts the signed/unsigned split for representative operand pairs (`-1`/`0`, `0x80000000`/`1`). |
+| SC-3 | The branch arithmetic matches `pc + offset - 2` and the 0/1 return convention. | behavioral | The harness asserts the router applies offset `5` → `pc+3`, offset `0` → `leave_function`+`pop_callstub`, offset `1` → `pop_callstub(1)`. |
+
+## 5. Dependencies
+
+| Reference | Relationship | Status |
+|-----------|--------------|--------|
+| inform7-godot#17 (umbrella) — R-3, Jump family row | seams + family assignment | satisfied — validated PASS |
+| inform7-godot#18 (Seams/foundation) — router, `MachineState` | the branch-effect application surface | pending — spec filed, validation in flight |
+| Call/frame sub-spec (this spec set) — `leave_function`/`pop_callstub` | the 0/1 return delegation target (R-4) | pending — authored next in dependency order |
+| `exec.c` jump cases + `PerformJump` (`.tools/ref-terp/src/glulxe/`) | verbatim semantics source | satisfied — read 2026-12-30 |
+
+## 6. Traceability
+
+| Requirement | Success criteria |
+|-------------|------------------|
+| R-1 | SC-1 |
+| R-2 | SC-2 |
+| R-3 | SC-2 |
+| R-4 | SC-3 |
+
+## 7. Documentation Sources
+
+| Source | Type | Location | Verification |
+|--------|------|----------|--------------|
+| Umbrella spec (Jump row) | repo doc | `dev/addons/glulxe_gd/.issues/17/spec.md` | read 2026-12-30 |
+| Jump opcode semantics | code | `.tools/ref-terp/src/glulxe/exec.c` (op_jump…op_jleu, PerformJump) | read 2026-12-30 |
+| Operand lists (L/LL/LLL) | code | `.tools/ref-terp/src/glulxe/operand.c` | read 2026-12-30 |
+
+## 8. Cost Frame
+
+- **SC-1** — acting costs reading one file; skipping it accepts a jump family that writes `MachineState` (breaking the router's single mutation point).
+- **SC-2** — acting costs one signed/unsigned assertion set; skipping it accepts silent sign misinterpretation — the most common integer-port divergence.
+- **SC-3** — acting costs three branch-effect assertions; skipping it accepts wrong `pc` arithmetic or a return path that corrupts the call stack.
+
+## 9. Edge Cases
+
+| Condition | Expected behavior |
+|-----------|-------------------|
+| `jlt(-1, 0)` | Taken (signed `-1 < 0`). |
+| `jltu(-1, 0)` | Not taken (unsigned `0xFFFFFFFF > 0`). |
+| Jump offset `0` or `1` | Function return via `leave_function` + `pop_callstub`; empty stack sets `done_executing`. |
+| Jump offset `5` | `pc = pc + 3` (the `-2` instruction-length adjustment). |
+| `jumpabs` target | Absolute (not `pc`-relative) branch — handled by the router's absolute form. |
+
+## 10. Completion gate
+
+Every success criterion SC-1 through SC-3 passes before this deliverable is complete; partial completion is not permitted. SC-2 proves the signed/unsigned split; SC-3 proves the branch/return mechanic; SC-1 proves the class shape.
+
+🤖 Co-authored with AI: Build/Plan Agent (deepseek-v4-pro)
