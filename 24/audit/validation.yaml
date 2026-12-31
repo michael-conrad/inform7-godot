@@ -1,0 +1,19 @@
+spec:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/24/spec.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "traceability / gap analysis / cross-reference sufficiency"
+        classification: finding
+        detail: "R-4 (get/setstringtbl + get/setiosys) mapped to SC-2, which observes only string decode — no criterion exercised the stringtbl/iosys get/set, including getiosys's two-value SS return recorded as an Edge Case."
+        remediation: "Added SC-4 (behavioral: set stringtable → getstringtbl returns it; set iosys mode/rock → getiosys returns both values); R-4 traceability corrected to SC-4."
+      - class: "traceability / gap analysis"
+        classification: finding
+        detail: "R-3's four stream opcodes and R-2's type-5 clause were partially unverified — SC-3 exercised only streamstr on the type-2 banner, SC-2 only type-2/3 decode; streamchar/streamnum/streamunichar and the type-5 form had no observing criterion."
+        remediation: "SC-2 extended to cover type-5 decode; SC-3 extended to assert streamchar/streamnum/streamunichar emission in addition to streamstr."
+    checks-affirmative:
+      - "layout conformance; no invented requirement (all trace to developer statements, umbrella rows/R-5/R-8(a)/landmine #3)"
+      - "value/side-effect split correct against operand.c (getstringtbl S, getiosys SS, set* side-effect)"
+      - "cited function names (stream_string/stream_num/stream_get_table/stream_set_table/stream_get_iosys/stream_set_iosys) all exist in string.c"
+      - "negative-space negation + preservation; repo-boundary scope + home containment all hold"

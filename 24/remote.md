@@ -38,14 +38,16 @@ Umbrella source (inform7-godot#17): Stream output + stringtbl/iosys family rows 
 - **SC-1** — acting costs reading one file; skipping it accepts a missing decode function.
 - **SC-2** — acting costs one decode harness; skipping it accepts a decoder that diverges on compressed text — the banner itself.
 - **SC-3** — acting costs one streamstr run; skipping it accepts a banner that differs from the reference transcript, failing the M1 gate.
+- **SC-4** — acting costs a few set/get assertions; skipping it accepts a stringtable or IOSystem get/set that returns the wrong value (or `getiosys` returning only one of its two values).
 
 ## 4. Success criteria
 
 | ID | Criterion | Class | Instrument |
 |----|-----------|-------|------------|
 | SC-1 | `vm/StringOps.gd` is a `RefCounted` with the 8 opcode methods + decode machinery. | structural | Read the file; assert class declaration and the function set. |
-| SC-2 | Type-2/3 string decode matches the reference (the tree walk and byte expansion). | behavioral | A harness (parent `scripts/godot.sh`) decodes a fabricated compressed string and asserts the output bytes/text match the reference decode. |
-| SC-3 | `streamstr` on a story string emits the banner text into the headless output buffer. | behavioral | Drive `streamstr` on the adopted sample story's banner string; assert the emitted buffer matches the reference transcript's banner bytes. |
+| SC-2 | Type-2/3 and type-5 string decode matches the reference (the tree walk, byte expansion, and table lookup). | behavioral | A harness (parent `scripts/godot.sh`) decodes fabricated compressed strings (type-2, type-3, and type-5) and asserts the output bytes/text match the reference decode. |
+| SC-3 | The stream opcodes emit into the headless output buffer: `streamstr` emits the banner text, and `streamchar`/`streamnum`/`streamunichar` emit the reference's char/number/unicode output. | behavioral | Drive `streamstr` on the adopted sample story's banner string and `streamchar`/`streamnum`/`streamunichar` on known inputs; assert the emitted buffer matches the reference transcript's bytes for each. |
+| SC-4 | `getstringtbl`/`setstringtbl` get/set the stringtable address, and `getiosys`/`setiosys` get/set the IOSystem mode + rock (`getiosys` returns two values). | behavioral | The harness sets a stringtable then asserts `getstringtbl` returns it; sets the iosys mode/rock then asserts `getiosys` returns both values. |
 
 > Full spec and plan artifacts: https://github.com/michael-conrad/inform7-godot/tree/issues-data/24/
 > Artifacts pointer (AI-facing, branch-relative): `24/` on the `issues-data` branch.
