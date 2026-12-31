@@ -50,3 +50,9 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings; all six prior-round findings (round-1 four, round-2 two) verifiably remediated in the current text; opcode chart sums to 150 and matches opcodes.h; R-1..R-10 trace to the provenance anchor; every SC maps to a requirement and back; negative-space (negation + preservation) affirmative; repo-boundary containment holds (scope equals filing home); all remaining defect classes and analysis families resolved without violation"
+  - round: 4
+    date: 2026-12-30
+    artifact: ".issues/17/spec.md (amended after round-3 PASS — developer deferral-completeness principle)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings. Amendment recorded: the developer's principle ('things marked as deferred without a matching spec to implement are defects in the spec set', 2026-12-30) exposed that the accel chart row left op_accelfunc/op_accelparam (0x180-0x181) with no implementing spec; the amelioration is a content amendment, not a criteria-set change — taxonomy item 5, the §2 Not Included accel bullet, the chart's accel row (now vm/CallOps.gd / M1), R-8(b)/R-10 wording, and the @accelparam/@accelfunc edge-case row amended; the two opcodes are implemented transparently by the Call family (inform7-godot#21 R-6). Reviewer verified: accel framing uniform across body (no superseded 'skipped' wording), chart arithmetic still sums to 150 and matches opcodes.h, list_LL (operand.c 244-246) grounds the side-effect methods, the deferral taxonomy leaves no marker without a matching implementing spec or tracked item, and the round-3 PASS grounds are otherwise unchanged."

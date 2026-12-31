@@ -131,3 +131,25 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings; all rounds 1-7 findings verifiably fixed; all ten fatal strings, StkW4 header fields, locals-format parse/alignment, 0xC0 reversed-arg push + 0xC1 masked copy, push_callstub/pop_callstub word order and desttype cases, and operand signatures verified against funcs.c/exec.c/vm.c; traceability bidirectional; negative-space + repo-boundary containment hold"
+  - round: 9
+    date: 2026-12-30
+    artifact: ".issues/21/spec.md (amended after round-8 PASS — developer deferral-completeness principle)"
+    verdict: FAIL
+    findings:
+      - class: "cross-reference sufficiency (stale citation)"
+        classification: finding
+        detail: "R-6 and the §7 row cite accel_set_func at 'line 121'; the function is declared at line 123 (line 121 is accel_iterate_funcs's closing brace). Adjacent citations (fatal 133, accel_set_param 171, list_LL 244-246, exec.c range, pop_arguments) all verified correct; the semantics claims are accurate — only the line pointer is wrong."
+        remediation: "Both citations corrected to line 123."
+    checks-affirmative:
+      - "amendment ground: the developer deferral-completeness principle amendment (2 accel opcodes owned transparently, R-6/SC-5) verified against accel.c (type-byte check before registration; unknown-index no-entry return; params host-side), exec.c 807-811, operand.c list_LL; ownership grounded in the umbrella's amended accel chart row"
+      - "traceability both directions orphan-free incl. R-6|SC-5; completion gate SC-1-SC-5 consistent across §4/§5/§6/§8/§9"
+      - "round-8 grounds preserved: R-2..R-5 verified verbatim against funcs.c/exec.c/vm.c"
+      - "deferral completeness: every §2 marker has a matching implementing spec or tracked item"
+      - "negation + preservation affirmative; audit-side omission clean; containment + layout conform"
+    notes: "amendment-driven re-validation: one stale line citation (121→123); semantics all verified accurate; remediated in place 2026-12-30 — round 10 runs on the corrected text"
+  - round: 10
+    date: 2026-12-30
+    artifact: ".issues/21/spec.md (revised after round 9 — line-121→123 citation fix)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; round-9 fix verified in the revised text (accel_set_func at line 123, fatal at 133, accel_set_param at 171 — re-verified against accel.c; all other line citations clean: vm.c 260-328, exec.c 807-810, operand.c 244-246); no new defect from the fix; amendment ground unchanged (2 opaque accel opcodes owned transparently per umbrella chart + developer deferral principle); full R-1..R-6/SC-1..SC-5 semantics re-verified against funcs.c/exec.c/operand.c/vm.c/opcodes.h incl. PerformJump and string.c sole-caller for non-zero-addr pop_arguments; traceability orphan-free; layout, negative-space, containment all conform"
