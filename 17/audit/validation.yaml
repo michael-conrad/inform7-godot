@@ -26,3 +26,21 @@ spec:
       - "layout conformance: ten sections in order, footer byline only"
       - "cross-reference sufficiency: all load-bearing claims cited (opcodes.h, operand.c lookup_operandlist, exec.c, accel.c, roadmap README/YAML, port-notes, existing scaffold)"
       - "defect classes 1-4, 6, 8, 10, 11 resolved clean; classes 5/7/9 not triggered"
+  - round: 2
+    date: 2026-12-30
+    artifact: ".issues/17/spec.md (revised after round 1)"
+    verdict: FAIL
+    findings:
+      - class: "traceability (both directions)"
+        classification: finding
+        detail: "R-8(b) requires reclassifying accel.c as skipped-moot and float.c/double as deferred-semantics in the M7 items (README.md M7 'accel.c (692) and float.c (300) ports'; roadmap.yaml m7 'accel.c + float.c ports'), but no SC verified that reclassification: SC-1 asserted only the port-notes note, and SC-6 asserted only that the diff is scoped, not that the M7 items' content is correctly reclassified. A reader passing all SCs could leave the M7 items lumping accel.c and float.c as 'ports'."
+        remediation: "SC-1 extended to assert the README.md M7 item and roadmap.yaml m7 item reclassify accel.c as skipped-moot and float.c/double as deferred-semantics (M7) rather than lumping both as 'ports', in addition to the port-notes note."
+      - class: "self-containment violation / internal inconsistency"
+        classification: finding
+        detail: "SC-4 asserts the spec states the router contract (decode → fetch → dispatch → store) as one of the four seams, but the body never states that contract — R-3 names only 'composition root + router + event loop', R-5 only 'the router applies store_operand'; the phrase 'decode → fetch → dispatch → store' appeared only inside SC-4. Three of SC-4's four named seams (MachineState shape R-4, StoreTarget contract R-6, mask32 contract R-7) were stated; the router contract was not, so SC-4's premise was false."
+        remediation: "R-3 extended to state the router's per-instruction contract explicitly — decode → fetch operands (via the operand table) → dispatch to the family → apply store_operand for Store-operand opcodes — so SC-4's premise is accurate and the family specs have a citeable router seam."
+    checks-affirmative:
+      - "negative-space: negation (R-3/R-4/R-6/R-7/R-10 each carry a criterion, tested by SC-5/SC-6) and preservation (R-10 verified by SC-6) both affirmed"
+      - "repo-boundary containment: scope (submodule files) and home (.issues/17) both hold"
+      - "opcode chart accuracy: sums to 150, matches opcodes.h, float 29 / double 32 correct"
+      - "no developer-stated requirement or observed roadmap failure left unaddressed (audit-side omission clean apart from finding 1, which is a missing instrument not a missing requirement)"
