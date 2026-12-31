@@ -42,3 +42,15 @@ spec:
       - "round-1 findings (opcode range, SC-4, traceability) fixed"
       - "PerformJump, signed/unsigned vals*/val* split, operand lists match exec.c/operand.c"
       - "repo-boundary containment holds"
+  - round: 3
+    date: 2026-12-30
+    artifact: ".issues/20/spec.md (revised after round 2)"
+    verdict: FAIL
+    findings:
+      - class: "incapable instrument / traceability (both directions)"
+        classification: finding
+        detail: "SC-4's criterion names jeq/jne/jz/jnz but its instrument asserts only jeq (both paths), jz(0) taken, jnz(0) not — op_jne was exercised by no assertion, and jz/jnz only on the zero operand, so a mis-implementation of jne as == (or jz as branch-always) would pass every SC."
+        remediation: "SC-4 instrument extended to exercise all four opcodes on both taken and not-taken paths: jeq(a,a)/jeq(a,b), jne(a,b)/jne(a,a), jz(0)/jz(nonzero), jnz(0)/jnz(nonzero)."
+    structural-reevaluation:
+      outcome: "Sound"
+      grounds: "count trigger reached at cycle 4; examined repo boundaries (single repo, correct), separation of concerns (one jump/control family, well-separated), atomic decomposition (14 opcodes, one family), fatness (normal-sized), and intent reachability (clear). Findings across rounds 1-3 are instrument-completeness and citation-accuracy (converging), not structural defects. The artifact's structure stands; the loop resumes on the revised artifact."
