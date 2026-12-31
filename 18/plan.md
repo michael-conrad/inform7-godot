@@ -196,8 +196,9 @@ revertable, and independently verified.
 - **Instrument:** run `test/m1/router_test.gd` headless; decode/fetch/dispatch/store
   assertions green.
 - **Guard:** no inline `& 0xFFFFFFFF` is introduced by the router (SC-8's instrument
-  re-run green at this commit and at I-8's record); I-2/I-3/I-4 harnesses still green
-  (the router composes them without modification).
+  re-run green at this commit; the delivered-final-state re-run is I-8's instrument,
+  which follows every later `GlulxeVM.gd` edit — I-7's handlers included); I-2/I-3/I-4
+  harnesses still green (the router composes them without modification).
 
 ### I-7 — RNG wiring (SC-6)
 
@@ -235,7 +236,11 @@ revertable, and independently verified.
 - **Tier marks:** no authored test — fact check (read/grep), recorded.
 - **Instrument:** read `_execute_loop` in the delivered state; document that every step
   delegates (the check the spec's SC-1-instrument-style read asserts); grep the loop body
-  for opcode computation patterns (no numeric opcode constants wired to inline math).
+  for opcode computation patterns (no numeric opcode constants wired to inline math);
+  re-run SC-8's instrument against the delivered final state — grep `vm/` for
+  `0xFFFFFFFF` (excluding `vm/GlulxRNG.gd` per I-5's recorded ground) and assert the only
+  hit is inside the `mask32` helper definition — so the single-source condition carries a
+  capture after every later edit to the unit's files.
 - **Guard:** pure verification — no behavior at risk; the guard states that an observed
   inline-math defect remediates in I-6's concern (router), not here.
 
