@@ -92,3 +92,10 @@ spec:
     checks-affirmative:
       - "all round-1 findings remain fixed; coverage, ordering, instruments-run, scope, I-5 SC-8 reading, derivation, testability, verification summary, and structure all re-affirmed"
       - "instrument-surface spot checks re-executed (operand.c ranges, exec.c 663-672, ref-terp bin/cheapglk glk.h, NOTICE.md attribution, dev/builds/ .ulx present)"
+  - unit: plan
+    round: 3
+    date: 2026-12-31
+    artifact: ".issues/18/plan.md (revised after round 2)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; clean exit. All checks re-affirmed on the revised artifact: coverage (all ten SCs one-to-one, spec §9 edge cases each landing in an item), ordering with every cross-item guard promise carried by a defined instrument (SC-8 final-state re-run now owned by I-8), instruments runnable against real surfaces, scope reconciled both directions, I-5 SC-8 reading judged consistent (not a route-around) with spec §2 + criterion text, deferrals complete, tier vocabulary per test-discipline (pr-validation-ig18), structure conformant, no status tracking. Harness runs themselves out of a plan-level contract; verdict grounded on plan + spec + repo sources read fresh."
