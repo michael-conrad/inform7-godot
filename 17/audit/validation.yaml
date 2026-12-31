@@ -1,0 +1,28 @@
+spec:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/17/spec.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "internal contradiction (analysis family)"
+        classification: finding
+        detail: "R-8(a)/(b) change the M2 milestone scope (M1 gains select→quit; M2 keeps full select) and the M7 deferral wording (accel.c skipped-moot, float.c deferred-semantics), but R-10/SC-6 stated the M0 and M2-M7 items SHALL remain byte-unchanged. An implementer following R-10/SC-6 literally refuses to touch M2/M7 and fails R-8; following R-8 violates R-10/SC-6."
+        remediation: "R-10 and SC-6 re-scoped to R-8's actual change surface: the M1/M2 boundary wording (M1 + M2 items) and the accel/float deferral wording (M7 item + port-notes deferral note) are in-scope for change; the M0, M3, M4, M5, M6 items and the non-deferral M7 content remain unchanged."
+      - class: "decomposition (analysis family) / traceability (both directions)"
+        classification: finding
+        detail: "The glk family (op_glk 0x130) carries M1 disposition (minimal selector subset put_char/select/exit) and R-8(a) requires that minimal surface, but neither the §3 dependency-order enumeration nor SC-3's work-unit list names a glk unit; the minimal Glk surface was required M1 work with no owning sub-spec criterion."
+        remediation: "The minimal Glk selector subset assigned to the Integration unit: dependency-order item (11) and SC-3's enumeration now name 'Integration — the minimal Glk selector subset (put_char/select/exit) + the banner → quit gate', and the chart's glk row notes the M1 subset is owned by the Integration unit."
+      - class: "traceability (both directions)"
+        classification: finding
+        detail: "R-5's load-bearing clause — the value/side-effect split is declared by the ported lookup_operandlist table, never hand-coded — was verified by no criterion: SC-4 checks only that the seams are recorded/cited, SC-5 checks only store_operand/masking/back-ref non-derivation. A family spec could hand-code the split and pass every SC."
+        remediation: "SC-5 extended to assert no family spec states per-opcode return-vs-mutate behavior by hand and each cites the operand-table declaration for its value/side-effect split; its instrument now checks R-5 conformance alongside R-3/R-6/R-7."
+      - class: "traceability (both directions) / incapable instrument"
+        classification: finding
+        detail: "R-9 mapped to SC-3 only; SC-3's instrument (read-sub-issues lists the integration sub-issue) cannot observe whether that sub-spec actually carries the behavioral banner → op_quit transcript SC. No umbrella criterion read the integration sub-spec to verify the gate is realized."
+        remediation: "Added SC-7: read the integration sub-spec's Success criteria section and assert a behavioral SC with a transcript-diff instrument is present. R-9 traceability row now maps to SC-3, SC-7; cost frame and completion gate updated."
+    checks-affirmative:
+      - "repo-boundary containment: scope (inform7-godot submodule) equals filing home (.issues/17 + remote #17), both affirmed"
+      - "factual accuracy: opcode chart verified against opcodes.h (150 opcodes, per-family lists, op_jumpabs 0x104, float 29 / double 32, accel 2); 'Deferred: accel.c 692, float.c 300' port-notes phrasing; M1 exit gate; GlulxeVM extends RefCounted scaffold claim — all accurate"
+      - "layout conformance: ten sections in order, footer byline only"
+      - "cross-reference sufficiency: all load-bearing claims cited (opcodes.h, operand.c lookup_operandlist, exec.c, accel.c, roadmap README/YAML, port-notes, existing scaffold)"
+      - "defect classes 1-4, 6, 8, 10, 11 resolved clean; classes 5/7/9 not triggered"

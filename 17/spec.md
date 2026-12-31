@@ -58,7 +58,7 @@ Roadmap source (this repo, `docs/roadmap/README.md`, M1): "Opcodes: arithmetic/l
 - **R-7 (SHALL):** 32-bit masking SHALL be centralized in one `mask32` helper; no opcode family SHALL re-inline `& 0xFFFFFFFF`. [developer statement: "not use inline math … like the legacy C"; port-notes landmine #1 "mask every result"]
 - **R-8 (SHALL):** The roadmap files (`docs/roadmap/README.md`, `docs/roadmap/roadmap.yaml`, and the `docs/spec/glulxe-port-notes.md` deferral note) SHALL be adjusted to (a) resolve the M1/M2 boundary — M1 includes the headless stream-output slice (`op_streamchar`/`op_streamnum`/`op_streamstr`/`op_streamunichar`) and the minimal Glk surface (headless output buffer, `glk_put_char`, `select`→quit) needed for the banner → quit transcript gate, while visual window rendering and the line/char event loop stay M2 — and (b) reclassify `accel.c` as skipped-moot and `float.c`/double as deferred-semantics (M7), replacing the "Deferred: accel.c 692, float.c 300" phrasing. [developer statement: "item 4; the road map needs adjustment - do so as a part of the spec set"; "item 4 … accel … modern hardware speeds"]
 - **R-9 (SHALL):** The M1 completion gate SHALL be the roadmap M1 exit — a no-input story (banner → `op_quit`) runs headless with transcript identical to the reference interpreter — realized as a behavioral success criterion on the integration sub-spec, with this umbrella recording the gate's shape. [developer statement: roadmap M1 exit]
-- **R-10 (SHALL):** The roadmap adjustment SHALL be scoped to the M1/M2 boundary and the accel/float deferral; every other roadmap item's content (M0 and M2–M7 items in `README.md`, and the non-M1 items in `roadmap.yaml`) SHALL remain unchanged. [developer statement: "item 4; the road map needs adjustment" — a bounded adjustment, not a rewrite]
+- **R-10 (SHALL):** The roadmap adjustment SHALL be scoped to exactly what R-8 changes: the M1/M2 boundary wording (the M1 and M2 items) and the accel/float deferral wording (the M7 item and the `glulxe-port-notes.md` deferral note). Every other roadmap content — the M0, M3, M4, M5, M6 items, and the non-deferral portions of the M7 item — SHALL remain unchanged. [developer statement: "item 4; the road map needs adjustment" — a bounded adjustment, not a rewrite]
 
 ### Decomposition (the opcode chart)
 
@@ -74,7 +74,7 @@ Roadmap source (this repo, `docs/roadmap/README.md`, M1): "Opcodes: arithmetic/l
 | RNG wiring | `op_random` `op_setrandom` (0x110–0x111) | 2 | osdepend.c (engine) | `vm/GlulxRNG.gd` (exists) + router | M1 (wiring only) |
 | Quit/verify/restart | `op_quit` `op_verify` `op_restart` (0x120–0x122) | 3 | serial.c / vm.c | `vm/ControlOps.gd` | M1 |
 | Save/restore/undo | `op_save` `op_restore` `op_saveundo` `op_restoreundo` `op_protect` `op_hasundo` `op_discardundo` (0x123–0x129) | 7 | serial.c | — | M3 |
-| glk | `op_glk` (0x130) | 1 | glkop.c | `glk/GlkShim.gd` (exists) | M1 (minimal selector subset: put_char/select/exit for banner → quit) / M2 (full surface + visual rendering) |
+| glk | `op_glk` (0x130) | 1 | glkop.c | `glk/GlkShim.gd` (exists) | M1 (minimal selector subset: put_char/select/exit — owned by the Integration unit) / M2 (full surface + visual rendering) |
 | stringtbl/iosys | `op_getstringtbl` `op_setstringtbl` `op_getiosys` `op_setiosys` (0x140–0x149) | 4 | string.c | `vm/StringOps.gd` | M1 |
 | Search | `op_linearsearch` `op_binarysearch` `op_linkedsearch` (0x150–0x152) | 3 | search.c | `vm/SearchOps.gd` | M1 |
 | callf (float dispatch) | `op_callf` `op_callfi` `op_callfii` `op_callfiii` (0x160–0x163) | 4 | float.c | — | deferred M7 |
@@ -83,7 +83,7 @@ Roadmap source (this repo, `docs/roadmap/README.md`, M1): "Opcodes: arithmetic/l
 | float math | `op_numtof` … `op_jisinf` (0x190–0x1C9) | 29 | float.c | — | deferred M7 |
 | double math | `op_numtod` … `op_jdisinf` (0x200–0x239) | 32 | float.c | — | deferred M7 |
 
-Dependency order (each unit builds on the ones above it): (1) Seams/foundation — `MachineState` + `StoreTarget` (store_operand) + the ported operand table + the router skeleton + RNG wiring; (2) Arithmetic/logic; (3) Jump/control; (4) Call/frame/stub; (5) Copy/load/store/stack; (6) Heap; (7) String decode + stream output + stringtbl/iosys; (8) Gestalt/memsize/debugtrap; (9) Search; (10) Quit/verify/restart; (11) integration (banner → quit gate).
+Dependency order (each unit builds on the ones above it): (1) Seams/foundation — `MachineState` + `StoreTarget` (store_operand) + the ported operand table + the router skeleton + RNG wiring; (2) Arithmetic/logic; (3) Jump/control; (4) Call/frame/stub; (5) Copy/load/store/stack; (6) Heap; (7) String decode + stream output + stringtbl/iosys; (8) Gestalt/memsize/debugtrap; (9) Search; (10) Quit/verify/restart; (11) integration — the minimal Glk selector subset (put_char/select/exit) + the banner → quit gate.
 
 ## 4. Success criteria
 
@@ -91,10 +91,11 @@ Dependency order (each unit builds on the ones above it): (1) Seams/foundation �
 |----|-----------|-------|------------|
 | SC-1 | The roadmap files record the corrected boundary and deferral: `docs/roadmap/README.md` and `roadmap.yaml` state that M1 includes the headless stream-output slice + minimal Glk surface (banner → quit gate) while visual windows and the event loop stay M2; `docs/spec/glulxe-port-notes.md` reclassifies `accel.c` as skipped-moot and `float.c`/double as deferred-semantics (M7). | structural | Read the three files; assert the corrected phrasing is present and the old "Deferred: accel.c 692, float.c 300" phrasing is gone. |
 | SC-2 | The opcode chart (this spec's Decomposition table) maps all 150 opcodes: the table's family counts sum to 150, and every opcode number 0x00–0x239 is accounted for with a disposition and a class home (or an explicit M2/M3/deferred/skipped marker). | structural | Count the table's per-family opcodes against `opcodes.h`'s 150 `#define op_` entries; assert the sum is 150 and no opcode is unassigned or double-assigned. |
-| SC-3 | Each M1 work unit has a linked sub-spec issue, in dependency order: the `link` relationship names one sub-issue per M1 work unit (Seams/foundation, Arithmetic/logic, Jump/control, Call/frame/stub, Copy/load/store/stack, Heap, String, Gestalt/memsize, Search, Quit/verify/restart, Integration). | structural | `local-issues read-sub-issues --number <repo>#<this>` lists the sub-issues; assert one per M1 work unit with the expected titles. |
+| SC-3 | Each M1 work unit has a linked sub-spec issue, in dependency order: the `link` relationship names one sub-issue per M1 work unit (Seams/foundation, Arithmetic/logic, Jump/control, Call/frame/stub, Copy/load/store/stack, Heap, String, Gestalt/memsize, Search, Quit/verify/restart, Integration — the last owning the minimal Glk selector subset). | structural | `local-issues read-sub-issues --number <repo>#<this>` lists the sub-issues; assert one per M1 work unit with the expected titles. |
 | SC-4 | The seams are recorded and single-sourced: this spec states the `MachineState` shape (registers + stack + call-stub stack + `GlulxMemory` ref, no methods), the `StoreTarget` contract (four dest modes), the router contract (decode → fetch → dispatch → store), and the `mask32` contract, and each family spec cites these rather than restating them. | structural | Read §3 of this spec and the family specs' Dependencies sections; assert the seams are stated once here and cited (not re-derived) in each family spec. |
-| SC-5 | No family spec re-derives the seams: none states its own `store_operand`, its own masking helper, or a `GlulxeVM` back-reference; each family spec's class is a `RefCounted` taking `MachineState` by reference, per the composition shape. | structural | Read each family spec's requirements; assert R-3/R-6/R-7 conformance (no VM back-ref, single `StoreTarget`, single `mask32`). |
-| SC-6 | The roadmap adjustment is scoped: only the M1/M2 boundary and the accel/float deferral wording change; the M0 and M2–M7 item content in `docs/roadmap/README.md` and the non-M1 items in `roadmap.yaml` are byte-unchanged. | structural | `git diff` the three files at the implementation branch; assert the change is confined to the M1 boundary + deferral wording and no other item's content differs. |
+| SC-5 | No family spec re-derives the seams: none states its own `store_operand`, its own masking helper, its own per-opcode return-vs-mutate behavior (hand-coded instead of citing the operand table), or a `GlulxeVM` back-reference; each family spec's class is a `RefCounted` taking `MachineState` by reference, and each cites the operand-table declaration for its value/side-effect split. | structural | Read each family spec's requirements; assert R-3/R-5/R-6/R-7 conformance (no VM back-ref, single `StoreTarget`, single `mask32`, value/side-effect split cited from the operand table, not hand-coded). |
+| SC-6 | The roadmap adjustment is scoped to R-8's changes: the diff is confined to the M1/M2 boundary wording (M1 and M2 items) and the accel/float deferral wording (M7 item + port-notes deferral note); the M0, M3, M4, M5, M6 items and the non-deferral M7 content are unchanged. | structural | `git diff` the three files at the implementation branch; assert the change touches only the M1/M2 boundary + deferral wording and no M0/M3/M4/M5/M6 or non-deferral M7 content differs. |
+| SC-7 | The integration sub-spec carries a behavioral success criterion realizing the banner → `op_quit` transcript gate (headless run, transcript identical to the reference interpreter). | structural | Read the integration sub-spec's Success criteria section; assert a behavioral SC with a transcript-diff instrument (port run vs reference run) is present. |
 
 ## 5. Dependencies
 
@@ -120,7 +121,7 @@ Dependency order (each unit builds on the ones above it): (1) Seams/foundation �
 | R-6 | SC-4, SC-5 |
 | R-7 | SC-4, SC-5 |
 | R-8 | SC-1, SC-6 |
-| R-9 | SC-3 (integration sub-spec carries the behavioral SC) |
+| R-9 | SC-3, SC-7 |
 | R-10 | SC-6 |
 
 ## 7. Documentation Sources
@@ -142,7 +143,8 @@ Dependency order (each unit builds on the ones above it): (1) Seams/foundation �
 - **SC-3** — acting costs one `read-sub-issues`; skipping it leaves families unlinked and the dependency order unenforced, so plan/PR sequencing cannot be checked.
 - **SC-4** — acting costs reading the seams + family Dependencies sections; skipping it risks the seams being restated (and drifting) per family rather than single-sourced.
 - **SC-5** — acting costs reading the family specs' requirements; skipping it accepts a family that re-implements `store_operand`, re-inlines masking, or holds a `GlulxeVM` back-reference — each a DRY/correctness regression.
-- **SC-6** — acting costs one `git diff` of the three roadmap/notes files; skipping it risks the boundary adjustment silently rewording an M0 or M2–M7 item and broadening the change beyond its stated scope.
+- **SC-6** — acting costs one `git diff` of the three roadmap/notes files; skipping it risks the boundary adjustment silently rewording an M0 or M3–M6 item and broadening the change beyond its stated scope.
+- **SC-7** — acting costs reading the integration sub-spec's Success criteria section; skipping it leaves the M1 gate asserted rather than verified — the milestone could close without the banner → quit transcript ever being diffed against the reference.
 
 ## 9. Edge Cases
 
@@ -156,6 +158,6 @@ Dependency order (each unit builds on the ones above it): (1) Seams/foundation �
 
 ## 10. Completion gate
 
-Every success criterion SC-1 through SC-6 passes before this deliverable is complete; partial completion is not permitted. SC-1/SC-6 (roadmap files corrected and the change scoped) and SC-2/SC-3 (chart complete and work units linked) are the immediate gates; SC-4/SC-5 (seams single-sourced and not re-derived) hold across the family sub-specs and are re-checked when the last sub-spec is filed.
+Every success criterion SC-1 through SC-7 passes before this deliverable is complete; partial completion is not permitted. SC-1/SC-6 (roadmap files corrected and the change scoped) and SC-2/SC-3 (chart complete and work units linked) are the immediate gates; SC-4/SC-5 (seams single-sourced and not re-derived) hold across the family sub-specs and are re-checked when the last sub-spec is filed; SC-7 (integration sub-spec carries the behavioral banner → quit gate) is re-checked when the integration sub-spec is filed.
 
 🤖 Co-authored with AI: Build/Plan Agent (deepseek-v4-pro)
