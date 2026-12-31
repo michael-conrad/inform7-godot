@@ -61,6 +61,7 @@ Umbrella source (inform7-godot#17): R-3 (composition shape + router contract dec
 | SC-7 | `load_story` (M0) and `GlulxMemory` behavior are unchanged by the refactor. | behavioral | Re-run the M0 #8 acceptance (headless `load_story` + header dump vs `glulxdump`) after this unit; assert zero divergence. |
 | SC-8 | 32-bit masking is single-sourced: the `mask32` helper exists once, and no file (router or family) re-inlines `& 0xFFFFFFFF`. | structural | Grep `vm/` for `0xFFFFFFFF`; assert it appears only inside the `mask32` helper definition. |
 | SC-9 | The router contains no inline opcode math: its decode/fetch/dispatch/store loop holds no opcode arithmetic/logic. | structural | Read the router (in `vm/GlulxeVM.gd`); assert the loop delegates to families and contains no inline opcode computation. |
+| SC-10 | The `op_random`/`op_setrandom` dispatch delegates to `GlulxRNG.next_u32()`/`set_seed()` and contains no inline RNG math (xoshiro128**/SplitMix32). | structural | Read the dispatch code (router in `vm/GlulxeVM.gd`); assert it calls `GlulxRNG.next_u32()`/`set_seed()` and contains no RNG algorithm inline. |
 
 ## 5. Dependencies
 
@@ -80,7 +81,7 @@ Umbrella source (inform7-godot#17): R-3 (composition shape + router contract dec
 | R-2 | SC-2, SC-3 |
 | R-3 | SC-4 |
 | R-4 | SC-5, SC-9 |
-| R-5 | SC-6 |
+| R-5 | SC-6, SC-10 |
 | R-6 | SC-7 |
 | R-7 | SC-8 |
 
@@ -91,6 +92,7 @@ Umbrella source (inform7-godot#17): R-3 (composition shape + router contract dec
 | Umbrella spec | repo doc | `dev/addons/glulxe_gd/.issues/17/spec.md` | read 2026-12-30 — R-3…R-7 seams |
 | store_operand + dest modes | code | `.tools/ref-terp/src/glulxe/operand.c` (lines 601–710) | read 2026-12-30 — four dest modes, `_s`/`_b` masking |
 | lookup_operandlist | code | `.tools/ref-terp/src/glulxe/operand.c` (lines 72–330) | read 2026-12-30 — 150-opcode operand lists |
+| `op_random`/`op_setrandom` dispatch | code | `.tools/ref-terp/src/glulxe/exec.c` (lines 663–674) | read 2026-12-30 — range reduction (0 → raw draw, ≥1 → `% range`, negative → `-(% -range)`) |
 | RNG golden vectors | repo doc | `docs/spec/glulx-rng.md` §6 (this repo) | read 2026-12-30 — seed 1 → `443636e7 …` |
 | Existing scaffold | code | `vm/GlulxeVM.gd`, `vm/GlulxMemory.gd`, `vm/GlulxRNG.gd` (this repo) | read 2026-12-30 |
 
@@ -104,6 +106,7 @@ Umbrella source (inform7-godot#17): R-3 (composition shape + router contract dec
 - **SC-7** — acting costs one M0 re-run; skipping it risks the refactor silently breaking `load_story`/memory.
 - **SC-8** — acting costs one grep; skipping it accepts re-inlined masking drifting from the single `mask32`.
 - **SC-9** — acting costs reading the router; skipping it accepts a router that re-inlines opcode math and defeats the composition shape.
+- **SC-10** — acting costs reading the RNG dispatch; skipping it accepts an inline RNG re-implementation, diverging from the delivered `GlulxRNG` and breaking seeded-sequence parity.
 
 ## 9. Edge Cases
 
@@ -117,6 +120,6 @@ Umbrella source (inform7-godot#17): R-3 (composition shape + router contract dec
 
 ## 10. Completion gate
 
-Every success criterion SC-1 through SC-9 passes before this deliverable is complete; partial completion is not permitted. SC-1/SC-4/SC-8/SC-9 (MachineState shape, exhaustive operand table, single `mask32`, no inline router math) are the structural foundations; SC-2/SC-3/SC-5/SC-6 (store, router, RNG wiring) are the behavioral proofs; SC-7 confirms the refactor preserved the M0 work.
+Every success criterion SC-1 through SC-10 passes before this deliverable is complete; partial completion is not permitted. SC-1/SC-4/SC-8/SC-9/SC-10 (MachineState shape, exhaustive operand table, single `mask32`, no inline router math, RNG delegation) are the structural foundations; SC-2/SC-3/SC-5/SC-6 (store, router, RNG wiring) are the behavioral proofs; SC-7 confirms the refactor preserved the M0 work.
 
 🤖 Co-authored with AI: Build/Plan Agent (deepseek-v4-pro)

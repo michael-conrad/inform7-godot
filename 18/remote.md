@@ -58,6 +58,7 @@ Umbrella source (inform7-godot#17): R-3 (composition shape + router contract dec
 - **SC-7** — acting costs one M0 re-run; skipping it risks the refactor silently breaking `load_story`/memory.
 - **SC-8** — acting costs one grep; skipping it accepts re-inlined masking drifting from the single `mask32`.
 - **SC-9** — acting costs reading the router; skipping it accepts a router that re-inlines opcode math and defeats the composition shape.
+- **SC-10** — acting costs reading the RNG dispatch; skipping it accepts an inline RNG re-implementation, diverging from the delivered `GlulxRNG` and breaking seeded-sequence parity.
 
 ## 4. Success criteria
 
@@ -72,6 +73,7 @@ Umbrella source (inform7-godot#17): R-3 (composition shape + router contract dec
 | SC-7 | `load_story` (M0) and `GlulxMemory` behavior are unchanged by the refactor. | behavioral | Re-run the M0 #8 acceptance (headless `load_story` + header dump vs `glulxdump`) after this unit; assert zero divergence. |
 | SC-8 | 32-bit masking is single-sourced: the `mask32` helper exists once, and no file (router or family) re-inlines `& 0xFFFFFFFF`. | structural | Grep `vm/` for `0xFFFFFFFF`; assert it appears only inside the `mask32` helper definition. |
 | SC-9 | The router contains no inline opcode math: its decode/fetch/dispatch/store loop holds no opcode arithmetic/logic. | structural | Read the router (in `vm/GlulxeVM.gd`); assert the loop delegates to families and contains no inline opcode computation. |
+| SC-10 | The `op_random`/`op_setrandom` dispatch delegates to `GlulxRNG.next_u32()`/`set_seed()` and contains no inline RNG math (xoshiro128**/SplitMix32). | structural | Read the dispatch code (router in `vm/GlulxeVM.gd`); assert it calls `GlulxRNG.next_u32()`/`set_seed()` and contains no RNG algorithm inline. |
 
 > Full spec and plan artifacts: https://github.com/michael-conrad/inform7-godot/tree/issues-data/18/
 > Artifacts pointer (AI-facing, branch-relative): `18/` on the `issues-data` branch.

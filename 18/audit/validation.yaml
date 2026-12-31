@@ -30,3 +30,23 @@ spec:
       - "problem-statement current-state claims accurate against the cited scaffold (state scalars on GlulxeVM, unported store_operand/operand table, stub _execute_loop, unwired RNG)"
       - "layout conformance: ten sections in order, footer byline only"
       - "no internal contradiction, escape hatch, determination-class authorship, or safety finding"
+  - round: 2
+    date: 2026-12-30
+    artifact: ".issues/18/spec.md (revised after round 1)"
+    verdict: FAIL
+    findings:
+      - class: "cross-reference sufficiency / layout non-conformance"
+        classification: finding
+        detail: "R-5's range-reduction claim (0 → raw draw, >=1 → % range, negative → -(% -range)) cites exec.c op_random in its bracket, but exec.c had no Documentation Sources (§7) row and no Dependencies (§5) entry recording it was read."
+        remediation: "Added a §7 Documentation Sources row for exec.c (lines 663-674) recording the op_random range-reduction read."
+      - class: "negative-space (negation)"
+        classification: finding
+        detail: "R-5's negation 'no RNG logic SHALL be re-implemented here' was a SHALL-NOT mandate with no observing criterion — SC-6 verifies sequence and range reduction but not the delegation to GlulxRNG."
+        remediation: "Added SC-10 (structural): read the op_random/op_setrandom dispatch and assert it delegates to GlulxRNG.next_u32()/set_seed() with no inline RNG math."
+      - class: "incapable instrument"
+        classification: finding
+        detail: "SC-6's criterion stated 'dispatch to GlulxRNG and reproduce the reference sequence', but the instrument asserted only the sequence and range reduction — a correct inline re-implementation would pass SC-6 while violating the 'dispatch' clause."
+        remediation: "Resolved by SC-10 (paired structural criterion); R-5 traceability row extended to SC-6, SC-10."
+    checks-affirmative:
+      - "all five round-1 findings verifiably fixed in the revised text"
+      - "traceability both directions, layout conformance, causal sufficiency, problem fit, repo-boundary containment all hold"
