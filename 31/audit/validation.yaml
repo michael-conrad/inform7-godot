@@ -24,3 +24,25 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings; both round-1 findings verifiably remediated — SC-3/R-4 now derive status from the registry alone (implemented = register(0x…); not implemented = absent), the stub state and roadmap-per-opcode derivation are gone, and milestone disposition is an optional cited annotation under R-5; 150-opcode and 15-register facts verified; every R traces to the provenance anchor; negative-space (negation R-3/R-4/R-5/R-6/R-9 + preservation R-9/SC-8) affirmative; repo-boundary containment holds"
+plan:
+  - round: 1
+    date: 2026-12-31
+    artifact: ".issues/31/plan.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "instrument-nature mismatch (class 12) / coverage gap"
+        classification: finding
+        detail: "The coverage note claimed item 2 carries the page-content half of SC-6, but item 2's Instrument field carried no assertion that the fixed column schema is stated on the page; item 4's instrument checked sidebar links, not the schema. The schema-on-page half of SC-6 was claimed covered but verified by nothing."
+        remediation: "Item 2's Instrument extended with the schema-on-page assertion (fixed column order and documented heading line)."
+      - class: "internal inconsistency (class 5)"
+        classification: finding
+        detail: "Item 2's header and §6's prose claimed item 2 implements the SC-6 page-content half, but §6's table row read only 'SC-2, SC-3' — the table and the surrounding statements disagreed."
+        remediation: "§6's Item-2 row now reads 'SC-2, SC-3, SC-6 (page content)', aligned with the header and prose."
+    checks-affirmative:
+      - "spec coverage both directions clean; ordering cycle-free; structure conformant; approach conformance clean (deriv-view, single-branch wiki, four-element duty, preservation)"
+  - round: 2
+    date: 2026-12-31
+    artifact: ".issues/31/plan.md (revised after round 1)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; both round-1 findings verifiably remediated; every SC traces to an item and back; instruments runnable and of the right nature; current-state claims verified against the tree (150 defines in opcodes.h; 15 register() calls; no existing checkout; parent .gitignore covers .tools/)"
