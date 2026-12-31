@@ -4,7 +4,7 @@
 
 **Root Cause / Motivation.** glulxe implements the jumps inline in `exec.c` with a shared `PerformJump` label; the developer directed a family class, not inline math. The signed (`jlt`…`jle`) vs unsigned (`jltu`…`jleu`) comparison split (landmine #1) and the `pc + offset - 2` branch arithmetic plus the 0/1 function-return convention are the exact semantics the port must match.
 
-**Approach Chosen.** `vm/ControlFlowOps.gd` (`RefCounted`) with one method per opcode. The branch test returns a boolean (taken/not-taken); the branch effect (set `MachineState.pc = pc + offset - 2`, or the 0/1 function-return signal) is applied through the router/call machinery per the shared `PerformJump` semantics. Signed comparisons use signed 32-bit; the `_u` variants use unsigned 32-bit.
+**Approach Chosen.** `vm/ControlFlowOps.gd` (`RefCounted`) with one method per opcode. Each method computes its condition and, when taken, applies the shared `PerformJump` effect in place — setting `MachineState.pc = pc + offset - 2`, or the 0/1 function-return signal (delegating `leave_function`/`pop_callstub`). Signed comparisons use signed 32-bit; the `_u` variants use unsigned 32-bit.
 
 **Alternatives Considered & Why Discarded.**
 
@@ -13,7 +13,7 @@
 
 **Key Design Decisions.**
 
-1. The branch *test* is pure (returns taken/not-taken); the branch *effect* (pc update or return) is applied by the router using the shared `PerformJump` semantics. Tradeoff: the comparison logic is trivially testable; the pc mutation stays in one place.
+1. The jump methods mutate `MachineState` in place (umbrella R-5: a no-Store-operand opcode mutates in place), rather than returning a boolean for the router to act on. Tradeoff: the comparison-and-effect live together in one method, matching the reference's shared `PerformJump` label.
 2. Signed vs unsigned is explicit per opcode: `jlt`/`jge`/`jgt`/`jle` compare signed, `jltu`/`jgeu`/`jgtu`/`jleu` compare unsigned. Tradeoff: no host-language integer comparison silently re-interprets the operands.
 
 **User Intent / Original Prompt** — verbatim, dated (2026-12-30, this session): "each family … as classes and to not use inline math … like the legacy C"; "per family is better"; "proceed to spec".
@@ -28,7 +28,7 @@ Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/
 
 ## 3. Requirements
 
-- **R-1 (SHALL):** `vm/ControlFlowOps.gd` SHALL be a `RefCounted` class exposing one method per opcode; each SHALL return the branch-taken result (boolean) without writing `MachineState`. [developer "classes … not inline math"; umbrella R-5 (no Store operand → side-effect via router)]
+- **R-1 (SHALL):** `vm/ControlFlowOps.gd` SHALL be a `RefCounted` class exposing one method per opcode; each SHALL apply the branch effect in place — setting `MachineState.pc` for a branch, or delegating to `leave_function`/`pop_callstub` for the 0/1 return — mutating `MachineState` per umbrella R-5 (a no-Store-operand opcode mutates in place). [developer "classes … not inline math"; umbrella R-5; exec.c PerformJump]
 - **R-2 (SHALL):** `jeq`/`jne` SHALL test `==`/`!=`; `jz`/`jnz` SHALL test `== 0`/`!= 0`; `jlt`/`jge`/`jgt`/`jle` SHALL test the signed comparisons `<`/`>=`/`>`/`<=`; `jltu`/`jgeu`/`jgtu`/`jleu` SHALL test the unsigned comparisons. [exec.c jump cases; landmine #1 signed/unsigned split]
 - **R-3 (SHALL):** `jump` and `jumpabs` SHALL branch unconditionally. [exec.c op_jump/op_jumpabs]
 - **R-4 (SHALL):** The branch effect SHALL follow the shared `PerformJump` semantics: offset `0` or `1` is a function return (`leave_function`, then `pop_callstub(offset)` if the stack is non-empty; `done_executing` if the stack empties); any other offset sets `pc = pc + offset - 2`. [exec.c PerformJump]
@@ -37,9 +37,9 @@ Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/
 
 | ID | Criterion | Class | Instrument |
 |----|-----------|-------|------------|
-| SC-1 | `vm/ControlFlowOps.gd` is a `RefCounted` with 14 named methods returning booleans, none writing `MachineState`. | structural | Read the file; assert class declaration, 14 method names, boolean returns, no `MachineState` write. |
-| SC-2 | Signed vs unsigned comparison split holds: `jlt(-1, 0)` is taken (signed), `jltu(-1, 0)` is not taken (unsigned `0xFFFFFFFF > 0`). | behavioral | A golden-vector harness (parent `scripts/godot.sh`) asserts the signed/unsigned split for representative operand pairs (`-1`/`0`, `0x80000000`/`1`). |
-| SC-3 | The branch arithmetic matches `pc + offset - 2` and the 0/1 return convention. | behavioral | The harness asserts the router applies offset `5` → `pc+3`, offset `0` → `leave_function`+`pop_callstub`, offset `1` → `pop_callstub(1)`. |
+| SC-1 | `vm/ControlFlowOps.gd` is a `RefCounted` with 14 named methods that mutate `MachineState` in place (no boolean-return contract). | structural | Read the file; assert class declaration, 14 method names, and that each applies the branch effect in place. |
+| SC-2 | The full signed/unsigned comparison set holds: `jlt`/`jge`/`jgt`/`jle` (signed) and `jltu`/`jgeu`/`jgtu`/`jleu` (unsigned) each compare correctly — `jlt(-1,0)` taken but `jltu(-1,0)` not (unsigned `0xFFFFFFFF > 0`). | behavioral | A golden-vector harness (parent `scripts/godot.sh`) asserts each of the eight comparison opcodes for signed and unsigned operand pairs (`-1`/`0`, `0x80000000`/`1`), covering `<`/`>=`/`>`/`<=` in both variants. |
+| SC-3 | The branch arithmetic matches `pc + offset - 2` and the 0/1 return convention, including the empty-stack case. | behavioral | The harness asserts offset `5` → `pc+3`, offset `0` → `leave_function`+`pop_callstub`, offset `1` → `pop_callstub(1)`, and offset `0`/`1` with an empty call stack → `done_executing` (no `pop_callstub`). |
 | SC-4 | The equality/zero comparisons and the unconditional/absolute jumps hold: `jeq`/`jne` test `==`/`!=`, `jz`/`jnz` test `== 0`/`!= 0`, `jump` branches unconditionally, and `jumpabs` sets `pc = value` (no `-2` adjustment). | behavioral | The harness asserts `jeq(a,a)` taken / `jeq(a,b)` not, `jz(0)` taken / `jnz(0)` not; `jump(offset)` sets `pc = pc + offset - 2`; `jumpabs(addr)` sets `pc = addr` exactly. |
 
 ## 5. Dependencies
@@ -66,11 +66,12 @@ Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/
 |--------|------|----------|--------------|
 | Umbrella spec (Jump row) | repo doc | `dev/addons/glulxe_gd/.issues/17/spec.md` | read 2026-12-30 |
 | Jump opcode semantics | code | `.tools/ref-terp/src/glulxe/exec.c` (op_jump…op_jleu, PerformJump) | read 2026-12-30 |
+| Port notes landmine #1 (signed/unsigned split) | repo doc | `docs/spec/glulxe-port-notes.md` | read 2026-12-30 |
 | Operand lists (L/LL/LLL) | code | `.tools/ref-terp/src/glulxe/operand.c` | read 2026-12-30 |
 
 ## 8. Cost Frame
 
-- **SC-1** — acting costs reading one file; skipping it accepts a jump family that writes `MachineState` (breaking the router's single mutation point).
+- **SC-1** — acting costs reading one file; skipping it accepts a jump family that returns a boolean instead of applying the branch effect in place, breaking the umbrella R-5 mutate-in-place contract.
 - **SC-2** — acting costs one signed/unsigned assertion set; skipping it accepts silent sign misinterpretation — the most common integer-port divergence.
 - **SC-3** — acting costs three branch-effect assertions; skipping it accepts wrong `pc` arithmetic or a return path that corrupts the call stack.
 - **SC-4** — acting costs a few comparison/branch assertions; skipping it accepts an untested equality/zero comparison or an `op_jumpabs` that applies the `-2` adjustment it must not.

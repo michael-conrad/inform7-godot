@@ -17,3 +17,28 @@ spec:
       - "repo-boundary containment: vm/ControlFlowOps.gd in inform7-godot submodule, filed in its .issues/ store"
       - "PerformJump, signed/unsigned operand-type split (vals* vs val*), operand lists (jump/jumpabs L, jz/jnz LL, comparisons LLL) all match exec.c/operand.c"
       - "no either/or, ambiguous, incapable-instrument, self-containment, state-undecidable, mis-scoped-revision, or determination-class defect"
+  - round: 2
+    date: 2026-12-30
+    artifact: ".issues/20/spec.md (revised after round 1)"
+    verdict: FAIL
+    findings:
+      - class: "cross-reference sufficiency / internal contradiction"
+        classification: finding
+        detail: "R-1 required methods to 'return a boolean without writing MachineState' while citing umbrella R-5, which for no-Store-operand opcodes says 'mutate in place' — the citation inverted R-5's meaning and the pure-test design contradicted it unrecorded."
+        remediation: "R-1, Approach, Key Design Decision 1, SC-1, and the cost frame corrected to the mutate-in-place contract (each method applies the PerformJump effect in place), traced to umbrella R-5 and exec.c PerformJump."
+      - class: "traceability (both directions) / gap analysis"
+        classification: finding
+        detail: "R-2's jge/jgt/jle and jgeu/jgtu/jleu (six of twelve comparisons) were unexercised — SC-2 tested only jlt/jltu, SC-4 only jeq/jne/jz/jnz."
+        remediation: "SC-2 extended to assert all eight comparison opcodes for signed and unsigned operand pairs covering < / >= / > / <=."
+      - class: "gap analysis"
+        classification: finding
+        detail: "R-4's empty-stack → done_executing branch (verified accurate in exec.c PerformJump) was recorded in Edge Cases but exercised by no SC."
+        remediation: "SC-3 instrument extended to assert offset 0/1 with an empty call stack → done_executing (no pop_callstub)."
+      - class: "layout non-conformance / cross-reference sufficiency"
+        classification: finding
+        detail: "The 'landmine #1 signed/unsigned split' claim cited glulxe-port-notes.md, absent from §7 Documentation Sources."
+        remediation: "Added a §7 row for docs/spec/glulxe-port-notes.md."
+    checks-affirmative:
+      - "round-1 findings (opcode range, SC-4, traceability) fixed"
+      - "PerformJump, signed/unsigned vals*/val* split, operand lists match exec.c/operand.c"
+      - "repo-boundary containment holds"
