@@ -1,0 +1,45 @@
+spec:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/25/spec.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "layout non-conformance (§7) / cross-reference sufficiency"
+        classification: finding
+        detail: "R-3's load-bearing claims (getmemsize returns endmem, setmemsize calls change_memsize, debugtrap raises 'user debugtrap encountered.') are all in exec.c (lines 596, 625-629), but §7 listed only gestalt.c/gestalt.h and vm.c — exec.c had no Documentation Sources row and §5 omitted it."
+        remediation: "Added an exec.c row to §7 (op_debugtrap/op_getmemsize/op_setmemsize dispatch) and extended the §5 dependency to name exec.c."
+    checks-affirmative:
+      - "negation + preservation hold (exactness criteria guard wrong-feature-answer/incomplete-selector/resize-corruption/silent-debugtrap; additive new class)"
+      - "repo-boundary scope + home containment hold (vm/GestaltOps.gd in submodule, filed in .issues/25)"
+      - "traceability both directions (SC-1→R-1, SC-2→R-2, SC-3→R-3) no orphans"
+      - "factual accuracy: selector values (0x00030103/0x00000601, IOSystem val2 0/1/2→1, Unicode/MemCopy/Acceleration→1, MAllocHeap→heap_get_start(), FIXED_MEMSIZE/max_undo_level guards) match do_gestalt/gestalt.h; opcode range 0x100-0x103 matches opcodes.h; operand lists match operand.c"
+  - round: 2
+    date: 2026-12-30
+    artifact: ".issues/25/spec.md (revised after round 1)"
+    verdict: FAIL
+    findings:
+      - class: "cross-reference sufficiency / factual error (dependency misattribution)"
+        classification: finding
+        detail: "§5's inform7-godot#18 row attributed GlulxMemory to #18 and marked the whole row pending; GlulxMemory is pre-existing M0 scaffold (satisfied at trunk 5858bd3), not a #18 deliverable — #18 delivers MachineState (which holds a GlulxMemory reference), StoreTarget, the operand table, and the router."
+        remediation: "Dependency split: #18 — MachineState (pending) + vm/GlulxMemory.gd (pre-existing M0 scaffold, satisfied at trunk 5858bd3), mirroring #23's fix."
+    checks-affirmative:
+      - "round-1 finding fixed (exec.c row added to §7 and §5)"
+      - "factual accuracy re-verified clean (selector values, opcode range 0x100-0x103, change_memsize refusal/move semantics)"
+      - "negation + preservation hold; repo-boundary scope + home containment hold; traceability both directions (SC-1→R-1, SC-2→R-2, SC-3→R-3) no orphans; layout conforms"
+  - round: 3
+    date: 2026-12-30
+    artifact: ".issues/25/spec.md (revised after round 2)"
+    verdict: FAIL
+    findings:
+      - class: "cross-reference sufficiency / factual error (endmem location)"
+        classification: finding
+        detail: "§5's vm/GlulxMemory.gd row claimed 'endmem lives here'; GlulxMemory.gd holds only the mem byte array + big-endian read/write + mask32 — endmem is a state scalar on vm/GlulxeVM.gd (line 36) moving to MachineState (#18, umbrella KDD #2). The GlulxMemory claim was also uncited (§7)."
+        remediation: "§5 GlulxMemory row corrected to 'big-endian memory-access scaffold'; endmem attributed to MachineState (#18); added a §7 row for vm/GlulxMemory.gd."
+      - class: "gap analysis / internal contradiction / cross-reference sufficiency (incomplete selector table)"
+        classification: finding
+        detail: "R-2 mandated a verbatim/complete port but omitted four do_gestalt selectors — AccelFunc (10), Float (11), ExtUndo (12), Double (13). The reference returns Float/Double/ExtUndo → 1 (FLOAT_SUPPORT/DOUBLE_SUPPORT=1, ExtUndo unconditional), which would falsely claim capabilities M1 defers (float/double M7, undo M3, accel skipped-moot)."
+        remediation: "R-2 now enumerates all 14 selectors with M1 answers (AccelFunc/Float/ExtUndo/Double → 0); §7 records the guard config (glulxe.h FLOAT_SUPPORT/DOUBLE_SUPPORT, serial.c max_undo_level); §9 adds the deferred-selector edge cases; SC-2 instrument asserts the deferred selectors return 0."
+    checks-affirmative:
+      - "round-1 (exec.c row) and round-2 (#18 vs GlulxMemory split) findings fixed"
+      - "factual accuracy of enumerated selector values, opcode range 0x100-0x103, change_memsize/endmem/fatal semantics, exec.c line citations all verified correct"
+      - "negation + preservation hold; repo-boundary scope + home containment hold; traceability both directions no orphans"

@@ -29,7 +29,7 @@ Umbrella source (inform7-godot#17): Gestalt/memsize/debugtrap family row (4 opco
 ## 3. Requirements
 
 - **R-1 (SHALL):** `vm/GestaltOps.gd` SHALL be a `RefCounted` exposing `gestalt`, `debugtrap`, `getmemsize`, `setmemsize`. [developer "classes"]
-- **R-2 (SHALL):** `gestalt` SHALL port `do_gestalt`'s selector table exactly — including `GlulxVersion` → `0x00030103`, `TerpVersion` → `0x00000601`, `ResizeMem`, `Undo`, `IOSystem` (`val2` 0/1/2 → 1), `Unicode` → 1, `MemCopy` → 1, `MAlloc`, `MAllocHeap` → `heap_get_start()`, `Acceleration` — with the `FIXED_MEMSIZE`/undo guards as configured. [gestalt.c do_gestalt]
+- **R-2 (SHALL):** `gestalt` SHALL port `do_gestalt`'s selector table exactly — all 14 `gestalt.h` selectors (0–13) with their guards, returning M1's configured answers: `GlulxVersion` → `0x00030103`, `TerpVersion` → `0x00000601`, `ResizeMem` → 1 (`FIXED_MEMSIZE` unset), `Undo` → `max_undo_level > 0 ? 1 : 0` (0 in M1 — undo deferred M3), `IOSystem` (`val2` 0/1/2 → 1, else 0), `Unicode` → 1, `MemCopy` → 1, `MAlloc` → 1 (`FIXED_MEMSIZE` unset), `MAllocHeap` → `heap_get_start()`, `Acceleration` → 1, `AccelFunc` → 0 (no native accel layer — accel skipped-moot), `Float` → 0 (`FLOAT_SUPPORT` unset — float deferred M7), `ExtUndo` → 0 (undo deferred M3), `Double` → 0 (`DOUBLE_SUPPORT` unset — double deferred M7). [gestalt.c do_gestalt; gestalt.h selectors 0–13]
 - **R-3 (SHALL):** `getmemsize` SHALL return `endmem`; `setmemsize` SHALL call the reference `change_memsize` resize (memory-move semantics); `debugtrap` SHALL raise "user debugtrap encountered." [vm.c change_memsize; exec.c]
 
 ## 4. Success criteria
@@ -37,7 +37,7 @@ Umbrella source (inform7-godot#17): Gestalt/memsize/debugtrap family row (4 opco
 | ID | Criterion | Class | Instrument |
 |----|-----------|-------|------------|
 | SC-1 | `vm/GestaltOps.gd` is a `RefCounted` with the 4 named methods. | structural | Read the file; assert class declaration and the function set. |
-| SC-2 | `gestalt` returns the reference answers for the full selector set. | behavioral | A harness (parent `scripts/godot.sh`) calls `gestalt` for each selector and asserts the return matches `do_gestalt` (e.g. `GlulxVersion` → `0x00030103`, `MAllocHeap` → `heap_get_start()`). |
+| SC-2 | `gestalt` returns M1's answers for the full 14-selector set: the reference table where the feature is M1, 0 for the deferred/skipped features. | behavioral | A harness (parent `scripts/godot.sh`) calls `gestalt` for all 14 selectors and asserts `GlulxVersion` → `0x00030103`, `TerpVersion` → `0x00000601`, `MAllocHeap` → `heap_get_start()`, and `AccelFunc`/`Float`/`ExtUndo`/`Double` → 0. |
 | SC-3 | `getmemsize`/`setmemsize` return `endmem` and resize via `change_memsize`; `debugtrap` raises its fatal. | behavioral | The harness asserts `getmemsize` == current `endmem`, `setmemsize` grows/shrinks memory with the reference's move semantics, and `debugtrap` raises the fatal. |
 
 ## 5. Dependencies
@@ -45,9 +45,10 @@ Umbrella source (inform7-godot#17): Gestalt/memsize/debugtrap family row (4 opco
 | Reference | Relationship | Status |
 |-----------|--------------|--------|
 | inform7-godot#17 (umbrella) — R-4/R-5, Gestalt row | seams + family assignment | satisfied — validated PASS |
-| inform7-godot#18 (Seams/foundation) — `MachineState`, `GlulxMemory` | the `endmem`/memory this family reads/resizes | pending — spec filed, validation in flight |
+| inform7-godot#18 (Seams/foundation) — `MachineState` (holds `endmem`) | the seams this family builds on; `getmemsize` reads `endmem`, `setmemsize` moves it via `change_memsize` | pending — spec filed, validation in flight |
+| `vm/GlulxMemory.gd` (this repo) | the pre-existing M0 big-endian memory-access scaffold (the `mem` byte array + `read1/2/4`/`write1/2/4`/`mask32`) | satisfied — present at trunk `5858bd3` |
 | Heap sub-spec — `heap_get_start()` | the `MAllocHeap` selector's value (R-2) | pending — filed (#23) |
-| `gestalt.c`, `gestalt.h`, `vm.c` change_memsize (`.tools/ref-terp/src/glulxe/`) | verbatim semantics source | satisfied — read 2026-12-30 |
+| `gestalt.c`, `gestalt.h`, `vm.c` change_memsize, `exec.c` op_debugtrap/getmemsize/setmemsize (`.tools/ref-terp/src/glulxe/`) | verbatim semantics source | satisfied — read 2026-12-30 |
 
 ## 6. Traceability
 
@@ -63,7 +64,10 @@ Umbrella source (inform7-godot#17): Gestalt/memsize/debugtrap family row (4 opco
 |--------|------|----------|--------------|
 | Umbrella spec (Gestalt row) | repo doc | `dev/addons/glulxe_gd/.issues/17/spec.md` | read 2026-12-30 |
 | do_gestalt selector table | code | `.tools/ref-terp/src/glulxe/gestalt.c`, `gestalt.h` | read 2026-12-30 |
+| Selector guard config (`FLOAT_SUPPORT`/`DOUBLE_SUPPORT` defines; `FIXED_MEMSIZE` flag; `max_undo_level` global) | code | `.tools/ref-terp/src/glulxe/glulxe.h` (lines 72–73), `serial.c` (line 32) | read 2026-12-30 — reference build sets FLOAT_SUPPORT/DOUBLE_SUPPORT (1); M1 unsets them (float/double deferred M7) and max_undo_level 0 (undo M3) |
+| `vm/GlulxMemory.gd` (this repo) | code (this repo) | `dev/addons/glulxe_gd/vm/GlulxMemory.gd` | read 2026-12-30 — `mem` byte array + big-endian `read1/2/4`/`write1/2/4` + `mask32`; holds no `endmem` |
 | change_memsize | code | `.tools/ref-terp/src/glulxe/vm.c` | read 2026-12-30 |
+| op_debugtrap/op_getmemsize/op_setmemsize dispatch | code | `.tools/ref-terp/src/glulxe/exec.c` (lines 596, 625–629) | read 2026-12-30 — debugtrap fatal, getmemsize returns endmem, setmemsize calls change_memsize |
 
 ## 8. Cost Frame
 
@@ -78,6 +82,9 @@ Umbrella source (inform7-godot#17): Gestalt/memsize/debugtrap family row (4 opco
 | `gestalt(IOSystem, val2)` | `0`/`1`/`2` → 1, else 0. |
 | `gestalt(MAllocHeap)` | Returns `heap_get_start()` (the heap's base in VM memory). |
 | `gestalt(Undo)` | 1 when undo is enabled, 0 otherwise — matches the configured `max_undo_level`. |
+| `gestalt(Float)` / `gestalt(Double)` | 0 in M1 — float/double opcodes are deferred to M7 (`FLOAT_SUPPORT`/`DOUBLE_SUPPORT` unset). |
+| `gestalt(ExtUndo)` | 0 in M1 — undo is deferred to M3 (`hasundo`/`discardundo` not yet implemented). |
+| `gestalt(AccelFunc, n)` | 0 in M1 — no native accel layer (accel skipped-moot). |
 | `setmemsize` shrink below a protected/heap region | `change_memsize`'s reference refusal semantics. |
 
 ## 10. Completion gate

@@ -44,7 +44,8 @@ Umbrella source (inform7-godot#17): Search family row (3 opcodes → `vm/SearchO
 | Reference | Relationship | Status |
 |-----------|--------------|--------|
 | inform7-godot#17 (umbrella) — R-5, Search family row | seams + family assignment | satisfied — validated PASS |
-| inform7-godot#18 (Seams/foundation) — `GlulxMemory` | the memory the searches read | pending — spec filed, validation in flight |
+| inform7-godot#18 (Seams/foundation) — `MachineState`, `StoreTarget`, router | the seams this family builds on | pending — spec filed, validation in flight |
+| `vm/GlulxMemory.gd` (this repo) | the pre-existing M0 memory scaffold the searches read (`Mem1`/`Mem4`) | satisfied — present at trunk `5858bd3` |
 | `search.c` (`.tools/ref-terp/src/glulxe/`) | verbatim semantics source | satisfied — read 2026-12-30 |
 
 ## 6. Traceability

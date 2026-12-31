@@ -17,3 +17,9 @@ spec:
       - "value/side-effect split correct against operand.c (getstringtbl S, getiosys SS, set* side-effect)"
       - "cited function names (stream_string/stream_num/stream_get_table/stream_set_table/stream_get_iosys/stream_set_iosys) all exist in string.c"
       - "negative-space negation + preservation; repo-boundary scope + home containment all hold"
+  - round: 2
+    date: 2026-12-30
+    artifact: ".issues/24/spec.md (revised after round 1)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; round-1 findings fixed (R-4 → SC-4; SC-2 type-5 + SC-3 all four stream opcodes); 8 opcode values, value/side-effect split, and cited stream_* function names verified against opcodes.h/operand.c/string.c"
