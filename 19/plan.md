@@ -34,9 +34,10 @@ headless GDScript harnesses run via the parent rig.
     the delivered RNG engine, Glk slice, and reference docs are other units' surfaces.
   - `vm/GlulxMemory.gd` untouched — the canonical `mask32` helper already lives there
     (inform7-godot#18 I-5); this family delegates to it, never re-homes it.
-  - `vm/OperandTable.gd`, `vm/StoreTarget.gd`, `test/m1/*` prior harnesses untouched — the
+  - `vm/OperandTable.gd`, `vm/StoreTarget.gd` untouched — the
     seams are #18's delivered state (spec §2); this unit adds files, never edits theirs
-    (the only pre-existing file edited is `vm/GlulxeVM.gd`, for registration — see I-1).
+    (the only pre-existing code files edited are `vm/GlulxeVM.gd`, for registration, and
+    `test/m1/router_test.gd`, for the amended I-1 fixture update below).
   - No roadmap or port-notes edits — roadmap wording is the umbrella's (inform7-godot#17
     R-8). The working tree's inherited uncommitted doc edit
     (`docs/spec/glulxe-port-notes.md`) is session-inherited state, not this unit's surface:
@@ -80,7 +81,18 @@ revertable, and independently verified.
   reachable). On a fatal raise the method returns the masked `0` — the raised fatal ends
   execution; the value is never stored (the router guard below enforces the C
   never-store-after-fatal fact).
-  Registration: in `vm/GlulxeVM.gd` — `const` preload, an `arith: ArithmeticOps` member
+  **Amendment (2026-12-31, cycle I-1, the implement card's rule-4 re-evaluation pass:
+  agent-authored artifact, amend-and-continue):** #18's `test/m1/router_test.gd` leg 3
+  ("unregistered opcode is fatal") relied on the environment fact that no handler was
+  registered for `0x10` — a fact the I-1 registration invalidates in the delivered
+  composition. The leg's subject (the null-handler fatal machinery, C switch-default
+  parity) is unchanged and stays verified: the fixture minimally fabricates the
+  unregistered state it tests (`vm.families.erase(0x10)` after `_fab_vm()`, the
+  harness-controlled registry whose injected-handler capability the #18 plan names) and
+  keeps its opcode-name assertion. Ground: test-contract currency (the
+  implementation-workflow's post-implementation step — a behavior change updates its
+  dependent tests in the same cycle); the router machinery is not re-shaped by the edit.
+  Router registration: in `vm/GlulxeVM.gd` — `const` preload, an `arith: ArithmeticOps` member
   constructed in `_init`, its `fatal` signal connected to the composition root's `_fatal`
   (the `_on_store_fatal` precedent), and the 13 family handlers registered:
   `_op_add`..`_op_ushiftr` wrapper methods (the `_op_random` naming precedent) that unpack
