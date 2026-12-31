@@ -18,3 +18,9 @@ spec:
       - "umbrella agreement: R-8(a) surface list, chart row 0x130's put_char/select/exit, R-9 gate, dependency item 11"
       - "negative-space negation + preservation, containment, omission, traceability, layout (other than the two findings) all conform"
     notes: "both findings remediated in place 2026-12-31 (SC-4 behavioral select-quit instrument splitting the runtime clause; SC-2 → structural) — round 2 runs on the revised text"
+  - round: 2
+    date: 2026-12-31
+    artifact: ".issues/28/spec.md (revised after round 1)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; round-1 fixes verified in place (SC-1 structural-only with no runtime-clause residue; SC-4 behavioral with a capable instrument — the select-blocking failure mode is observable as a run never concluding on op_quit; traceability R-1|SC-1/SC-4, §8 SC-4 row, completion gate SC-1-SC-4 all consistent; SC-2 structural with correct class reasoning); set-grounds clean (umbrella gate wording verbatim at roadmap README:18, R-8(a)/R-9/item-11 agreement, all deferral markers tracked, dependency rows match each spec's final PASS round, parent rig + oracle + provisioned Inform + GlkShim scaffold real); layout, traceability, negative-space, containment, omission all conform"
