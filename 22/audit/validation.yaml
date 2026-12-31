@@ -1,0 +1,15 @@
+spec:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/22/spec.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "internal contradiction (analysis family) / factual imprecision"
+        classification: finding
+        detail: "§1 Approach Chosen said side-effect opcodes mutate via 'StoreTarget/GlulxMemory', but R-1 says 'GlulxMemory/MachineState'. StoreTarget is the store_operand collaborator applied by the router on the value-opcode path (umbrella R-6); the side-effect opcodes write memory directly (MemW4/W2/W1 → GlulxMemory) and manipulate the stack (StkW4 → MachineState) per exec.c — none call store_operand."
+        remediation: "Approach Chosen corrected to 'mutate memory/stack via GlulxMemory/MachineState', noting StoreTarget belongs only to the router's value-opcode path."
+    checks-affirmative:
+      - "opcode enumeration (18 opcodes 0x40-0x54) correct against opcodes.h"
+      - "value/side-effect split (11 value / 7 side-effect) matches exec.c"
+      - "R-2..R-5 semantics (sign extension, address arithmetic, bit indexing, fatal guards) accurate against exec.c/operand.c"
+      - "traceability, causal sufficiency, layout conformance, negative-space/preservation, repo-boundary containment all pass"

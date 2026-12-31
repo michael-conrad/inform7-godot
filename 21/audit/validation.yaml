@@ -125,3 +125,9 @@ spec:
     structural-reevaluation:
       outcome: "Sound"
       grounds: "count trigger re-fired at cycle 8; re-examined repo boundary, separation of concerns, atomicity, fatness, and intent reachability. The artifact is a well-formed single-family spec; rounds 1-7 findings are verbatim-port fidelity gaps (funcs.c/vm.c detail density), each grounded in the cited source and converging (7→1 finding). The structure is not the defect; the loop resumes."
+  - round: 8
+    date: 2026-12-30
+    artifact: ".issues/21/spec.md (revised after round 7)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; all rounds 1-7 findings verifiably fixed; all ten fatal strings, StkW4 header fields, locals-format parse/alignment, 0xC0 reversed-arg push + 0xC1 masked copy, push_callstub/pop_callstub word order and desttype cases, and operand signatures verified against funcs.c/exec.c/vm.c; traceability bidirectional; negative-space + repo-boundary containment hold"

@@ -4,7 +4,7 @@
 
 **Root Cause / Motivation.** glulxe implements them inline in `exec.c` over `operand.c`'s `store_operand`; the developer directed a family class. The address arithmetic (`base + scale*index`), the bit-indexed `aloadbit`/`astorebit`, sign extension (`sexs`/`sexb`), and the stack ops' fatal-error guards are the exact semantics to port.
 
-**Approach Chosen.** `vm/OperandOps.gd` (`RefCounted`) with one method per opcode. Value opcodes (with a Store operand: `copy`/`copys`/`copyb`/`sexs`/`sexb`/`aload`*/`stkcount`/`stkpeek`) return their value and the router stores; side-effect opcodes (`astore`*/`stkswap`/`stkroll`/`stkcopy`) mutate memory/stack via the shared `StoreTarget`/`GlulxMemory`.
+**Approach Chosen.** `vm/OperandOps.gd` (`RefCounted`) with one method per opcode. Value opcodes (with a Store operand: `copy`/`copys`/`copyb`/`sexs`/`sexb`/`aload`*/`stkcount`/`stkpeek`) return their value and the router stores; side-effect opcodes (`astore`*/`stkswap`/`stkroll`/`stkcopy`) mutate memory/stack via `GlulxMemory`/`MachineState` (the `StoreTarget` collaborator is applied only by the router on the value-opcode path).
 
 **Alternatives Considered & Why Discarded.**
 
