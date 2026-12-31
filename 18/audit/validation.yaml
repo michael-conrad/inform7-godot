@@ -99,3 +99,17 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings; clean exit. All checks re-affirmed on the revised artifact: coverage (all ten SCs one-to-one, spec §9 edge cases each landing in an item), ordering with every cross-item guard promise carried by a defined instrument (SC-8 final-state re-run now owned by I-8), instruments runnable against real surfaces, scope reconciled both directions, I-5 SC-8 reading judged consistent (not a route-around) with spec §2 + criterion text, deferrals complete, tier vocabulary per test-discipline (pr-validation-ig18), structure conformant, no status tracking. Harness runs themselves out of a plan-level contract; verdict grounded on plan + spec + repo sources read fresh."
+  - unit: implement
+    round: 1
+    date: 2026-12-31
+    artifact: "branch feature/18-m1-seams (commits a3704d5..fea605f)"
+    verdict: PASS
+    findings: []
+    checks-affirmative:
+      - "I-1 SC-1: vm/MachineState.gd extends RefCounted; 14 R-1 registers + stack + call_stubs + injected mem; 0 func; 0 composition-root tokens; 0 duplicated register declarations on GlulxeVM (grep/read record)"
+      - "I-5 SC-8 (final-state re-run per I-8's instrument): vm/ 0xFFFFFFFF grep -> only GlulxMemory.mask32 definition (GlulxRNG.gd excluded per recorded ground)"
+      - "I-6 SC-9 record: _execute_loop delegates (while + _execute_instruction); the instruction path delegates to OperandTable.lookup/_read_opcode/_parse_arguments/families/store.store_operand; zero opcode arithmetic in the router bodies (grep empty)"
+      - "I-7/I-9 SC-10 record: _op_random delegates every draw to rng.next_u32() (range reduction exec.c 663-672 parity), _op_setrandom delegates rng.set_seed(loads[0]); 0 xoshiro/SplitMix constants in GlulxeVM.gd; vm/GlulxRNG.gd untouched (git diff clean)"
+      - "I-10 SC-7 acceptance: dump_header 8 header fields == glulxdump (case-normalized, zero divergence) on dev/builds/desenchantment-bay.ulx"
+      - "I-10 full-suite green: m0 load_reject 15/15; rng_test 23/23; store_target_test all assertions; operand_table_test 150/150 zero divergence; router_test all assertions"
+      - "structural gate: gdmcp validate_script clean on all 7 touched .gd files"
