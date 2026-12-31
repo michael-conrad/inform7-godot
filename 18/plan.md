@@ -103,6 +103,10 @@ revertable, and independently verified.
 
 ### I-3 — `store_operand_s`/`store_operand_b` masking (SC-3)
 
+- **Deliverable:** `vm/StoreTarget.gd` gains `store_operand_s(desttype, destaddr,
+  storeval)` and `store_operand_b(desttype, destaddr, storeval)` — the verbatim
+  `operand.c` 631–693 masking variants — and the SC-3 assertions join
+  `test/m1/store_target_test.gd`.
 - **RED:** the `_s`/`_b` methods do not exist — the harness's masking assertions
   (`store_operand_s(3, 0, 0x1FFFF)` pushes `0xFFFF`; `store_operand_b(1, addr, 0x1FF)`
   writes `0xFF`) fail.
@@ -148,6 +152,9 @@ revertable, and independently verified.
 
 ### I-5 — `mask32` single-sourcing (SC-8)
 
+- **Deliverable:** `vm/GlulxeVM.gd`'s `load_story` checksum loops re-homed to route
+  through `GlulxMemory.mask32` (the single `0xFFFFFFFF` sites removed, behavior
+  identical), with the executed single-source grep recorded.
 - **RED:** the fact-check grep finds inline `& 0xFFFFFFFF` in `vm/GlulxeVM.gd`
   (`load_story`'s checksum loops, two sites) — the single-source condition fails on trunk.
 - **GREEN:** re-home both sites through `GlulxMemory.mask32` (behavior-identical; the
@@ -194,6 +201,10 @@ revertable, and independently verified.
 
 ### I-7 — RNG wiring (SC-6)
 
+- **Deliverable:** the `op_random`/`op_setrandom` registry handlers in
+  `vm/GlulxeVM.gd` — dispatch to `GlulxRNG.next_u32()`/`set_seed()` with the reference's
+  range reduction, no RNG algorithm inline — and the RNG test section in
+  `test/m1/router_test.gd` (golden-stream replication + mod/reduction assertions).
 - **RED:** `op_random`/`op_setrandom` have no registry handlers — the RNG harness section
   fails (unregistered opcode fatal on dispatch).
 - **GREEN:** register `op_random`/`op_setrandom` handlers: `op_random` dispatches to
