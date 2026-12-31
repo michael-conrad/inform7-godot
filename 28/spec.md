@@ -36,9 +36,10 @@ Umbrella source (inform7-godot#17): R-8(a) (minimal Glk slice), R-9 (the banner 
 
 | ID | Criterion | Class | Instrument |
 |----|-----------|-------|------------|
-| SC-1 | `glk/GlkShim.gd` exposes the minimal subset (headless output buffer, `put_char`, `select` → quit, `exit`). | structural | Read `glk/GlkShim.gd`; assert the four surfaces exist and `select` returns quit on a no-input run. |
-| SC-2 | The micro banner+quit story builds with the provisioned Inform toolchain. | behavioral | Build `test/games/<story>` via the parent's provisioned `inform6`/`inform7` route; assert the `.ulx` is produced. |
+| SC-1 | `glk/GlkShim.gd` exposes the minimal subset structurally: a headless output buffer, `put_char`, `select`, and `exit`, each reachable from `op_glk` dispatch. | structural | Read `glk/GlkShim.gd`; assert the four surfaces exist and are wired into the `op_glk` dispatch. |
+| SC-2 | The micro banner+quit story builds with the provisioned Inform toolchain. | structural | Build `test/games/<story>` via the parent's provisioned `inform6`/`inform7` route; assert the `.ulx` is produced. |
 | SC-3 | The port's banner → quit transcript is byte-identical to the reference interpreter's transcript (zero divergence). | behavioral | Run the story headless on both `.tools/ref-terp/bin/glulxe` and the port (parent `scripts/godot.sh`); `diff` the two transcripts; assert empty. |
+| SC-4 | On the no-input headless run, `select` (reached via `op_glk`) returns quit — the banner → quit path completes without blocking. | behavioral | The composed VM runs the micro story headless (parent `scripts/godot.sh`); the harness asserts `op_glk`'s select dispatch resolves to the quit outcome (the run ends on `op_quit` with no input event pending). |
 
 ## 5. Dependencies
 
@@ -53,7 +54,7 @@ Umbrella source (inform7-godot#17): R-8(a) (minimal Glk slice), R-9 (the banner 
 
 | Requirement | Success criteria |
 |-------------|------------------|
-| R-1 | SC-1 |
+| R-1 | SC-1, SC-4 |
 | R-2 | SC-2 |
 | R-3 | SC-3 |
 
@@ -70,6 +71,7 @@ Umbrella source (inform7-godot#17): R-8(a) (minimal Glk slice), R-9 (the banner 
 - **SC-1** — acting costs reading one file; skipping it accepts a missing headless output surface, so the transcript cannot be captured.
 - **SC-2** — acting costs one story build; skipping it leaves the gate with no test target.
 - **SC-3** — acting costs two headless runs + one diff; skipping it leaves the M1 exit gate — the whole milestone's completion — asserted rather than demonstrated.
+- **SC-4** — acting costs the same headless run as SC-3; skipping it accepts a `select` dispatch that never resolves to quit — the no-input gate would hang or block, passing every static read.
 
 ## 9. Edge Cases
 
@@ -81,6 +83,6 @@ Umbrella source (inform7-godot#17): R-8(a) (minimal Glk slice), R-9 (the banner 
 
 ## 10. Completion gate
 
-Every success criterion SC-1 through SC-3 passes before this deliverable is complete; partial completion is not permitted. SC-3 (the zero-divergence transcript diff) is the M1 milestone's own acceptance gate — it passes only when every family's work is integrated and correct.
+Every success criterion SC-1 through SC-4 passes before this deliverable is complete; partial completion is not permitted. SC-3 (the zero-divergence transcript diff) is the M1 milestone's own acceptance gate — it passes only when every family's work is integrated and correct.
 
 🤖 Co-authored with AI: Build/Plan Agent (deepseek-v4-pro)

@@ -36,3 +36,9 @@ spec:
       - "round-1 finding 1 verified fixed in all four places and agreeing with serial.c 1355-1399 / exec.c 677-680"
       - "umbrella agreement (0x120-0x122 → vm/ControlOps.gd, item 10), dependency rows vs on-disk records, deferral markers, negative-space, containment, omission, traceability, decomposition all clean"
     notes: "both findings remediated in place 2026-12-31 (scoped RNG claims; main.c/exec.c §7 row added) — round 3 runs on the revised text"
+  - round: 3
+    date: 2026-12-31
+    artifact: ".issues/27/spec.md (revised after round 2)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; round-2 fixes verified at all RNG sentences (exactly two glulx_setrandom call sites confirmed by grep — main.c:54 start-up, exec.c:674 op_setrandom; no 'start-up-only' residue anywhere; §8's wording reads as a restart-path re-seed) and the §7 row dated 2026-12-31; set-grounds clean (umbrella row 0x120-0x122, dependency order item 10, #18 R-5 wiring verbatim, #28 filed); verify 0/1 semantics (serial.c 1355-1399) and vm_restart no-RNG-call re-verified; traceability, negative-space (checksum prohibition + SHALL NOT re-seed observed), containment, omission all conform"

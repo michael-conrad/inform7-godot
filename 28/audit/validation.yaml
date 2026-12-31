@@ -1,0 +1,20 @@
+spec:
+  - round: 1
+    date: 2026-12-31
+    artifact: ".issues/28/spec.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "incapable instrument (SC-1 runtime clause)"
+        classification: finding
+        detail: "SC-1's criterion carried the runtime clause 'select returns quit on a no-input run' (from umbrella R-8(a), restated in R-1) but its instrument was a static read; no other criterion exercised the select-through-op_glk path (R-2's gate story ends on op_quit, so SC-3's diff never invokes select) — a dispatch that never resolves to quit would pass every SC."
+        remediation: "The runtime clause split into new behavioral SC-4 (the composed VM runs the micro story headless; assert op_glk's select dispatch resolves to quit with no input event pending); SC-1 restated to the structural exposure claim the read can verify four surfaces exist and are wired into op_glk dispatch); traceability R-1 → SC-1, SC-4; cost frame SC-4 row + completion gate SC-1–SC-4."
+      - class: "layout non-conformance (§4 Class vocabulary)"
+        classification: finding
+        detail: "SC-2 labeled a fact-decidable build-outcome check (the produced .ulx) as behavioral — promising a runtime-effect evidence shape the check cannot produce."
+        remediation: "SC-2 reclassified structural; criterion unchanged (legitimate content check; .ulx correctness owned by SC-3)."
+    checks-affirmative:
+      - "dependency records on disk match the table rows: #17 r4 PASS, #18 r4 PASS, #19-#27 final rounds PASS; parent rig + oracle + glk/GlkShim.gd exist"
+      - "deferral markers all tracked: full Glk surface + detrandom gate → roadmap M2; save/restore/undo → M3 + umbrella row"
+      - "umbrella agreement: R-8(a) surface list, chart row 0x130's put_char/select/exit, R-9 gate, dependency item 11"
+      - "negative-space negation + preservation, containment, omission, traceability, layout (other than the two findings) all conform"
+    notes: "both findings remediated in place 2026-12-31 (SC-4 behavioral select-quit instrument splitting the runtime clause; SC-2 → structural) — round 2 runs on the revised text"
