@@ -46,3 +46,10 @@ plan:
     verdict: PASS
     findings: []
     notes: "zero findings; both round-1 findings verifiably remediated; every SC traces to an item and back; instruments runnable and of the right nature; current-state claims verified against the tree (150 defines in opcodes.h; 15 register() calls; no existing checkout; parent .gitignore covers .tools/)"
+implementation:
+  - round: 1
+    date: 2026-12-31
+    artifact: "delivered per plan.md (items 1-5; wiki tip 4bed313; branch feature/31-wiki-evergreen b47bbc6)"
+    verdict: PASS
+    findings: []
+    notes: "fresh-context verify PASS, zero findings; all eight SCs re-instrumented by the reviewer (multiset equality vs opcodes.h, registry equality vs register() set, citation sweep, branch check, schema-on-page, sidebar resolution, AGENTS.md duty diff = 13 insertions on AGENTS.md only, wiki checkout clean at remote tip); derivation and negative-space own-checks clean; suite entry exit 2 = designed TurnDiff stub (documented in parent AGENTS.md; owner filed as glulxe_gd#28); deliverable accomplishes the spec's stated intent"
