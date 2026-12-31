@@ -59,7 +59,7 @@ and verified explicitly at items 1 and 4; no item bundles two *editable* concern
   - **RED:** `Opcodes.md` absent from the synced remote tip.
   - **GREEN:** author + single commit + push.
   - **Tier marks:** no authored tests; instruments are fact checks.
-  - **Instrument:** read the page — row count equals 150; every row's four fields non-empty; the parsed (name, hex) multiset equals the parsed `opcodes.h` `#define op_…` set; the "implemented" set equals the `register(0x…)` set extracted from `vm/GlulxeVM.gd` and the other 135 read "not implemented".
+  - **Instrument:** read the page — row count equals 150; every row's four fields non-empty; the parsed (name, hex) multiset equals the parsed `opcodes.h` `#define op_…` set; the "implemented" set equals the `register(0x…)` set extracted from `vm/GlulxeVM.gd` and the other 135 read "not implemented"; the fixed column schema is stated on the page (a fixed column order and a documented heading line).
   - **Guard:** the in-tree derivation sources are untouched during authoring (run the SC-8 diff check at cycle time; per spec R-9).
 
 - **Item 3 — Cite every opcode description.** *(implements SC-4)*
@@ -111,7 +111,7 @@ cycle's closing assertion. No item's RED or GREEN depends on a later item.
 | Item | Implements |
 |---|---|
 | Item 1 | SC-1, SC-5 |
-| Item 2 | SC-2, SC-3 |
+| Item 2 | SC-2, SC-3, SC-6 (page content) |
 | Item 3 | SC-4 |
 | Item 4 | SC-5, SC-6 |
 | Item 5 | SC-7, SC-8 |
