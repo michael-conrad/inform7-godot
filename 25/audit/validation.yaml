@@ -67,3 +67,27 @@ spec:
     checks-affirmative:
       - "rounds 1-3 findings fixed (exec.c row; #18 vs GlulxMemory split; endmem location; 14-selector enumeration)"
       - "negation + preservation hold; repo-boundary scope + home containment hold; traceability both directions no orphans"
+  - round: 5
+    date: 2026-12-30
+    artifact: ".issues/25/spec.md (revised after round 4)"
+    verdict: FAIL
+    findings:
+      - class: "cross-reference sufficiency"
+        classification: finding
+        detail: "§5 cites the Heap sub-spec (#23) for the heap-active flag (heap_is_active), but #23's exposed API (R-1) has no heap_is_active getter — only heap_get_start(). A load-bearing citation (R-3's heap-active fatal depends on it) names a source that does not provide the named function."
+        remediation: "§5 heap dependency row now cites heap_get_start() (the function #23 exposes); the heap-active flag is expressed as heap_get_start() != 0 in R-3; §7 adds the heap.c heap_is_active/heap_get_start source (lines 68-76)."
+      - class: "gap analysis (with incapable-instrument effect)"
+        classification: finding
+        detail: "SC-3 exercises only two of three refusal conditions (below origendmem, non-256 boundary) — never the heap-active fatal, so a change_memsize that silently omitted heap_is_active() would pass; §9 mischaracterizes the guard as 'shrink below a protected/heap region' (change_memsize guards ANY resize while heap_is_active, not the protect range, not only shrink)."
+        remediation: "SC-3 instrument extended to exercise the heap-active fatal (a prior malloc sets heap_get_start() != 0, then setmemsize raises the fatal); §9 edge-case row corrected to 'resize while heap active → fatal (not protect range, not only shrink)' and the origendmem/256-boundary refusal rows added."
+    escalation:
+      fires: true
+      failing-scs: "SC-3 (change_memsize refusal semantics — heap-active fatal unexercised); §5 dependency citation (heap-active flag's delivering source)"
+      cause-classes: "cross-reference sufficiency (recurred rounds 1-5); gap analysis (recurred rounds 3-5); incapable instrument (recurred rounds 4-5)"
+      root-cause: "a cross-family seam is under-specified across the spec set. change_memsize (vm.c) is cross-cutting: it reallocates mem (GlulxMemory), updates endmem (MachineState), and checks heap_is_active (heap_start != 0, owned by HeapOps #23). #23 exposes only heap_get_start(), not heap_is_active, so #25 has no deliverable to cite for the heap-active fatal; and GestaltOps (which holds only MachineState) has no reachable heap-active flag. The same seam gap underlies change_memsize's second consumer — heap.c heap_clear (HeapOps) also calls change_memsize — which no spec owns."
+      what-tried: "five remediation rounds, each fixing the named findings in place; count-trigger structural re-evaluation at cycle 4 (Sound)."
+      what-needed: "developer adjudication of the cross-family seam: (a) #23 adds heap_is_active() to its exposed API and #25 cites it (with an access path declared, since families hold only MachineState); (b) #25 owns the heap-active check locally (heap_get_start() != 0) and the spec set declares the reachability; or (c) the umbrella/seams spec declares change_memsize's home as a seams-level collaborator, since HeapOps.heap_clear and GestaltOps.setmemsize both call it."
+      resolution: "developer delegated the seam decision to the spec author ('your spec, you fix it', 2026-12-30) — chose option (b): the heap-active flag is expressed as heap_get_start() != 0 (the function #23 already exposes), so the citation names a real source and no sibling spec is re-opened; the reachability is the same dependency #25 already carries for the MAllocHeap selector (heap_get_start), so no new seam is introduced."
+    checks-affirmative:
+      - "rounds 1-4 findings fixed; selector table (14 selectors), change_memsize vm.c 219-253 semantics, endmem/origendmem attribution, ExtUndo override all verified correct"
+      - "negation + preservation hold; repo-boundary scope + home containment hold; traceability both directions no orphans"
