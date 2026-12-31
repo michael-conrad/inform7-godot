@@ -1,0 +1,31 @@
+spec:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/21/spec.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "fabricated claim / internal contradiction"
+        classification: finding
+        detail: "R-1's gloss classified op_catch as a side-effect opcode, but operand.c lookup_operandlist returns list_SL for op_catch — it carries a Store operand; only return/throw/tailcall are side-effect (L/LL/LL)."
+        remediation: "R-1 corrected to state call (LLS) and catch (SL) carry a Store operand; return (L), throw (LL), tailcall (LL) are side effects."
+      - class: "fabricated claim / gap analysis"
+        classification: finding
+        detail: "R-4's catch composition omitted the branch; exec.c op_catch is push_callstub + store stackptr + goto PerformJump (branch to inst[1].value)."
+        remediation: "R-4 catch extended to 'push_callstub(dest) + store stackptr to its Store operand + branch to inst[1].value'; SC-4 instrument extended to exercise the branch."
+      - class: "fabricated claim"
+        classification: finding
+        detail: "KDD #2 stated op_catch sets stackptr; op_catch reads stackptr into its Store operand — only op_throw assigns stackptr."
+        remediation: "KDD #2 corrected: op_throw sets stackptr; op_catch reads the current stackptr into its Store operand and branches."
+      - class: "gap analysis / incapable instrument / fabricated claim"
+        classification: finding
+        detail: "The stub was described as saving only desttype/destaddr; funcs.c push_callstub saves four words (desttype, destaddr, pc, frameptr), and pop_callstub restores pc/frameptr and recomputes valstackbase/localsbase. SC-3 checked only the value store, unable to detect a missing pc/frameptr restoration."
+        remediation: "R-3 rewritten to the four-word stub and pop_callstub's pc/frameptr/valstackbase/localsbase restoration (plus the 0x10-0x14 stream-restart and 0x11 fatal cases); SC-3 instrument extended to assert pc/frameptr restoration and recomputation."
+      - class: "gap analysis"
+        classification: finding
+        detail: "R-2's fatal paths (non-function type byte, illegal local type, stack overflow) were in §9 Edge Cases but exercised by no criterion — SC-2 asserted only the happy-path frame layout."
+        remediation: "SC-2 instrument extended to assert the three named fatals (non-function type byte, illegal local type, stack overflow)."
+    checks-affirmative:
+      - "layout conformance: ten sections ordered, six preamble fields present"
+      - "traceability 1:1 no orphans"
+      - "negative-space: tailcall-must-not-push-a-new-stub covered by R-4/SC-4; non-function-type rejection by R-2"
+      - "repo-boundary containment: vm/CallOps.gd in inform7-godot submodule, filed in .issues/21; parent scripts/godot.sh is execution surface only"

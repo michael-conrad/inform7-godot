@@ -54,3 +54,9 @@ spec:
     structural-reevaluation:
       outcome: "Sound"
       grounds: "count trigger reached at cycle 4; examined repo boundaries (single repo, correct), separation of concerns (one jump/control family, well-separated), atomic decomposition (14 opcodes, one family), fatness (normal-sized), and intent reachability (clear). Findings across rounds 1-3 are instrument-completeness and citation-accuracy (converging), not structural defects. The artifact's structure stands; the loop resumes on the revised artifact."
+  - round: 4
+    date: 2026-12-30
+    artifact: ".issues/20/spec.md (revised after round 3)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; all round-1/2/3 findings verifiably fixed; PerformJump, op_jumpabs pc=value (no -2), signed/unsigned vals*/val* split, and pop_callstub 0/1 all verified against exec.c/funcs.c; all defect classes and analysis families adjudicated affirmative; negation + preservation + repo-boundary containment hold"

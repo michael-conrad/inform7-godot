@@ -14,7 +14,7 @@
 **Key Design Decisions.**
 
 1. The call-stub stack lives in `MachineState` (per umbrella R-4); `CallOps` manipulates it through the state. Tradeoff: stub state is shared with the jump family's 0/1 return path (the `PerformJump` delegation), so it lives in the shared state, not the family.
-2. `op_catch`/`op_throw` set `stackptr` directly (a side effect) and interact with the stub stack — ported verbatim, including `op_throw`'s profile hook no-op.
+2. `op_throw` sets `stackptr` directly; `op_catch` reads the current `stackptr` into its Store operand and branches — ported verbatim, including `op_throw`'s profile hook no-op.
 
 **User Intent / Original Prompt** — verbatim, dated (2026-12-30, this session): "each family … as classes … not inline math"; "per family is better"; "proceed to spec".
 
@@ -28,19 +28,19 @@ Umbrella source (inform7-godot#17): Call/frame/stub family row (5 opcodes → `v
 
 ## 3. Requirements
 
-- **R-1 (SHALL):** `vm/CallOps.gd` SHALL be a `RefCounted` exposing the five opcode methods (`call`, `return`, `catch`, `throw`, `tailcall`) and the frame/stub machinery (`enter_function`, `leave_function`, `push_callstub`, `pop_callstub`). [developer "classes"; umbrella R-5 (call has a Store operand via its stub; return/throw/catch are side effects)]
+- **R-1 (SHALL):** `vm/CallOps.gd` SHALL be a `RefCounted` exposing the five opcode methods (`call`, `return`, `catch`, `throw`, `tailcall`) and the frame/stub machinery (`enter_function`, `leave_function`, `push_callstub`, `pop_callstub`). Per the operand table and umbrella R-5, `call` (`LLS`) and `catch` (`SL`) carry a Store operand; `return` (`L`), `throw` (`LL`), `tailcall` (`LL`) are side effects. [developer "classes"; umbrella R-5; operand.c lookup_operandlist]
 - **R-2 (SHALL):** `enter_function` SHALL port `funcs.c` verbatim: reject a non-function type byte (0xC0/0xC1 required, else "Call to unknown type of function."/"Call to non-function."); parse the locals-format list (accumulating `locallen` with 4/2-byte alignment, "Illegal local type" fatal); set `frameptr`, `localsbase`, `valstackbase`; write the two `StkW4` header fields (frame size `8+2*ix`, locals size `8+2*ix+locallen`); fatal "Stack overflow in function call." when `valstackbase >= stacksize`; set `stackptr`/`pc`. [funcs.c enter_function]
-- **R-3 (SHALL):** `leave_function` SHALL restore the caller frame; `push_callstub` SHALL save the dest (type + address) on the call-stub stack; `pop_callstub(returnvalue)` SHALL store the value to the saved dest via `store_operand` and pop the stub. [funcs.c]
-- **R-4 (SHALL):** the opcodes SHALL compose the machinery exactly: `call` = `push_callstub(dest)` + `enter_function(addr, argc, argv)`; `return` = `leave_function()` + (`pop_callstub(value)`, or `done_executing` when the stack empties); `tailcall` = `leave_function()` + `enter_function()` (no new stub); `catch` = `push_callstub(dest)` + store `stackptr`; `throw` = set `stackptr` + `pop_callstub(value)`. [exec.c op_call/op_return/op_catch/op_throw/op_tailcall]
+- **R-3 (SHALL):** `leave_function` SHALL restore the caller frame; `push_callstub` SHALL save four words — `desttype`, `destaddr`, `pc`, `frameptr` — and bump `stackptr` by 16 ("Stack overflow in callstub." fatal); `pop_callstub(returnvalue)` SHALL pop the four words, restore `pc`/`frameptr`, recompute `valstackbase`/`localsbase`, and — for desttype 0–3 — store the value via `store_operand` (desttype 0x10–0x14 restart a string/number print via the String family; 0x11 is the "String-terminator call stub" fatal). [funcs.c push_callstub/pop_callstub]
+- **R-4 (SHALL):** the opcodes SHALL compose the machinery exactly: `call` = `push_callstub(dest)` + `enter_function(addr, argc, argv)`; `return` = `leave_function()` + (`pop_callstub(value)`, or `done_executing` when the stack empties); `tailcall` = `leave_function()` + `enter_function()` (no new stub); `catch` = `push_callstub(dest)` + store `stackptr` to its Store operand + branch to `inst[1].value` (the shared `PerformJump` branch `pc = pc + value - 2`); `throw` = set `stackptr` + `pop_callstub(value)`. [exec.c op_call/op_return/op_catch/op_throw/op_tailcall]
 
 ## 4. Success criteria
 
 | ID | Criterion | Class | Instrument |
 |----|-----------|-------|------------|
 | SC-1 | `vm/CallOps.gd` is a `RefCounted` with the 5 opcode methods + the 4 machinery functions. | structural | Read the file; assert class declaration and the 9 named functions. |
-| SC-2 | `enter_function` produces the reference frame layout for a known function header (type byte, locals-format list). | behavioral | A harness (parent `scripts/godot.sh`) calls `enter_function` on a fabricated function body; assert `frameptr`/`localsbase`/`valstackbase`/`stackptr`/`pc` and the two header `StkW4` fields match the hand-computed reference values. |
-| SC-3 | The stub stack round-trips: `push_callstub` then `pop_callstub` stores the value to the saved dest via `store_operand`. | behavioral | The harness pushes a stub to a memory dest, pops with a value, and asserts the memory wrote via the correct dest mode. |
-| SC-4 | `op_call`/`op_return`/`op_tailcall`/`op_catch`/`op_throw` compose the machinery as R-4 (a nested call → return → throw sequence restores the expected frames/stubs). | behavioral | A transcript-style test drives a small scripted call sequence and asserts `pc`/`stackptr`/frame state at each step matches the reference. |
+| SC-2 | `enter_function` produces the reference frame layout for a known function header, and the fatal paths raise their named fatals. | behavioral | A harness (parent `scripts/godot.sh`) calls `enter_function` on a fabricated function body and asserts `frameptr`/`localsbase`/`valstackbase`/`stackptr`/`pc` and the two header `StkW4` fields match; separately asserts a non-0xC0/0xC1 type byte → "Call to non-function.", an illegal local type → "Illegal local type in locals-format list.", and `valstackbase >= stacksize` → "Stack overflow in function call." |
+| SC-3 | The stub stack round-trips: `push_callstub` saves `desttype`/`destaddr`/`pc`/`frameptr`; `pop_callstub` restores `pc`/`frameptr`, recomputes `valstackbase`/`localsbase`, and stores the value to the saved dest via `store_operand`. | behavioral | The harness pushes a stub from a known `pc`/`frameptr`, pops with a value, and asserts `pc`/`frameptr` restored, `valstackbase`/`localsbase` recomputed, and the memory wrote via the correct dest mode. |
+| SC-4 | `op_call`/`op_return`/`op_tailcall`/`op_catch`/`op_throw` compose the machinery as R-4 (a nested call → return → throw sequence restores the expected frames/stubs, and `catch` branches over the try block). | behavioral | A transcript-style test drives a small scripted call sequence and asserts `pc`/`stackptr`/frame state at each step matches the reference, including `catch`'s branch to `inst[1].value`. |
 
 ## 5. Dependencies
 
