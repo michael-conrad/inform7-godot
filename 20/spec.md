@@ -1,6 +1,6 @@
 ## 1. Intent and Executive Summary
 
-**Problem Statement.** The M1 jump/control family — `op_jump`, `op_jz`, `op_jnz`, `op_jeq`, `op_jne`, `op_jlt`, `op_jge`, `op_jgt`, `op_jle`, `op_jltu`, `op_jgeu`, `op_jgtu`, `op_jleu`, `op_jumpabs` (14 opcodes, 0x20–0x2D + 0x104) — has no issue-store spec or `vm/ControlFlowOps.gd` class. These opcodes own the signed-vs-unsigned comparison split and the branch/return mechanic every story's control flow depends on.
+**Problem Statement.** The M1 jump/control family — `op_jump`, `op_jz`, `op_jnz`, `op_jeq`, `op_jne`, `op_jlt`, `op_jge`, `op_jgt`, `op_jle`, `op_jltu`, `op_jgeu`, `op_jgtu`, `op_jleu`, `op_jumpabs` (14 opcodes, 0x20, 0x22–0x2D, 0x104) — has no issue-store spec or `vm/ControlFlowOps.gd` class. These opcodes own the signed-vs-unsigned comparison split and the branch/return mechanic every story's control flow depends on.
 
 **Root Cause / Motivation.** glulxe implements the jumps inline in `exec.c` with a shared `PerformJump` label; the developer directed a family class, not inline math. The signed (`jlt`…`jle`) vs unsigned (`jltu`…`jleu`) comparison split (landmine #1) and the `pc + offset - 2` branch arithmetic plus the 0/1 function-return convention are the exact semantics the port must match.
 
@@ -40,6 +40,7 @@ Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/
 | SC-1 | `vm/ControlFlowOps.gd` is a `RefCounted` with 14 named methods returning booleans, none writing `MachineState`. | structural | Read the file; assert class declaration, 14 method names, boolean returns, no `MachineState` write. |
 | SC-2 | Signed vs unsigned comparison split holds: `jlt(-1, 0)` is taken (signed), `jltu(-1, 0)` is not taken (unsigned `0xFFFFFFFF > 0`). | behavioral | A golden-vector harness (parent `scripts/godot.sh`) asserts the signed/unsigned split for representative operand pairs (`-1`/`0`, `0x80000000`/`1`). |
 | SC-3 | The branch arithmetic matches `pc + offset - 2` and the 0/1 return convention. | behavioral | The harness asserts the router applies offset `5` → `pc+3`, offset `0` → `leave_function`+`pop_callstub`, offset `1` → `pop_callstub(1)`. |
+| SC-4 | The equality/zero comparisons and the unconditional/absolute jumps hold: `jeq`/`jne` test `==`/`!=`, `jz`/`jnz` test `== 0`/`!= 0`, `jump` branches unconditionally, and `jumpabs` sets `pc = value` (no `-2` adjustment). | behavioral | The harness asserts `jeq(a,a)` taken / `jeq(a,b)` not, `jz(0)` taken / `jnz(0)` not; `jump(offset)` sets `pc = pc + offset - 2`; `jumpabs(addr)` sets `pc = addr` exactly. |
 
 ## 5. Dependencies
 
@@ -55,8 +56,8 @@ Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/
 | Requirement | Success criteria |
 |-------------|------------------|
 | R-1 | SC-1 |
-| R-2 | SC-2 |
-| R-3 | SC-2 |
+| R-2 | SC-2, SC-4 |
+| R-3 | SC-4 |
 | R-4 | SC-3 |
 
 ## 7. Documentation Sources
@@ -72,6 +73,7 @@ Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/
 - **SC-1** — acting costs reading one file; skipping it accepts a jump family that writes `MachineState` (breaking the router's single mutation point).
 - **SC-2** — acting costs one signed/unsigned assertion set; skipping it accepts silent sign misinterpretation — the most common integer-port divergence.
 - **SC-3** — acting costs three branch-effect assertions; skipping it accepts wrong `pc` arithmetic or a return path that corrupts the call stack.
+- **SC-4** — acting costs a few comparison/branch assertions; skipping it accepts an untested equality/zero comparison or an `op_jumpabs` that applies the `-2` adjustment it must not.
 
 ## 9. Edge Cases
 
@@ -85,6 +87,6 @@ Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/
 
 ## 10. Completion gate
 
-Every success criterion SC-1 through SC-3 passes before this deliverable is complete; partial completion is not permitted. SC-2 proves the signed/unsigned split; SC-3 proves the branch/return mechanic; SC-1 proves the class shape.
+Every success criterion SC-1 through SC-4 passes before this deliverable is complete; partial completion is not permitted. SC-2 proves the signed/unsigned split; SC-3 proves the branch/return mechanic; SC-4 proves the equality/zero comparisons and the unconditional/absolute jumps; SC-1 proves the class shape.
 
 🤖 Co-authored with AI: Build/Plan Agent (deepseek-v4-pro)

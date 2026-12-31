@@ -66,7 +66,7 @@ Roadmap source (this repo, `docs/roadmap/README.md`, M1): "Opcodes: arithmetic/l
 |---|---|---|---|---|---|
 | nop | `op_nop` | 1 | exec.c | router (no-op) | M1 |
 | Arithmetic/logic | `op_add` `op_sub` `op_mul` `op_div` `op_mod` `op_neg` `op_bitand` `op_bitor` `op_bitxor` `op_bitnot` `op_shiftl` `op_sshiftr` `op_ushiftr` (0x10–0x1E) | 13 | exec.c inline | `vm/ArithmeticOps.gd` | M1 |
-| Jump/control | `op_jump` `op_jz` `op_jnz` `op_jeq` `op_jne` `op_jlt` `op_jge` `op_jgt` `op_jle` `op_jltu` `op_jgeu` `op_jgtu` `op_jleu` `op_jumpabs` (0x20–0x2D, 0x104) | 14 | exec.c inline | `vm/ControlFlowOps.gd` | M1 |
+| Jump/control | `op_jump` `op_jz` `op_jnz` `op_jeq` `op_jne` `op_jlt` `op_jge` `op_jgt` `op_jle` `op_jltu` `op_jgeu` `op_jgtu` `op_jleu` `op_jumpabs` (0x20, 0x22–0x2D, 0x104) | 14 | exec.c inline | `vm/ControlFlowOps.gd` | M1 |
 | Call/frame/stub | `op_call` `op_return` `op_catch` `op_throw` `op_tailcall` (0x30–0x34) | 5 | funcs.c | `vm/CallOps.gd` | M1 |
 | Copy/load/store/stack | `op_copy` `op_copys` `op_copyb` `op_sexs` `op_sexb` `op_aload` `op_aloads` `op_aloadb` `op_aloadbit` `op_astore` `op_astores` `op_astoreb` `op_astorebit` `op_stkcount` `op_stkpeek` `op_stkswap` `op_stkroll` `op_stkcopy` (0x40–0x54) | 18 | operand.c | `vm/OperandOps.gd` | M1 |
 | Stream output | `op_streamchar` `op_streamnum` `op_streamstr` `op_streamunichar` (0x70–0x73) | 4 | string.c | `vm/StringOps.gd` | M1 |

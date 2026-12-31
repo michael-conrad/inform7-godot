@@ -20,3 +20,9 @@ spec:
       - "repo-boundary containment: scope (vm/ArithmeticOps.gd, submodule) coincides with home (.issues/19); parent scripts/godot.sh is the sanctioned execution surface, not a scope expansion"
       - "preservation: methods-must-not-write-MachineState preserved by SC-1 and the seams exclusion"
       - "traceability both directions, causal sufficiency, problem fit, internal contradiction, escape hatches, decomposition, safety, layout conformance all clean"
+  - round: 2
+    date: 2026-12-30
+    artifact: ".issues/19/spec.md (revised after round 1)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; all three round-1 findings verifiably fixed; all 13 opcodes enumerated and semantics verified verbatim against exec.c (div truncating-toward-zero, mod dividend-signed, fatal strings, shift <0/>=32, neg(0)==0, sshiftr(0x80000000,1)==0xC0000000); operand lists match (11 LLS + 2 LS); traceability no orphans; negation + preservation affirmative; repo-boundary containment holds"

@@ -1,0 +1,19 @@
+spec:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/20/spec.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "cross-reference sufficiency / fabricated claim (factual defect)"
+        classification: finding
+        detail: "Problem Statement recorded the family as '0x20-0x2D + 0x104', implying 0x21 is a jump opcode; opcodes.h defines op_jump=0x20 then op_jz=0x22 (0x21 undefined). The notation counts to 15 against the correct 14. The 14-opcode count and names were correct; only the numeric range was imprecise."
+        remediation: "Range corrected to '0x20, 0x22-0x2D, 0x104' in §1; the identical imprecision in the umbrella #17 chart row corrected to '0x20, 0x22-0x2D, 0x104' in the same workflow."
+      - class: "traceability (both directions) / decomposition"
+        classification: finding
+        detail: "R-2's jeq/jne/jz/jnz semantics were verified by no SC (SC-2 tests only the signed/unsigned split), and R-3 (jump/jumpabs unconditional branch) was mis-mapped to SC-2, which does not test unconditional or absolute (pc = value, no -2 adjustment) branching."
+        remediation: "Added SC-4 (behavioral: jeq/jne/jz/jnz equality/zero comparisons + jump unconditional + jumpabs pc=value with no -2 adjustment); traceability corrected to R-2 → SC-2/SC-4 and R-3 → SC-4; cost frame and completion gate extended."
+    checks-affirmative:
+      - "negation and preservation covered (SC-1 no-MachineState-write; SC-2 no-sign-misinterpretation; SC-3 no-pc/stack corruption)"
+      - "repo-boundary containment: vm/ControlFlowOps.gd in inform7-godot submodule, filed in its .issues/ store"
+      - "PerformJump, signed/unsigned operand-type split (vals* vs val*), operand lists (jump/jumpabs L, jz/jnz LL, comparisons LLL) all match exec.c/operand.c"
+      - "no either/or, ambiguous, incapable-instrument, self-containment, state-undecidable, mis-scoped-revision, or determination-class defect"
