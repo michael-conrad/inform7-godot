@@ -113,3 +113,15 @@ spec:
         remediation: "The 0x10-0x14 stream-restart delegation explicitly excluded to §2 (String family owns the restart mechanism); the 0x11 terminator fatal retained and asserted in SC-3 plus a §9 row."
     checks-affirmative:
       - "rounds 1-5 fixes verifiably present"
+  - round: 7
+    date: 2026-12-30
+    artifact: ".issues/21/spec.md (revised after round 6)"
+    verdict: FAIL
+    findings:
+      - class: "gap analysis (over-scoping flip side of invented-requirement)"
+        classification: finding
+        detail: "R-5 stated pop_arguments' addr != 0 branch (read args from main memory), but the Call family's op_call/op_tailcall invoke pop_arguments only with addr == 0; the addr != 0 branch is reached only by string.c (String family), and no criterion exercised it."
+        remediation: "R-5 scoped to pop_arguments(count, 0); the non-zero addr branch explicitly excluded to §2 as the String family's string-decoding path."
+    structural-reevaluation:
+      outcome: "Sound"
+      grounds: "count trigger re-fired at cycle 8; re-examined repo boundary, separation of concerns, atomicity, fatness, and intent reachability. The artifact is a well-formed single-family spec; rounds 1-7 findings are verbatim-port fidelity gaps (funcs.c/vm.c detail density), each grounded in the cited source and converging (7→1 finding). The structure is not the defect; the loop resumes."
