@@ -20,7 +20,7 @@
 2. Thin mutable `MachineState`: a behavior-free RefCounted data record holding the ~20 registers/pointers (`pc`, `frameptr`, `stackptr`, `valstackbase`, `localsbase`, `stringtable`, `protectstart/end`, `endmem`, …), the stack, the call-stub stack, and a `GlulxMemory` reference. Injected into families by reference.
 3. Value/side-effect split declared by the ported `lookup_operandlist` table: an opcode whose operand list has a Store operand returns its computed value and the router applies `store_operand`; an opcode without a Store operand mutates `MachineState` in place. `store_operand` is one `StoreTarget` collaborator implementing the four dest modes.
 4. Per-family RefCounted classes + per-family specs, authored in dependency order (the §3 order).
-5. Deferral taxonomy: `accel.c` is moot (skipped — acceleration is transparent and has no native layer in GDScript); `float.c`/`double` is deferred *semantics* (M7 hardening — float stories break without it).
+5. Deferral taxonomy: `accel.c`'s native acceleration is moot (skipped — there is no native layer in GDScript; every function call runs interpreted, with identical results). The `op_accelfunc`/`op_accelparam` opcodes themselves are implemented minimally in M1 (the Call family: type-check fatal + inert registration), so accelerated stories do not fatal on the registration opcodes. `float.c`/`double` is deferred *semantics* (M7 hardening — float stories break without it).
 
 **User Intent / Original Prompt** — verbatim, dated (all 2026-12-30, this session):
 
@@ -43,7 +43,7 @@ Roadmap source (this repo, `docs/roadmap/README.md`, M1): "Opcodes: arithmetic/l
 - The full Glk selector surface, visual windows/streams (`RichTextLabel`), and the line/char event loop — M2.
 - Save/restore/undo (`op_save` … `op_discardundo`, serial.c) — M3.
 - Float/double opcodes (`op_callf*`, float math, double math) — deferred to M7.
-- Accelerated functions (`op_accelfunc`/`op_accelparam`, accel.c) — skipped as moot.
+- Native acceleration (`accel.c`'s accelerated-function support) — skipped as moot (no native layer in GDScript; functions run interpreted with identical results). The `op_accelfunc`/`op_accelparam` registration opcodes are implemented transparently in M1 by the Call/frame/stub family (see the chart's accel row).
 - Per-opcode specs — the work-unit granularity is the family, not the opcode.
 - The actual opcode implementations and their transcripts/vectors — the per-family sub-specs own those; this umbrella owns architecture + decomposition + roadmap adjustment only.
 
@@ -56,9 +56,9 @@ Roadmap source (this repo, `docs/roadmap/README.md`, M1): "Opcodes: arithmetic/l
 - **R-5 (SHALL):** The value/side-effect split SHALL be declared by the ported operand table (`operand.c` `lookup_operandlist`), never by hand: an opcode whose operand list carries a Store operand returns its value to the router, which applies `store_operand`; an opcode without a Store operand mutates `MachineState` in place. [developer statement: "I have no way of knowing what the return values are" (resolved by the table, not hand-coding)]
 - **R-6 (SHALL):** `store_operand` SHALL have exactly one implementation — the `StoreTarget` collaborator — implementing the four dest modes; no opcode family SHALL re-implement dest writing. [developer statement: "item 2, collaborator seems more testable and reliable"; port-notes landmine #8 "dest modes must be exact"]
 - **R-7 (SHALL):** 32-bit masking SHALL be centralized in one `mask32` helper; no opcode family SHALL re-inline `& 0xFFFFFFFF`. [developer statement: "not use inline math … like the legacy C"; port-notes landmine #1 "mask every result"]
-- **R-8 (SHALL):** The roadmap files (`docs/roadmap/README.md`, `docs/roadmap/roadmap.yaml`, and the `docs/spec/glulxe-port-notes.md` deferral note) SHALL be adjusted to (a) resolve the M1/M2 boundary — M1 includes the headless stream-output slice (`op_streamchar`/`op_streamnum`/`op_streamstr`/`op_streamunichar`) and the minimal Glk surface (headless output buffer, `glk_put_char`, `select`→quit) needed for the banner → quit transcript gate, while visual window rendering and the line/char event loop stay M2 — and (b) reclassify `accel.c` as skipped-moot and `float.c`/double as deferred-semantics (M7), replacing the "Deferred: accel.c 692, float.c 300" phrasing. [developer statement: "item 4; the road map needs adjustment - do so as a part of the spec set"; "item 4 … accel … modern hardware speeds"]
+- **R-8 (SHALL):** The roadmap files (`docs/roadmap/README.md`, `docs/roadmap/roadmap.yaml`, and the `docs/spec/glulxe-port-notes.md` deferral note) SHALL be adjusted to (a) resolve the M1/M2 boundary — M1 includes the headless stream-output slice (`op_streamchar`/`op_streamnum`/`op_streamstr`/`op_streamunichar`) and the minimal Glk surface (headless output buffer, `glk_put_char`, `select`→quit) needed for the banner → quit transcript gate, while visual window rendering and the line/char event loop stay M2 — and (b) reclassify `accel.c`'s native acceleration as skipped-moot (the `op_accelfunc`/`op_accelparam` opcodes themselves are M1 work, implemented transparently by the Call family) and `float.c`/double as deferred-semantics (M7), replacing the "Deferred: accel.c 692, float.c 300" phrasing. [developer statement: "item 4; the road map needs adjustment - do so as a part of the spec set"; "item 4 … accel … modern hardware speeds"]
 - **R-9 (SHALL):** The M1 completion gate SHALL be the roadmap M1 exit — a no-input story (banner → `op_quit`) runs headless with transcript identical to the reference interpreter — realized as a behavioral success criterion on the integration sub-spec, with this umbrella recording the gate's shape. [developer statement: roadmap M1 exit]
-- **R-10 (SHALL):** The roadmap adjustment SHALL be scoped to exactly what R-8 changes: the M1/M2 boundary wording (the M1 and M2 items) and the accel/float deferral wording (the M7 item and the `glulxe-port-notes.md` deferral note). Every other roadmap content — the M0, M3, M4, M5, M6 items, and the non-deferral portions of the M7 item — SHALL remain unchanged. [developer statement: "item 4; the road map needs adjustment" — a bounded adjustment, not a rewrite]
+- **R-10 (SHALL):** The roadmap adjustment SHALL be scoped to exactly what R-8 changes: the M1/M2 boundary wording (the M1 and M2 items) and the accel/float deferral wording (the M7 item, the M1 item's accel-opcode note, and the `glulxe-port-notes.md` deferral note). Every other roadmap content — the M0, M3, M4, M5, M6 items, and the non-deferral portions of the M7 item — SHALL remain unchanged. [developer statement: "item 4; the road map needs adjustment" — a bounded adjustment, not a rewrite]
 
 ### Decomposition (the opcode chart)
 
@@ -79,7 +79,7 @@ Roadmap source (this repo, `docs/roadmap/README.md`, M1): "Opcodes: arithmetic/l
 | Search | `op_linearsearch` `op_binarysearch` `op_linkedsearch` (0x150–0x152) | 3 | search.c | `vm/SearchOps.gd` | M1 |
 | callf (float dispatch) | `op_callf` `op_callfi` `op_callfii` `op_callfiii` (0x160–0x163) | 4 | float.c | — | deferred M7 |
 | Heap | `op_mzero` `op_mcopy` `op_malloc` `op_mfree` (0x170–0x179) | 4 | heap.c | `vm/HeapOps.gd` | M1 |
-| accel | `op_accelfunc` `op_accelparam` (0x180–0x181) | 2 | accel.c | — | skipped (moot) |
+| accel | `op_accelfunc` `op_accelparam` (0x180–0x181) | 2 | accel.c, exec.c | `vm/CallOps.gd` | M1 |
 | float math | `op_numtof` … `op_jisinf` (0x190–0x1C9) | 29 | float.c | — | deferred M7 |
 | double math | `op_numtod` … `op_jdisinf` (0x200–0x239) | 32 | float.c | — | deferred M7 |
 

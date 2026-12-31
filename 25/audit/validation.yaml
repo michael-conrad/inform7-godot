@@ -91,3 +91,9 @@ spec:
     checks-affirmative:
       - "rounds 1-4 findings fixed; selector table (14 selectors), change_memsize vm.c 219-253 semantics, endmem/origendmem attribution, ExtUndo override all verified correct"
       - "negation + preservation hold; repo-boundary scope + home containment hold; traceability both directions no orphans"
+  - round: 6
+    date: 2026-12-30
+    artifact: ".issues/25/spec.md (revised after round 5)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; round-5 findings fixed (§5 heap citation → heap_get_start(); R-3 heap-active flag → heap_get_start() != 0; SC-3 exercises the heap-active fatal; §9 wording corrected; §7 heap.c 68-76 row added); all 14 selector values, change_memsize vm.c 219-253 branches, and exec.c citations independently verified; negation/preservation, containment, traceability, layout all clean"

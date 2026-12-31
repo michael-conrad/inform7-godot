@@ -36,7 +36,7 @@ Umbrella source (inform7-godot#17): R-3 (composition shape + router contract dec
 - The RNG engine (`xoshiro128**` + SplitMix32) — delivered inform7-godot#11; only `op_random`/`op_setrandom` dispatch wiring is in scope.
 - M0 `load_story` header parse/image/checksum logic — re-homed, not re-specified (R-6 preserves it).
 - The Glk shim surface — the Integration sub-spec owns the minimal `put_char`/`select`/`exit` slice.
-- Save/restore/undo, float/double, accel — M3 / deferred-M7 / moot respectively (umbrella chart).
+- Save/restore/undo, float/double — M3 / deferred-M7 (umbrella chart); native acceleration — moot (skipped; the `op_accelfunc`/`op_accelparam` opcodes are implemented transparently by the Call family, inform7-godot#21).
 
 ## 3. Requirements
 
