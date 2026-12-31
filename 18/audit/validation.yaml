@@ -79,3 +79,16 @@ spec:
       - "scope discipline: reference/upstream vendoring + M0-harness re-home judged in-scope grounds (no behavior-bearing surface; AGENTS.md live-reference clause; SC-7 consequence)"
       - "I-5 SC-8 reading (GlulxRNG.gd exclusion) judged consistent with spec §2 Not-Included + criterion text, not a route-around"
       - "deferrals complete with named owners; verification summary closes over unobserved failure modes"
+  - unit: plan
+    round: 2
+    date: 2026-12-31
+    artifact: ".issues/18/plan.md (revised after round 1)"
+    verdict: FAIL
+    findings:
+      - class: "internal inconsistency (defect class 5)"
+        classification: finding
+        detail: "I-6's Guard promised an SC-8 instrument re-run 'at I-8's record' while I-8's Instrument defined no SC-8 re-run — the delivered-final-state single-source capture had no scheduled executor after I-6/I-7's later GlulxeVM.gd edits."
+        remediation: "I-8's Instrument now carries the SC-8 final-state re-run (vm/ 0xFFFFFFFF grep, GlulxRNG.gd excluded per I-5's ground); I-6's Guard reworded to name I-8's instrument as the future event it actually defines."
+    checks-affirmative:
+      - "all round-1 findings remain fixed; coverage, ordering, instruments-run, scope, I-5 SC-8 reading, derivation, testability, verification summary, and structure all re-affirmed"
+      - "instrument-surface spot checks re-executed (operand.c ranges, exec.c 663-672, ref-terp bin/cheapglk glk.h, NOTICE.md attribution, dev/builds/ .ulx present)"
