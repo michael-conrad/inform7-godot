@@ -45,8 +45,8 @@ Umbrella source (inform7-godot#17): R-8(a) (minimal Glk slice), R-9 (the banner 
 | Reference | Relationship | Status |
 |-----------|--------------|--------|
 | inform7-godot#17 (umbrella) — R-8(a), R-9 | the boundary + gate this unit realizes | satisfied — validated PASS |
-| inform7-godot#18 (Seams/foundation) — router, `MachineState`, operand table | the execution substrate | pending — spec filed, validation in flight |
-| All M1 family sub-specs (this spec set) — Arithmetic…Quit/verify/restart | the families the story exercises end-to-end | pending — all filed (#19–#27) |
+| inform7-godot#18 (Seams/foundation) — router, `MachineState`, operand table | the execution substrate | satisfied — validated PASS (round 4) |
+| All M1 family sub-specs (this spec set) — Arithmetic…Quit/verify/restart | the families the story exercises end-to-end | pending — all filed (#19–#27); PASS records held per each issue's validation record |
 | Parent `scripts/godot.sh`, `scripts/build_reference.sh`, provisioned Inform | the build + run + oracle surface | satisfied — parent rig (M0) |
 
 ## 6. Traceability

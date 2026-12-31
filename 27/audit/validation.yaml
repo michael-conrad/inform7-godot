@@ -1,0 +1,21 @@
+spec:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/27/spec.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "cross-reference sufficiency / fabricated claims (op_verify semantics misstated)"
+        classification: finding
+        detail: "Four places (§1 Problem Statement, §1 Approach, SC-2 criterion + instrument) asserted verify returns the story checksum; perform_verify (serial.c 1355-1399) returns 0 (match) / 1 (mismatch, malformed file, read failure) and exec.c 677-680 stores that 0/1 — never the checksum value. A checksum-returning port would diverge from the reference store."
+        remediation: "All four places rewritten to the 0/1 verification-result semantic (length guard, header read, sum-vs-checksum match → 0); §9's corrupt-story row states the 1 result; SC-2 asserts 0 for a built story and 1 for a corrupt story."
+      - class: "cross-reference sufficiency / fabricated claims (restart RNG re-seed unsupported)"
+        classification: finding
+        detail: "§2 and §9 asserted op_restart re-seeds the RNG ('RNG re-seeds per its own path'); the cited vm_restart (vm.c 156-210) touches no RNG state, and glulx_setrandom runs once at start-up (main.c 54, before setup_vm) — a re-seeding port would diverge from the reference on op_random after restart."
+        remediation: "Both claims dropped and inverted to reference parity: restart leaves RNG state untouched; the exclusion names the parity ground (vm.c, main.c) and GlulxRNG's set_seed stays start-up-only (#11)."
+    checks-affirmative:
+      - "negative-space: negation and preservation both affirmative (umbrella R-7/SC-5 single-sources the inline-math prohibition; additive family)"
+      - "repo-boundary containment: scope (vm/ControlOps.gd, submodule) = filing home (.issues/27); parent-rig instrument citations consistent with set practice"
+      - "audit-side omission clean (bounded by invented-requirement)"
+      - "umbrella agreement verified: quit/verify/restart row (0x120-0x122 → vm/ControlOps.gd) + dependency order item (10); opcodes.h 79-81 confirmed"
+      - "dependency rows agree with on-disk records (#18 round-4 PASS, #17 PASS, #28 filed); M3 marker carries its tracked umbrella item"
+    notes: "both findings remediated in place 2026-12-30 (verify 0/1 semantics; restart RNG parity) — round 2 runs on the revised text"

@@ -42,3 +42,9 @@ spec:
       - "preservation prong: new-file deliverable; router/operand seams delegated to #18 consistent with sibling family specs"
       - "layout, traceability, containment all conformed pre-revision; findings are content-correctness, not structural"
     notes: "all eight findings remediated in place 2026-12-30 (three-flag set, ReturnIndex scoping, linked signature, fetchkey semantics ownership, ungrounded M7 marker removed, SC-4 negation instrument, SC-2 miss coverage, #18 dependency status) — round 2 runs on the revised text"
+  - round: 2
+    date: 2026-12-30
+    artifact: ".issues/26/spec.md (revised after round 1)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; all eight round-1 findings verified fixed in the revised text (three-flag set per search.c 9-11; ReturnIndex scoped linear/binary with linked inert + miss 0/−1/0 rule; linked signature nextoffset; fetchkey semantics owned by R-2 with §9 row + keysize-3 fatal instrument; no float/double text survives; SC-4 no-added-guard instrument; SC-2 miss coverage; #18 row = validated PASS round 4); set-grounds clean (umbrella row 0x150-0x152 → vm/SearchOps.gd, both §2 markers grounded, every search.c/operand.c citation verified incl. list_LLLLLLS/list_LLLLLLLS); layout, traceability, negative-space (R-3 SHALL NOT observed by SC-4), containment, omission all conform"
