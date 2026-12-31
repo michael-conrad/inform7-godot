@@ -43,3 +43,27 @@ spec:
       - "round-1 (exec.c row) and round-2 (#18 vs GlulxMemory split) findings fixed"
       - "factual accuracy of enumerated selector values, opcode range 0x100-0x103, change_memsize/endmem/fatal semantics, exec.c line citations all verified correct"
       - "negation + preservation hold; repo-boundary scope + home containment hold; traceability both directions no orphans"
+  - round: 4
+    date: 2026-12-30
+    artifact: ".issues/25/spec.md (revised after round 3)"
+    verdict: FAIL
+    findings:
+      - class: "incapable instrument / decomposition (SC-2 instrument asserts a subset)"
+        classification: finding
+        detail: "SC-2's criterion states 'full 14-selector set' but its instrument asserted only 7 of 14 (GlulxVersion, TerpVersion, MAllocHeap, AccelFunc/Float/ExtUndo/Double); ResizeMem/Undo/IOSystem/Unicode/MemCopy/MAlloc/Acceleration had no assertion, so a wrong answer on any would pass undetected."
+        remediation: "SC-2 instrument extended to assert all 14 selectors against R-2's enumerated values."
+      - class: "cross-reference sufficiency / internal contradiction (ExtUndo override unacknowledged)"
+        classification: finding
+        detail: "R-2 asserted ExtUndo → 0 under 'port do_gestalt's selector table exactly … with their guards', but gestalt.c's ExtUndo is unconditional return 1 (no compile guard, no max_undo_level check) — the cited guard cannot produce ExtUndo → 0."
+        remediation: "R-2 reworded: guard-driven selectors port verbatim; the four deferred-feature answers (AccelFunc/Float/ExtUndo/Double) are documented as M1 overrides to 0, ExtUndo marked 'explicit M1 override'; KDD #1 and §1 approach updated."
+      - class: "gap analysis / cross-reference sufficiency (change_memsize unowned)"
+        classification: finding
+        detail: "R-3 required setmemsize to call change_memsize but no requirement owned the change_memsize port itself (realloc + zero-fill + endmem update + refusal fatals, vm.c 219-253); R-1 scoped GestaltOps to 4 methods, none of which was change_memsize."
+        remediation: "change_memsize added as GestaltOps's 5th method (R-1); R-3 owns its verbatim port (vm.c 219-253); SC-1 → 5 methods; SC-3 traces the move + refusal semantics; §7 cites vm.c 219-253; §5 names the heap-active flag dependency (HeapOps #23)."
+    structural-re-evaluation:
+      trigger: "count trigger — cycle 4 (re-fires at 8, 12)"
+      outcome: Sound
+      grounds: "repo boundaries hold (vm/GestaltOps.gd in submodule, filed .issues/25); separation of concerns now correct (endmem→MachineState, mem→GlulxMemory, heap-active→HeapOps #23, change_memsize→GestaltOps per umbrella chart 'gestalt.c / vm.c'); atomic decomposition (3 requirements, 3 SCs, each binary-verifiable); not over-fat (~94 lines); intent reachable ('per family as classes' delivered). The four rounds' findings were genuine factual/citation defects now remediated in place, not a structural defect in the spec's shape — no recomposition warranted."
+    checks-affirmative:
+      - "rounds 1-3 findings fixed (exec.c row; #18 vs GlulxMemory split; endmem location; 14-selector enumeration)"
+      - "negation + preservation hold; repo-boundary scope + home containment hold; traceability both directions no orphans"
