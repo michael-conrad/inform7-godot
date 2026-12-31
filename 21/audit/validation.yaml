@@ -78,3 +78,23 @@ spec:
     checks-affirmative:
       - "rounds 1-3 fixes verifiably present (R-1 call/catch split, KDD #2, four-word stub + restoration + underflow fatal, header-field labels, locals zeroing, 0xC0/0xC1 argument placement, both non-function fatals)"
       - "layout conformance, traceability 1:1, repo-boundary containment all hold"
+  - round: 5
+    date: 2026-12-30
+    artifact: ".issues/21/spec.md (revised after round 4)"
+    verdict: FAIL
+    findings:
+      - class: "internal contradiction (analysis family)"
+        classification: finding
+        detail: "SC-1 still said '5 opcode methods + the 4 machinery functions' / 'the 9 named functions' after round-4 added pop_arguments to R-1's five-function machinery list; the criterion under-covered R-1 and its instrument would not detect a missing pop_arguments."
+        remediation: "SC-1 corrected to '5 opcode methods + 5 machinery functions' naming all five, asserting the 10 named functions."
+      - class: "gap analysis"
+        classification: finding
+        detail: "Four named fatals were exercised by no criterion and absent from §9: 'Stack overflow in function arguments.' (R-2), 'Stack overflow in callstub.' (R-3), 'Stack underflow in arguments.' and 'Argument count is negative' (R-5)."
+        remediation: "SC-2/SC-3/SC-4 instruments each extended to assert the named fatals, and §9 Edge Cases gained the four rows."
+      - class: "layout non-conformance (mandatory field content missing)"
+        classification: finding
+        detail: "KDD #2 stated reference behavior but named no tradeoff, violating §1 field 5's tradeoff requirement."
+        remediation: "KDD #2 gained a tradeoff (verbatim-port fidelity over host-idiomatic encapsulation)."
+    checks-affirmative:
+      - "rounds 1-4 fixes verifiably present"
+      - "negation and preservation affirmative; repo-boundary scope and home containment hold; audit-side omission clean (pop_callstub_string scoped to String family; accel and save/restore excluded)"

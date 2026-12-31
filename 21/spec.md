@@ -14,7 +14,7 @@
 **Key Design Decisions.**
 
 1. The call-stub stack lives in `MachineState` (per umbrella R-4); `CallOps` manipulates it through the state. Tradeoff: stub state is shared with the jump family's 0/1 return path (the `PerformJump` delegation), so it lives in the shared state, not the family.
-2. `op_throw` sets `stackptr` directly; `op_catch` reads the current `stackptr` into its Store operand and branches — ported verbatim, including `op_throw`'s profile hook no-op.
+2. `op_throw` sets `stackptr` directly; `op_catch` reads the current `stackptr` into its Store operand and branches — ported verbatim, including `op_throw`'s profile hook no-op. Tradeoff: verbatim-port fidelity over host-idiomatic encapsulation — the direct `stackptr` manipulation matches the reference byte-exactly at the cost of the mutation being less encapsulated.
 
 **User Intent / Original Prompt** — verbatim, dated (2026-12-30, this session): "each family … as classes … not inline math"; "per family is better"; "proceed to spec".
 
@@ -38,10 +38,10 @@ Umbrella source (inform7-godot#17): Call/frame/stub family row (5 opcodes → `v
 
 | ID | Criterion | Class | Instrument |
 |----|-----------|-------|------------|
-| SC-1 | `vm/CallOps.gd` is a `RefCounted` with the 5 opcode methods + the 4 machinery functions. | structural | Read the file; assert class declaration and the 9 named functions. |
-| SC-2 | `enter_function` produces the reference frame layout (header fields, locals zeroing, argument placement) for known function headers, and the fatal paths raise their named fatals. | behavioral | A harness (parent `scripts/godot.sh`) calls `enter_function` on fabricated 0xC0 and 0xC1 function bodies and asserts `frameptr`/`localsbase`/`valstackbase`/`stackptr`/`pc`, the two header `StkW4` fields (frame size at `frameptr`, locals offset at `frameptr+4`), zeroed locals, and the pushed (0xC0) or copied (0xC1) arguments; separately asserts a 0xC8 type byte → "Call to unknown type of function.", a non-function byte → "Call to non-function.", an illegal local type → "Illegal local type in locals-format list.", and `valstackbase >= stacksize` → "Stack overflow in function call." |
-| SC-3 | The stub stack round-trips: `push_callstub` saves `desttype`/`destaddr`/`pc`/`frameptr`; `pop_callstub` restores `pc`/`frameptr`, recomputes `valstackbase`/`localsbase`, and stores the value to the saved dest via `store_operand`. | behavioral | The harness pushes a stub from a known `pc`/`frameptr`, pops with a value, and asserts `pc`/`frameptr` restored, `valstackbase`/`localsbase` recomputed, and the memory wrote via the correct dest mode; separately asserts `pop_callstub` with `stackptr < 16` → "Stack underflow in callstub." |
-| SC-4 | `op_call`/`op_return`/`op_tailcall`/`op_catch`/`op_throw` compose the machinery as R-4 (a nested call → return → throw sequence restores the expected frames/stubs, and `catch` branches over the try block). | behavioral | A transcript-style test drives a small scripted call sequence and asserts `pc`/`stackptr`/frame state at each step matches the reference, including `stackptr` reduced by `4*argc` after `pop_arguments` before `enter_function`, and `catch`'s branch to `inst[1].value`. |
+| SC-1 | `vm/CallOps.gd` is a `RefCounted` with the 5 opcode methods + the 5 machinery functions (`enter_function`, `leave_function`, `push_callstub`, `pop_callstub`, `pop_arguments`). | structural | Read the file; assert class declaration and the 10 named functions. |
+| SC-2 | `enter_function` produces the reference frame layout (header fields, locals zeroing, argument placement) for known function headers, and the fatal paths raise their named fatals. | behavioral | A harness (parent `scripts/godot.sh`) calls `enter_function` on fabricated 0xC0 and 0xC1 function bodies and asserts `frameptr`/`localsbase`/`valstackbase`/`stackptr`/`pc`, the two header `StkW4` fields (frame size at `frameptr`, locals offset at `frameptr+4`), zeroed locals, and the pushed (0xC0) or copied (0xC1) arguments; separately asserts a 0xC8 type byte → "Call to unknown type of function.", a non-function byte → "Call to non-function.", an illegal local type → "Illegal local type in locals-format list.", `valstackbase >= stacksize` → "Stack overflow in function call.", and a 0xC0 call with `stackptr+4*(argc+1) >= stacksize` → "Stack overflow in function arguments." |
+| SC-3 | The stub stack round-trips: `push_callstub` saves `desttype`/`destaddr`/`pc`/`frameptr`; `pop_callstub` restores `pc`/`frameptr`, recomputes `valstackbase`/`localsbase`, and stores the value to the saved dest via `store_operand`. | behavioral | The harness pushes a stub from a known `pc`/`frameptr`, pops with a value, and asserts `pc`/`frameptr` restored, `valstackbase`/`localsbase` recomputed, and the memory wrote via the correct dest mode; separately asserts `pop_callstub` with `stackptr < 16` → "Stack underflow in callstub." and `push_callstub` with `stackptr+16 > stacksize` → "Stack overflow in callstub." |
+| SC-4 | `op_call`/`op_return`/`op_tailcall`/`op_catch`/`op_throw` compose the machinery as R-4 (a nested call → return → throw sequence restores the expected frames/stubs, and `catch` branches over the try block). | behavioral | A transcript-style test drives a small scripted call sequence and asserts `pc`/`stackptr`/frame state at each step matches the reference, including `stackptr` reduced by `4*argc` after `pop_arguments` before `enter_function`, and `catch`'s branch to `inst[1].value`; separately asserts `pop_arguments` with `stackptr < valstackbase+4*count` → "Stack underflow in arguments." and `count & 0x80000000` → "Argument count is negative". |
 
 ## 5. Dependencies
 
@@ -85,6 +85,9 @@ Umbrella source (inform7-godot#17): Call/frame/stub family row (5 opcodes → `v
 | Function type byte not 0xC0/0xC1 | Fatal "Call to unknown type of function." / "Call to non-function." |
 | Locals-format list with illegal type | Fatal "Illegal local type in locals-format list." |
 | `valstackbase >= stacksize` | Fatal "Stack overflow in function call." |
+| 0xC0 argument push with `stackptr+4*(argc+1) >= stacksize` | Fatal "Stack overflow in function arguments." |
+| `push_callstub` with `stackptr+16 > stacksize` / `pop_callstub` with `stackptr < 16` | Fatal "Stack overflow in callstub." / "Stack underflow in callstub." |
+| `pop_arguments` with `stackptr < valstackbase+4*count` / `count & 0x80000000` | Fatal "Stack underflow in arguments." / "Argument count is negative". |
 | `op_return` at the outermost frame (`stackptr == 0` after `leave_function`) | `done_executing = TRUE`. |
 | `op_tailcall` | Reuses the current stub (no new `push_callstub`). |
 | Accelerated function address | Skipped (accel moot) — the port takes the non-accelerated branch. |
