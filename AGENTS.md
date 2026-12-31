@@ -21,3 +21,16 @@ Conventions (inherited from the developer's other repos):
   repo when needed to maintain a live reference for this project (attribution
   and NOT-shipping rules above still apply; the mechanism — submodule vs
   vendored snapshot — is chosen when the reference is actually added).
+- **Evergreen consumer wiki — agent owned.** The `inform7-godot.wiki.git`
+  project wiki is the consumer-facing, evergreen surface for this repo,
+  checkout at the parent workspace's gitignored
+  `.tools/wikis/inform7-godot.wiki/` (a foreign clone, never a submodule).
+  The agent owns its freshness; the developer flags adjustments when seen.
+  Its content is a **derived view** of this repo's in-tree sources of truth
+  (`reference/upstream/opcodes.h`, `vm/GlulxeVM.gd`, `docs/roadmap/`) plus
+  agent-determined consumer-facing additions (each carrying a cited basis) —
+  it is never a second, independently-edited source of truth. Whenever an
+  in-tree source changes, the agent refreshes the derived wiki pages to match
+  by direct commit to the wiki's single default branch (no feature branches,
+  no PRs, no force-push; sync-before-edit, verify-before-push per the
+  wiki-operations card) so the wiki stays truly current with the tree.
