@@ -1,0 +1,26 @@
+spec:
+  - round: 1
+    date: 2026-12-31
+    artifact: ".issues/31/spec.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "internal contradiction (analysis family) / incapable instrument (defect class 5)"
+        classification: finding
+        detail: "SC-3's criterion read 'opcodes wired in register(0x…) calls read implemented; unwired ones read per their roadmap milestone', and its instrument extracted status from register(0x…) lines plus roadmap statuses. The §9 edge case said a register-wired-but-stub opcode must read 'stubbed/partial', and asserted SC-3's extraction 'distinguishes a registered handler from a completed one' — false: the instrument observes register() presence only, so it cannot distinguish a stub from a completed handler. The criterion and edge case dictated different status values for the same in-tree condition (internal contradiction), and the instrument answered a weaker question than the criterion asked (incapable instrument)."
+        remediation: "Status model rewritten to the mechanically-derivable truth: 'implemented' = has a register(0x…) call in vm/GlulxeVM.gd; 'not implemented' = absent (the router raises 'Illegal or unimplemented opcode'). The invented stub/partial state was removed (no stub mechanism exists in the code); the invented roadmap-per-opcode derivation was removed (roadmap.yaml carries milestone prose, not per-opcode status)."
+      - class: "gap analysis / cross-reference sufficiency (analysis families)"
+        classification: finding
+        detail: "SC-3 derived the status of unwired opcodes from 'roadmap statuses', but docs/roadmap/roadmap.yaml enumerates milestone-level items (m0–m7) with family-level descriptions only — it contains no per-opcode status and does not enumerate all 150 opcodes. An opcode neither register()-wired nor named by any milestone's family description had an undetermined status, and the family→milestone mapping the derivation silently relied on was never stated."
+        remediation: "Milestone disposition reclassified as an optional, agent-determined, cited consumer annotation (R-5), explicitly not the status column and not a verified field. The docs/roadmap dependency row and doc-source row for status were removed; the 'wired but not yet ported' case became a spec-revision trigger, never a silent status edit."
+    checks-affirmative:
+      - "repo-boundary containment: scope (inform7-godot submodule) equals filing home (.issues/31 + remote #31), both affirmed"
+      - "factual accuracy: 150 opcodes in opcodes.h verified by direct grep; 15 register() calls in vm/GlulxeVM.gd verified (0x110/0x111 + 0x10–0x1E); router 'Illegal or unimplemented opcode' fatal verified"
+      - "layout conformance: ten sections in order, six-field preamble complete and ordered"
+      - "traceability: every R maps to ≥1 SC and back; no orphan rows"
+      - "defect classes 1, 2, 3, 4, 6, 7, 8, 10, 11 resolved clean; classes 5 and 9 triggered as findings above"
+  - round: 2
+    date: 2026-12-31
+    artifact: ".issues/31/spec.md (revised after round 1)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; both round-1 findings verifiably remediated — SC-3/R-4 now derive status from the registry alone (implemented = register(0x…); not implemented = absent), the stub state and roadmap-per-opcode derivation are gone, and milestone disposition is an optional cited annotation under R-5; 150-opcode and 15-register facts verified; every R traces to the provenance anchor; negative-space (negation R-3/R-4/R-5/R-6/R-9 + preservation R-9/SC-8) affirmative; repo-boundary containment holds"
