@@ -44,3 +44,9 @@ spec:
       - "repo-boundary containment: scope (submodule files) and home (.issues/17) both hold"
       - "opcode chart accuracy: sums to 150, matches opcodes.h, float 29 / double 32 correct"
       - "no developer-stated requirement or observed roadmap failure left unaddressed (audit-side omission clean apart from finding 1, which is a missing instrument not a missing requirement)"
+  - round: 3
+    date: 2026-12-30
+    artifact: ".issues/17/spec.md (revised after round 2)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; all six prior-round findings (round-1 four, round-2 two) verifiably remediated in the current text; opcode chart sums to 150 and matches opcodes.h; R-1..R-10 trace to the provenance anchor; every SC maps to a requirement and back; negative-space (negation + preservation) affirmative; repo-boundary containment holds (scope equals filing home); all remaining defect classes and analysis families resolved without violation"
