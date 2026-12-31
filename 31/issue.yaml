@@ -1,10 +1,11 @@
 title: 'Spec: Evergreen consumer wiki for the inform7-godot plugin (opcode reference
   + AGENTS.md duty)'
-status: open
+status: closed
 labels:
 - pipeline-active
-- needs-approval
 body: ''
 created_at: '2026-12-31T20:25:56+00:00'
-updated_at: '2026-12-31T20:26:17+00:00'
+updated_at: '2026-12-31T22:08:16+00:00'
 remote_url: https://github.com/michael-conrad/inform7-godot/issues/31
+closed_at: '2026-12-31T22:08:16+00:00'
+close_reason: completed
