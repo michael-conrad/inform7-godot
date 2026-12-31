@@ -42,9 +42,9 @@ Umbrella source (inform7-godot#17): Heap family row (4 opcodes → `vm/HeapOps.g
 
 | ID | Criterion | Class | Instrument |
 |----|-----------|-------|------------|
-| SC-1 | `vm/HeapOps.gd` is a `RefCounted` with the 8 named functions. | structural | Read the file; assert class declaration and the function set. |
+| SC-1 | `vm/HeapOps.gd` is a `RefCounted` with the 9 named functions (`mzero`, `mcopy`, `malloc`, `mfree`, `heap_alloc`, `heap_free`, `heap_clear`, `heap_get_start`, `heap_get_summary`). | structural | Read the file; assert class declaration and the 9-function set. |
 | SC-2 | `mzero`/`mcopy` (including the overlapping-copy direction) match the reference. | behavioral | A harness (parent `scripts/godot.sh`) zeroes a region and copies a pattern forward and backward across overlapping ranges; assert the resulting bytes match the C semantics. |
-| SC-3 | `malloc`/`mfree` maintain the block list and `heap_get_summary`'s output matches the reference for a fixed alloc/free sequence. | behavioral | The harness allocates/frees a sequence and asserts `heap_get_summary` returns the reference's summary array (heap_start, alloc_count, and each allocated block's addr/len in address order) for that sequence. |
+| SC-3 | `malloc`/`mfree` maintain the block list, `heap_get_summary`'s output matches the reference for a fixed alloc/free sequence, and the out-of-space path returns 0. | behavioral | The harness allocates/frees a sequence and asserts `heap_get_summary` returns the reference's summary array (heap_start, alloc_count, and each allocated block's addr/len in address order); a too-large `malloc` asserts `heap_alloc` returns 0, not a fatal. |
 
 > Full spec and plan artifacts: https://github.com/michael-conrad/inform7-godot/tree/issues-data/23/
 > Artifacts pointer (AI-facing, branch-relative): `23/` on the `issues-data` branch.

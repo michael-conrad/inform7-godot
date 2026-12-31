@@ -20,3 +20,27 @@ spec:
       - "opcode-level semantics (mzero/mcopy/malloc/mfree + dest<src direction) correct against exec.c"
       - "layout conformance, traceability 1:1, repo-boundary containment all hold"
       - "no invented requirement beyond the heap family; additive new class, no preservation risk"
+  - round: 2
+    date: 2026-12-30
+    artifact: ".issues/23/spec.md (revised after round 1)"
+    verdict: FAIL
+    findings:
+      - class: "internal contradiction / factual error (stale count)"
+        classification: finding
+        detail: "SC-1 stated 8 functions though R-1/Approach enumerate 9 (heap_get_summary added in round 1 but SC-1's count not updated)."
+        remediation: "SC-1 corrected to 9, enumerating all nine functions."
+      - class: "fabricated claim / internal contradiction"
+        classification: finding
+        detail: "Edge Case said mfree coalesces adjacent free blocks; heap.c heap_free only sets isfree=TRUE and decrements alloc_count — merging happens at heap_alloc time (contradicting R-3's correct wording)."
+        remediation: "Edge Case corrected to 'marks free; merged at next heap_alloc'."
+      - class: "cross-reference sufficiency / factual error (dependency misattribution)"
+        classification: finding
+        detail: "The #18 dependency row attributed GlulxMemory to #18 (pending), but GlulxMemory is pre-existing M0 scaffold (satisfied); #18 delivers MachineState/StoreTarget/router."
+        remediation: "Dependency split: #18 (seams, pending) + vm/GlulxMemory.gd (pre-existing, satisfied at trunk 5858bd3)."
+      - class: "gap analysis (boundary condition unexercised)"
+        classification: finding
+        detail: "The 'malloc out of space returns 0' edge case was documented but no criterion exercised it."
+        remediation: "SC-3 instrument extended to assert a too-large malloc returns 0 (not a fatal)."
+    checks-affirmative:
+      - "round-1 findings 1-3 genuinely fixed (host-side premise, summary-parity SC-3, heap_get_summary in R-1)"
+      - "repo-boundary containment holds (vm/HeapOps.gd in submodule, filed in .issues/23); preservation holds (additive new class)"

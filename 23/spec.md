@@ -36,16 +36,17 @@ Umbrella source (inform7-godot#17): Heap family row (4 opcodes → `vm/HeapOps.g
 
 | ID | Criterion | Class | Instrument |
 |----|-----------|-------|------------|
-| SC-1 | `vm/HeapOps.gd` is a `RefCounted` with the 8 named functions. | structural | Read the file; assert class declaration and the function set. |
+| SC-1 | `vm/HeapOps.gd` is a `RefCounted` with the 9 named functions (`mzero`, `mcopy`, `malloc`, `mfree`, `heap_alloc`, `heap_free`, `heap_clear`, `heap_get_start`, `heap_get_summary`). | structural | Read the file; assert class declaration and the 9-function set. |
 | SC-2 | `mzero`/`mcopy` (including the overlapping-copy direction) match the reference. | behavioral | A harness (parent `scripts/godot.sh`) zeroes a region and copies a pattern forward and backward across overlapping ranges; assert the resulting bytes match the C semantics. |
-| SC-3 | `malloc`/`mfree` maintain the block list and `heap_get_summary`'s output matches the reference for a fixed alloc/free sequence. | behavioral | The harness allocates/frees a sequence and asserts `heap_get_summary` returns the reference's summary array (heap_start, alloc_count, and each allocated block's addr/len in address order) for that sequence. |
+| SC-3 | `malloc`/`mfree` maintain the block list, `heap_get_summary`'s output matches the reference for a fixed alloc/free sequence, and the out-of-space path returns 0. | behavioral | The harness allocates/frees a sequence and asserts `heap_get_summary` returns the reference's summary array (heap_start, alloc_count, and each allocated block's addr/len in address order); a too-large `malloc` asserts `heap_alloc` returns 0, not a fatal. |
 
 ## 5. Dependencies
 
 | Reference | Relationship | Status |
 |-----------|--------------|--------|
 | inform7-godot#17 (umbrella) — R-4/R-5, Heap family row | seams + family assignment | satisfied — validated PASS |
-| inform7-godot#18 (Seams/foundation) — `GlulxMemory` | the VM memory the heap data lives in (the block list is host-side metadata) | pending — spec filed, validation in flight |
+| inform7-godot#18 (Seams/foundation) — `MachineState`, `StoreTarget`, router | the seams this family builds on | pending — spec filed, validation in flight |
+| `vm/GlulxMemory.gd` (this repo) | the pre-existing M0 memory scaffold the heap data lives in | satisfied — present at trunk `5858bd3` |
 | `heap.c` + `exec.c` mzero/mcopy/malloc/mfree (`.tools/ref-terp/src/glulxe/`) | verbatim semantics source | satisfied — read 2026-12-30 |
 
 ## 6. Traceability
@@ -76,7 +77,7 @@ Umbrella source (inform7-godot#17): Heap family row (4 opcodes → `vm/HeapOps.g
 |-----------|-------------------|
 | `mcopy` overlapping regions | Direction flip (forward when `dest < src`, backward otherwise) — no host `memmove` shortcut. |
 | `malloc` out of heap space | `heap_alloc` returns `0` (the reference's failure signal), not a fatal. |
-| `mfree` of an address | `heap_free` coalesces adjacent free blocks into the host-side block list. |
+| `mfree` of an address | `heap_free` marks the block free (`isfree=TRUE`, `alloc_count`−1); adjacent free blocks are merged at the next `heap_alloc`, matching heap.c. |
 | Heap summary after alloc/free | `heap_get_summary` returns heap_start + alloc_count + allocated blocks' addr/len (free blocks excluded), matching the reference. |
 
 ## 10. Completion gate
