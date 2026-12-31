@@ -1,0 +1,50 @@
+## 1. Intent and Executive Summary
+
+**Problem Statement.** The M1 milestone has no integration spec owning its exit gate — "a no-input story (banner → `op_quit`) runs headless; transcript == reference" — nor the minimal Glk surface that gate needs (the headless output buffer and `put_char`/`select`/`exit` selectors). This is the unit that proves the whole M1 composition works end-to-end.
+
+**Root Cause / Motivation.** The umbrella (inform7-godot#17) R-8(a) resolved the M1/M2 boundary: M1 includes the headless stream-output slice + minimal Glk surface, while visual `RichTextLabel` rendering and the full selector surface stay M2. R-9 records the M1 gate as a behavioral criterion on the integration sub-spec. This spec realizes both.
+
+**Approach Chosen.** Extend `glk/GlkShim.gd` with the minimal selector subset (a headless output buffer, `put_char`, `select` → quit, `exit`) reached via `op_glk`; author a micro "banner + quit" story under `test/games/`; run it headless on both the port and the reference interpreter and diff the transcripts (zero divergence).
+
+**Alternatives Considered & Why Discarded.**
+
+- Skip the banner output and diff only VM state — discarded: the umbrella's M1 exit gate is a *transcript* diff, which requires emitting the banner.
+- Pull the full Glk surface into M1 — discarded: visual windows and the line/char event loop are M2; only the headless slice is needed here.
+
+**Key Design Decisions.**
+
+1. The minimal Glk slice is a headless output buffer (bytes accumulate in a `PackedByteArray`/string), not a visual `RichTextLabel`. Tradeoff: M1 can run deterministically headless; visual rendering lands in M2.
+2. The gate is a transcript diff against the reference interpreter (`.tools/ref-terp/bin/glulxe`), not a self-consistency check. Tradeoff: the oracle is the authority.
+
+**User Intent / Original Prompt** — verbatim, dated (2026-12-30, this session): "item 4; the road map needs adjustment - do so as a part of the spec set"; "proceed to spec".
+
+Umbrella source (inform7-godot#17): R-8(a) (minimal Glk slice), R-9 (the banner → quit gate), the Integration dependency-order item (11).
+
+## 2. Not Included
+
+- The full Glk selector surface, visual `RichTextLabel` rendering, and the line/char event loop — M2.
+- The `detrandom` glulxercise transcript gate — M2.
+- Save/restore/undo — M3.
+
+## 3. Requirements
+
+- **R-1 (SHALL):** `glk/GlkShim.gd` SHALL expose the minimal selector subset reached via `op_glk`: a headless output buffer plus `put_char`, `select` (returning quit on a no-input run), and `exit`. [umbrella R-8(a)]
+- **R-2 (SHALL):** A micro "banner + quit" story SHALL be authored under `test/games/` (built by the provisioned Inform toolchain), whose run prints a banner then executes `op_quit`. [umbrella R-9; roadmap M1 "Test story" note]
+- **R-3 (SHALL):** The port SHALL run the story headless (banner → `op_quit`) and produce a transcript byte-identical to the reference interpreter's transcript for the same story — the M1 exit gate. [umbrella R-9; roadmap M1 exit]
+
+## 8. Cost Frame
+
+- **SC-1** — acting costs reading one file; skipping it accepts a missing headless output surface, so the transcript cannot be captured.
+- **SC-2** — acting costs one story build; skipping it leaves the gate with no test target.
+- **SC-3** — acting costs two headless runs + one diff; skipping it leaves the M1 exit gate — the whole milestone's completion — asserted rather than demonstrated.
+
+## 4. Success criteria
+
+| ID | Criterion | Class | Instrument |
+|----|-----------|-------|------------|
+| SC-1 | `glk/GlkShim.gd` exposes the minimal subset (headless output buffer, `put_char`, `select` → quit, `exit`). | structural | Read `glk/GlkShim.gd`; assert the four surfaces exist and `select` returns quit on a no-input run. |
+| SC-2 | The micro banner+quit story builds with the provisioned Inform toolchain. | behavioral | Build `test/games/<story>` via the parent's provisioned `inform6`/`inform7` route; assert the `.ulx` is produced. |
+| SC-3 | The port's banner → quit transcript is byte-identical to the reference interpreter's transcript (zero divergence). | behavioral | Run the story headless on both `.tools/ref-terp/bin/glulxe` and the port (parent `scripts/godot.sh`); `diff` the two transcripts; assert empty. |
+
+> Full spec and plan artifacts: https://github.com/michael-conrad/inform7-godot/tree/issues-data/28/
+> Artifacts pointer (AI-facing, branch-relative): `28/` on the `issues-data` branch.
