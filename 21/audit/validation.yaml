@@ -98,3 +98,18 @@ spec:
     checks-affirmative:
       - "rounds 1-4 fixes verifiably present"
       - "negation and preservation affirmative; repo-boundary scope and home containment hold; audit-side omission clean (pop_callstub_string scoped to String family; accel and save/restore excluded)"
+  - round: 6
+    date: 2026-12-30
+    artifact: ".issues/21/spec.md (revised after round 5)"
+    verdict: FAIL
+    findings:
+      - class: "fabricated claim / internal contradiction"
+        classification: finding
+        detail: "The §1 Approach gloss labeled the second header field 'locals size', contradicting R-2's correct 'locals offset' (the word at frameptr+4 is the offset to localsbase, not a size)."
+        remediation: "Approach gloss corrected to 'locals offset'."
+      - class: "gap analysis"
+        classification: finding
+        detail: "pop_callstub's 0x11 terminator fatal and the 0x10-0x14 string/number-print restart cases were neither exercised nor excluded — SC-3 asserted only desttype 0-3, and §2 excluded only accel and save/restore."
+        remediation: "The 0x10-0x14 stream-restart delegation explicitly excluded to §2 (String family owns the restart mechanism); the 0x11 terminator fatal retained and asserted in SC-3 plus a §9 row."
+    checks-affirmative:
+      - "rounds 1-5 fixes verifiably present"
