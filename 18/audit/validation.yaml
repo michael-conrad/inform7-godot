@@ -62,3 +62,20 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings. Amendment recorded: the §2 Not-Included accel line rewritten so the accel marker names its implementing spec ('native acceleration — moot (skipped; the op_accelfunc/op_accelparam opcodes are implemented transparently by the Call family, inform7-godot#21)'), removing the round-3 'accel — moot' grouping that would have conflicted with the umbrella's amended chart row (0x180-0x181 → vm/CallOps.gd, M1). Reviewer verified: the amended line mirrors the umbrella's two-part disposition exactly and resolves an otherwise-internal contradiction; #21 exists with R-6/SC-5 owning the two opcodes; exec.c 807-810 dispatch confirms the reference ground; all other deferral markers (M3 save/restore/undo, M7 float/double, RNG #11, Glk integration) carry matching implementing specs or tracked items; round-3 grounds otherwise unchanged and all re-verified."
+  - unit: plan
+    round: 1
+    date: 2026-12-31
+    artifact: ".issues/18/plan.md"
+    verdict: FAIL
+    findings:
+      - class: "structure non-conformance (plan-structure-standards §3)"
+        classification: finding
+        detail: "Three items (I-3, I-5, I-7) omitted the mandatory bold Deliverable field; each stated its deliverable in substance inside GREEN."
+        remediation: "Bold Deliverable field added to I-3, I-5, and I-7 (one-to-three-line restatements); whole-artifact-on-touch respected (no other structure changed)."
+    checks-affirmative:
+      - "item coverage both directions (SC-1..SC-10 ↔ I-1..I-10) holds"
+      - "ordering linear, no cycles; every RED factually holds at its chain position against trunk 5858bd3"
+      - "all instruments runnable; file-fact claims verified against current code (GlulxeVM inline-mask sites at lines 96/99, _execute_loop stub, M0 harness accessor set, opcodes.h 150 opcodes, float/double guards, store_operand family in operand.c, GlulxMemory.mask32 line 32, rng golden stream seed 1)"
+      - "scope discipline: reference/upstream vendoring + M0-harness re-home judged in-scope grounds (no behavior-bearing surface; AGENTS.md live-reference clause; SC-7 consequence)"
+      - "I-5 SC-8 reading (GlulxRNG.gd exclusion) judged consistent with spec §2 Not-Included + criterion text, not a route-around"
+      - "deferrals complete with named owners; verification summary closes over unobserved failure modes"
