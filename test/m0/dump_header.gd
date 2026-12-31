@@ -37,17 +37,17 @@ func _initialize() -> void:
 	var vm: GlulxeVM = GlulxeVM.new()
 	var shim := CountingShim.new()
 	vm.glk = shim
-	var pre_pc := vm.pc
-	var pre_prevpc := vm.prevpc
+	var pre_pc := vm.state.pc
+	var pre_prevpc := vm.state.prevpc
 
 	var ok: bool = vm.load_story(bytes)
-	var mem: PackedByteArray = vm.mem.mem
+	var mem: PackedByteArray = vm.state.mem.mem
 
 	# SC-16: no execution during load — pc/prevpc unchanged, zero shim calls.
 	var bad := 0
 	if ok:
-		if vm.pc != pre_pc or vm.prevpc != pre_prevpc:
-			printerr("SC-16 FAIL: pc/prevpc changed during load (pc %d -> %d)" % [pre_pc, vm.pc])
+		if vm.state.pc != pre_pc or vm.state.prevpc != pre_prevpc:
+			printerr("SC-16 FAIL: pc/prevpc changed during load (pc %d -> %d)" % [pre_pc, vm.state.pc])
 			bad += 1
 		if shim.calls != 0:
 			printerr("SC-16 FAIL: %d GlkShim invocation(s) during load" % shim.calls)
@@ -58,14 +58,14 @@ func _initialize() -> void:
 		return
 
 	# SC-3: byte-exact memory map — input bytes 0..EXTSTART, zeros EXTSTART..ENDMEM.
-	if mem.size() != vm.endmem:
-		printerr("SC-3 FAIL: memory map is %d bytes, ENDMEM is %d" % [mem.size(), vm.endmem])
+	if mem.size() != vm.state.endmem:
+		printerr("SC-3 FAIL: memory map is %d bytes, ENDMEM is %d" % [mem.size(), vm.state.endmem])
 		bad += 1
-	elif mem.slice(0, vm.extstart) != bytes.slice(0, vm.extstart):
+	elif mem.slice(0, vm.state.endgamefile) != bytes.slice(0, vm.state.endgamefile):
 		printerr("SC-3 FAIL: memory[0..EXTSTART) differs from the input file")
 		bad += 1
 	else:
-		for i in range(vm.extstart, vm.endmem):
+		for i in range(vm.state.endgamefile, vm.state.endmem):
 			if mem[i] != 0:
 				printerr("SC-3 FAIL: nonzero byte at %d in EXTSTART..ENDMEM fill" % i)
 				bad += 1
@@ -73,10 +73,10 @@ func _initialize() -> void:
 
 	# SC-2 leg 1: parsed-header dump in glulxdump's format (diffed externally).
 	print("Version:   %s" % _hex8(vm.version))
-	print("RAMSTART:  %s" % _hex8(vm.ramstart))
-	print("ENDGAME:   %s" % _hex8(vm.extstart))
-	print("ENDMEM:    %s" % _hex8(vm.endmem))
-	print("STACKSIZE: %s" % _hex8(vm.stacksize))
+	print("RAMSTART:  %s" % _hex8(vm.state.ramstart))
+	print("ENDGAME:   %s" % _hex8(vm.state.endgamefile))
+	print("ENDMEM:    %s" % _hex8(vm.state.endmem))
+	print("STACKSIZE: %s" % _hex8(vm.state.stacksize))
 	print("StartFunc: %s" % _hex8(vm.startfunc))
 	print("StringTbl: %s" % _hex8(vm.decodingtbl))
 	print("CheckSum:  %s" % _hex8(vm.checksum))

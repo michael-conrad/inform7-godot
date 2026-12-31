@@ -4,6 +4,33 @@ Vendored verbatim upstream sources this port's RNG work is measured against
 (tracked per AGENTS.md's live-reference convention; not compiled by anything —
 provenance and refresh only).
 
+## operand.c / glulxe.h / opcodes.h (#18 — the operand-table ground)
+
+- Upstream: glulxe master — `https://raw.githubusercontent.com/erkyrath/glulxe/master/operand.c`,
+  `https://raw.githubusercontent.com/erkyrath/glulxe/master/glulxe.h`,
+  `https://raw.githubusercontent.com/erkyrath/glulxe/master/opcodes.h`
+  (erkyrath/glulxe; MIT — see NOTICE.md). `operand.c` also #includes the cheapglk
+  `glk.h` (`https://github.com/erkyrath/cheapglk`); that header is not vendored —
+  the pinned reference build tree carries it.
+- Fetched: 2026-12-29 (the M0 reference-build shallow clone, `.tools/ref-terp/src/glulxe/`);
+  vendored 2026-12-31, byte-identical (`cmp` clean against the pinned build tree).
+- sha256: `operand.c` `73246073d2cb831f5ba354edc8070d806274c3d9e3ff59e18e4cc517ba9f157f`;
+  `glulxe.h` `1a55bc051ded9fb14d1fb17970e79a9ad80c4cef8449388e44f4efa21dceeb2a`;
+  `opcodes.h` `5bfb74adbfb421365e1724df45d77f2ff5c388ec4d6a0f52860f6ac9b4f9a0a3`.
+- Applicability: `lookup_operandlist` (the 150-opcode operand table — count,
+  storage, per-operand Load/Store modeform) is the verbatim source of the port in
+  `vm/OperandTable.gd` and of the golden constants in
+  `test/m1/operand_table_test.gd` (#18 SC-4). The golden rows were derived by a
+  one-shot compiled C extraction (a scratch generator enumerating `opcodes.h`'s
+  150 opcodes and calling `lookup_operandlist` on the pinned build, run once —
+  float/double rows under operand.c's own `FLOAT_SUPPORT`/`DOUBLE_SUPPORT`
+  guards; `#GLULX_EXTEND_OPERANDS` unset). The generator is not committed (the
+  RNG-vector precedent); the constants and these hashes pin the derivation.
+- NOT applicable here: `store_operand`/`store_operand_s`/`store_operand_b`
+  (they are operand.c's own store side, ported into `vm/StoreTarget.gd` from the
+  same file) and `parse_operands` — the store side ships with #18, the fetch
+  side with the router unit; their behavior contracts live in those deliverables.
+
 ## xoshiro128starstar.c
 
 - Upstream: `https://prng.di.unimi.it/xoshiro128starstar.c` (David Blackman &

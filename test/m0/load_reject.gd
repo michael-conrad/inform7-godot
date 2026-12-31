@@ -54,7 +54,7 @@ func _set_word(b: PackedByteArray, addr: int, val: int) -> void:
 
 
 func _state_of(vm: GlulxeVM) -> Array:
-	return [vm.pc, vm.prevpc, vm.stackptr, vm.mem.mem.size()]
+	return [vm.state.pc, vm.state.prevpc, vm.state.stackptr, vm.state.mem.mem.size()]
 
 
 func _run_case(name: String, bytes: PackedByteArray, expect_load: bool, extra := Callable()) -> void:
@@ -69,7 +69,7 @@ func _run_case(name: String, bytes: PackedByteArray, expect_load: bool, extra :=
 	if not expect_load and pre != post:
 		printerr("  %s: state changed on rejection %s -> %s" % [name, str(pre), str(post)])
 		fail = true
-	if expect_load and vm.mem.mem.size() == 0:
+	if expect_load and vm.state.mem.mem.size() == 0:
 		printerr("  %s: accepted load placed no image" % name)
 		fail = true
 	if expect_load and extra.is_valid():
