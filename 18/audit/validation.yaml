@@ -50,3 +50,9 @@ spec:
     checks-affirmative:
       - "all five round-1 findings verifiably fixed in the revised text"
       - "traceability both directions, layout conformance, causal sufficiency, problem fit, repo-boundary containment all hold"
+  - round: 3
+    date: 2026-12-30
+    artifact: ".issues/18/spec.md (revised after round 2)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; all round-1 (five) and round-2 (three) findings verifiably fixed; citation accuracy verified against exec.c op_random (range reduction), operand.c dest modes, vm/GlulxRNG.gd next_u32/set_seed, glulx-rng.md §6 seed-1 vector, and the vm/GlulxeVM.gd scaffold; traceability both directions, negative-space (negation + preservation), and repo-boundary containment all affirmative"

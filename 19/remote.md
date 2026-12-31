@@ -1,6 +1,6 @@
 ## 1. Intent and Executive Summary
 
-**Problem Statement.** The M1 arithmetic/logic family — `op_add`, `op_sub`, `op_mul`, `op_div`, `op_mod`, `op_neg`, `op_bitand`, `op_bitor`, `op_bitxor`, `op_bitnot`, `op_shiftl`, `op_sshiftr`, `op_ushiftr` (13 opcodes, 0x10–0x1E) — has no issue-store spec, and the existing `vm/GlulxeVM.gd` scaffold has no `vm/ArithmeticOps.gd` class. These are the simplest opcodes but carry the port's two sharpest correctness traps: 32-bit masking (GDScript ints are 64-bit; C arithmetic is mod 2³²) and signed `op_div`/`op_mod` semantics with their negative-number and fatal-error cases.
+**Problem Statement.** The M1 arithmetic/logic family — `op_add`, `op_sub`, `op_mul`, `op_div`, `op_mod`, `op_neg`, `op_bitand`, `op_bitor`, `op_bitxor`, `op_bitnot`, `op_shiftl`, `op_sshiftr`, `op_ushiftr` (13 opcodes, 0x10–0x15 and 0x18–0x1E) — has no issue-store spec, and the existing `vm/GlulxeVM.gd` scaffold has no `vm/ArithmeticOps.gd` class. These are the simplest opcodes but carry the port's two sharpest correctness traps: 32-bit masking (GDScript ints are 64-bit; C arithmetic is mod 2³²) and signed `op_div`/`op_mod` semantics with their negative-number and fatal-error cases.
 
 **Root Cause / Motivation.** glulxe implements these 13 opcodes inline in `exec.c`'s `switch(opcode)`. The developer directed that they be a family class (`vm/ArithmeticOps.gd`), not inline math, with a centralized `mask32` (umbrella R-7) and the value/side-effect split declared by the operand table (umbrella R-5). The spec must record the exact semantics so the port is bit-identical to the reference.
 
@@ -38,14 +38,14 @@ Umbrella source (inform7-godot#17): the Arithmetic/logic family row (13 opcodes 
 - **R-2 (SHALL):** Every result SHALL be masked to 32 bits via the single `mask32` helper (`& 0xFFFFFFFF`); no method SHALL re-inline the mask. [umbrella R-7; port-notes landmine #1]
 - **R-3 (SHALL):** `add`/`sub`/`mul` SHALL compute `(a + b)`, `(a - b)`, `(a * b)` masked to 32 bits; `neg` SHALL compute the two's-complement negation (`-(glui32)a`); `bitand`/`bitor`/`bitxor` SHALL compute the bitwise operations; `bitnot` SHALL compute `~a` (masked). [exec.c inline semantics]
 - **R-4 (SHALL):** `div` SHALL implement glulxe's truncating signed division exactly: `0` divisor → fatal "Division by zero."; `0x80000000 / -1` → fatal "Division overflow."; otherwise the quotient truncates toward zero with the C sign-handling (negative operands converted to unsigned magnitude, sign re-applied). [exec.c op_div; landmine #1]
-- **R-5 (SHALL):** `mod` SHALL implement glulxe's remainder exactly: divisor made positive (magnitude), the result's sign follows the dividend; `0` divisor and `0x80000000 / -1` carry the same fatals as `div`. [exec.c op_mod]
+- **R-5 (SHALL):** `mod` SHALL implement glulxe's remainder exactly: divisor made positive (magnitude), the result's sign follows the dividend; a `0` divisor SHALL raise "Division by zero doing remainder." and `0x80000000 / -1` SHALL raise "Division overflow doing remainder." [exec.c op_mod]
 - **R-6 (SHALL):** `shiftl`/`ushiftr` SHALL return `0` when the shift count is `< 0` or `>= 32`, else the 32-bit logical shift; `sshiftr` SHALL return `0xFFFFFFFF` when the count is `< 0` or `>= 32` and the sign bit is set (else `0`), and otherwise the arithmetic (sign-replicating) right shift. [exec.c shift cases]
 
 ## 8. Cost Frame
 
 - **SC-1** — acting costs reading one file; skipping it accepts a family that writes to `MachineState` (breaks the router's single store).
 - **SC-2** — acting costs one golden-vector run; skipping it leaves the negative div/mod semantics unverified — the most likely silent-divergence spot.
-- **SC-3** — acting costs three fatal-path assertions; skipping it accepts a port that returns garbage on division by zero.
+- **SC-3** — acting costs four fatal-path assertions; skipping it accepts a port that returns garbage on division by zero.
 - **SC-4** — acting costs four shift-edge assertions; skipping it accepts wrong shift-by->=32 behavior.
 - **SC-5** — acting costs one grep; skipping it accepts re-inlined masking that drifts from the single `mask32`.
 
@@ -54,10 +54,10 @@ Umbrella source (inform7-godot#17): the Arithmetic/logic family row (13 opcodes 
 | ID | Criterion | Class | Instrument |
 |----|-----------|-------|------------|
 | SC-1 | `vm/ArithmeticOps.gd` is a `RefCounted` with 13 named methods (no `MachineState` write in any). | structural | Read the file; assert class declaration, the 13 method names, and no `MachineState`/`store_operand` write. |
-| SC-2 | Every opcode's result matches the reference for a named input set, including the negative div/mod cases. | behavioral | A golden-vector harness (parent `scripts/godot.sh`) asserts each opcode's operand → result against the `exec.c` semantics: e.g. `add(0x7FFFFFFF,1)==0x80000000`, `div(-7,2)==-3`, `div(7,-2)==-3`, `mod(-7,2)==-1`, `mod(7,-2)==1`, `neg(0)==0`, `sshiftr(0x80000000,1)==0xC0000000`. |
-| SC-3 | Division/remainder fatal cases are raised, not silently wrong. | behavioral | The harness asserts `div(x,0)`, `mod(x,0)`, and `div(0x80000000,-1)` produce the fatal error, not a value. |
+| SC-2 | Every opcode's result matches the reference for a named input set, including the negative div/mod and 32-bit-overflow cases. | behavioral | A golden-vector harness (parent `scripts/godot.sh`) asserts each opcode's operand → result against the `exec.c` semantics: e.g. `add(0x7FFFFFFF,1)==0x80000000`, `add(0xFFFFFFFF,1)==0`, `mul(0x10000,0x10000)==0`, `div(-7,2)==-3`, `div(7,-2)==-3`, `mod(-7,2)==-1`, `mod(7,-2)==1`, `neg(0)==0`, `sshiftr(0x80000000,1)==0xC0000000`. |
+| SC-3 | Division/remainder fatal cases are raised with the exact messages, not silently wrong. | behavioral | The harness asserts `div(x,0)` → "Division by zero.", `mod(x,0)` → "Division by zero doing remainder.", `div(0x80000000,-1)` → "Division overflow.", `mod(0x80000000,-1)` → "Division overflow doing remainder." |
 | SC-4 | Shift edge cases hold: counts `< 0` or `>= 32` behave per R-6. | behavioral | The harness asserts `shiftl(a,-1)==0`, `shiftl(a,32)==0`, `ushiftr(a,32)==0`, `sshiftr(0x80000000,32)==0xFFFFFFFF`, `sshiftr(0x7FFFFFFF,32)==0`. |
-| SC-5 | Masking is single-sourced: the 13 methods use `mask32`; no `& 0xFFFFFFFF` literal in the family. | structural | Grep `vm/ArithmeticOps.gd` for `0xFFFFFFFF`; assert it appears only via the `mask32` helper reference. |
+| SC-5 | Masking is single-sourced: each of the 13 methods' return path invokes `mask32`; no `& 0xFFFFFFFF` literal in the family. | structural | Read `vm/ArithmeticOps.gd`; assert each method's return expression routes through `mask32`, and grep for `0xFFFFFFFF` asserting it appears only inside the `mask32` helper definition. |
 
 > Full spec and plan artifacts: https://github.com/michael-conrad/inform7-godot/tree/issues-data/19/
 > Artifacts pointer (AI-facing, branch-relative): `19/` on the `issues-data` branch.

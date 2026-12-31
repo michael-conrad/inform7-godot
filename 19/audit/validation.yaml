@@ -1,0 +1,22 @@
+spec:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/19/spec.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "cross-reference sufficiency / fabricated claim"
+        classification: finding
+        detail: "R-5 and Edge Cases attributed div's fatal messages ('Division by zero.' / 'Division overflow.') to mod, but exec.c op_mod emits distinct messages 'Division by zero doing remainder.' / 'Division overflow doing remainder.'; the port's acceptance is a bit-identical transcript diff, so the exact string is observable behavior."
+        remediation: "R-5 and the Edge Cases table now pin mod's distinct messages; SC-3 instrument rewritten to assert all four exact messages (div and mod, zero and overflow)."
+      - class: "incapable instrument / gap analysis"
+        classification: finding
+        detail: "R-2's 'masked via mask32, no re-inline' was verified only by SC-5's grep for a 0xFFFFFFFF literal, which cannot detect an unmasked 64-bit return (no literal present); SC-2's vectors never exceed 32 bits, so no criterion exercised the 32-bit overflow the spec itself calls a sharpest trap."
+        remediation: "SC-5 instrument strengthened to read each of the 13 methods' return path and assert it routes through mask32; SC-2 extended with masking-overflow vectors add(0xFFFFFFFF,1)==0 and mul(0x10000,0x10000)==0."
+      - class: "factual defect (misstated fact)"
+        classification: finding
+        detail: "Problem Statement recorded the family as contiguous '0x10-0x1E' (15 values) though 0x16/0x17 are undefined (op_neg is 0x15, op_bitand 0x18), contradicting the stated count of 13."
+        remediation: "Range corrected to '0x10-0x15 and 0x18-0x1E'."
+    checks-affirmative:
+      - "repo-boundary containment: scope (vm/ArithmeticOps.gd, submodule) coincides with home (.issues/19); parent scripts/godot.sh is the sanctioned execution surface, not a scope expansion"
+      - "preservation: methods-must-not-write-MachineState preserved by SC-1 and the seams exclusion"
+      - "traceability both directions, causal sufficiency, problem fit, internal contradiction, escape hatches, decomposition, safety, layout conformance all clean"
