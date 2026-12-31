@@ -26,3 +26,10 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings; all three round-1 findings verifiably fixed; all 13 opcodes enumerated and semantics verified verbatim against exec.c (div truncating-toward-zero, mod dividend-signed, fatal strings, shift <0/>=32, neg(0)==0, sshiftr(0x80000000,1)==0xC0000000); operand lists match (11 LLS + 2 LS); traceability no orphans; negation + preservation affirmative; repo-boundary containment holds"
+  - unit: plan
+    round: 1
+    date: 2026-12-31
+    artifact: ".issues/19/plan.md"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; clean exit (fresh-context dispatch, first round). Reading points accepted: I-5 SC-5 zero-literal delegation reading (only umbrella-R-7-compliant shape; cross-file grep state verified live); I-1 sshiftr mechanism (exec.c 217-227 verified; GDScript 64-bit sign-extended shift on the signed-32 view + mask32 correct); I-1 registration ground (spec approach + umbrella family row: the R-1 class's integration half; stopped-check is exec.c fatal semantics at the integration point). Current-state claims verified live (PR #29 merged; families carries only 0x110/0x111; no ArithmeticOps.gd on trunk; canonical mask32; _op_random/_on_store_fatal precedents). All instruments runnable; every RED able to fail; all vectors re-verified against exec.c (four div arms, four mod arms, fatal checks on the unsigned/signed view, shift edges). Structure conformant (eight sections, six fields per item, deferrals routed); coverage SC-1..SC-5 <-> I-1..I-5 both directions, no orphans."
