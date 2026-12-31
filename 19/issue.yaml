@@ -1,0 +1,9 @@
+title: 'Spec: M1 Arithmetic/logic — 13 opcodes (add…ushiftr), 32-bit masking, signed
+  div/mod'
+status: open
+labels:
+- needs-approval
+- pipeline-active
+body: ''
+created_at: '2026-12-31T00:40:51+00:00'
+updated_at: '2026-12-31T00:40:51+00:00'
