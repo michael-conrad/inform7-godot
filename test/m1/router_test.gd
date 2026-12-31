@@ -91,8 +91,13 @@ func _initialize() -> void:
 	_check("pushed value 16 at stackptr 0x80", _stk_word(vm, 0x80) == 16)
 	_check("stackptr advanced by 4", vm.state.stackptr == 0x84)
 
-	# --- SC-5 leg 3: unregistered opcode is fatal (no family registered).
+	# --- SC-5 leg 3: unregistered opcode is fatal (no family handler). The
+	# arithmetic family (inform7-godot#19) registers the 0x10 row in the delivered
+	# composition, so the leg fabricates the state it tests — the harness-
+	# controlled registry with the handler removed (its injected-handler
+	# capability; inform7-godot#19 plan amendment, 2026-12-31).
 	vm = _fab_vm()
+	vm.families.erase(0x10)
 	ran = vm._execute_instruction()
 	_check("unregistered opcode stops the machine", ran == false and vm.stopped)
 	_check("fatal surfaced with the opcode name", fatals.size() == 1 and str(fatals[0]).contains("00000010"))

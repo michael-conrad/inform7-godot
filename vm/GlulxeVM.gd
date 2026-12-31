@@ -29,6 +29,7 @@ const MachineState := preload("res://addons/glulxe_gd/vm/MachineState.gd")
 const OperandTable := preload("res://addons/glulxe_gd/vm/OperandTable.gd")
 const StoreTarget := preload("res://addons/glulxe_gd/vm/StoreTarget.gd")
 const GlulxRNG := preload("res://addons/glulxe_gd/vm/GlulxRNG.gd")
+const ArithmeticOps := preload("res://addons/glulxe_gd/vm/ArithmeticOps.gd")
 
 ## modeform values as operand.c defines them (glulxe.h 164-165).
 const MODEFORM_LOAD := 1
@@ -41,6 +42,10 @@ var glk: GlkShim
 
 ## The StoreTarget collaborator — the single store_operand implementation.
 var store: StoreTarget = null
+
+## The Arithmetic/logic family (inform7-godot#19) — pure value methods; the
+## router applies the Store operand; the class's fatal signal surfaces here.
+var arith: ArithmeticOps = null
 
 ## The RNG engine (inform7-godot#11's GlulxRNG) — op_random/op_setrandom
 ## dispatch to it; no RNG algorithm exists in this file.
@@ -74,10 +79,29 @@ func _init() -> void:
 	store = StoreTarget.new(state)
 	store.fatal.connect(_on_store_fatal)
 	rng = GlulxRNG.new()
+	arith = ArithmeticOps.new(state.mem)
+	# The family surfaces div/mod fatals through its signal (StoreTarget
+	# precedent); the forwarder is the shared fatal surface.
+	arith.fatal.connect(_on_store_fatal)
 	# RNG wiring (#18 R-5): op_random/op_setrandom dispatch to the delivered
 	# engine; every other opcode registers with its family sub-spec.
 	register(0x110, _op_random)
 	register(0x111, _op_setrandom)
+	# The 13 arithmetic/logic family rows (inform7-godot#19): the wrappers
+	# unpack the Load array onto the named methods (the _op_random precedent).
+	register(0x10, _op_add)
+	register(0x11, _op_sub)
+	register(0x12, _op_mul)
+	register(0x13, _op_div)
+	register(0x14, _op_mod)
+	register(0x15, _op_neg)
+	register(0x18, _op_bitand)
+	register(0x19, _op_bitor)
+	register(0x1A, _op_bitxor)
+	register(0x1B, _op_bitnot)
+	register(0x1C, _op_shiftl)
+	register(0x1D, _op_sshiftr)
+	register(0x1E, _op_ushiftr)
 
 # Header field addresses (Spec §1.4).
 const H_MAGIC := 0
@@ -186,6 +210,11 @@ func _execute_instruction() -> bool:
 		_fatal("Illegal or unimplemented opcode: %08X" % opcode)
 		return false
 	var returns: Variant = handler.call(args.loads)
+	# C parity: a handler-raised fatal (e.g. an op_div overflow) ends execution
+	# before any Store operand is applied — exec.c's fatal_error returns, never
+	# stores.
+	if stopped:
+		return false
 	var stores: Array = args.stores
 	if stores.is_empty():
 		return true
@@ -230,6 +259,62 @@ func _op_random(loads: Array) -> int:
 ## Seed 0 passes through as native entropy — never fixed toward determinism.
 func _op_setrandom(loads: Array) -> void:
 	rng.set_seed(loads[0])
+
+
+## The 13 arithmetic/logic wrappers (inform7-godot#19): each unpacks the fetched
+## Load values onto the family class's named method and returns the masked
+## result; the router applies the row's Store operand (the value/side-effect
+## split is the operand table's, umbrella R-5).
+func _op_add(loads: Array) -> int:
+	return arith.add(loads[0], loads[1])
+
+
+func _op_sub(loads: Array) -> int:
+	return arith.sub(loads[0], loads[1])
+
+
+func _op_mul(loads: Array) -> int:
+	return arith.mul(loads[0], loads[1])
+
+
+func _op_div(loads: Array) -> int:
+	return arith.div(loads[0], loads[1])
+
+
+func _op_mod(loads: Array) -> int:
+	return arith.mod(loads[0], loads[1])
+
+
+func _op_neg(loads: Array) -> int:
+	return arith.neg(loads[0])
+
+
+func _op_bitand(loads: Array) -> int:
+	return arith.bitand(loads[0], loads[1])
+
+
+func _op_bitor(loads: Array) -> int:
+	return arith.bitor(loads[0], loads[1])
+
+
+func _op_bitxor(loads: Array) -> int:
+	return arith.bitxor(loads[0], loads[1])
+
+
+func _op_bitnot(loads: Array) -> int:
+	return arith.bitnot(loads[0])
+
+
+func _op_shiftl(loads: Array) -> int:
+	return arith.shiftl(loads[0], loads[1])
+
+
+func _op_sshiftr(loads: Array) -> int:
+	return arith.sshiftr(loads[0], loads[1])
+
+
+func _op_ushiftr(loads: Array) -> int:
+	return arith.ushiftr(loads[0], loads[1])
 
 
 ## The composition root's fatal surface: stop + surface (C fatal_error parity).
