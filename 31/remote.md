@@ -20,10 +20,11 @@ gap between "what works" and "what a consumer can discover works" is widening.
 agent-managed, direct-commit, derived view. Its first concrete page is an opcode
 reference — all 150 opcodes, each with name, hex, description, and implementation
 status — derived from the in-tree source of truth (`reference/upstream/opcodes.h` for
-names/hex, `vm/GlulxeVM.gd` + `docs/roadmap/` for status), plus agent-determined
-consumer-facing descriptions. The submodule's root `AGENTS.md` gains the evergreen duty:
-the agent owns freshness and refreshes derived wiki pages by direct commit whenever
-in-tree source changes. No in-tree source-of-truth file is modified by this work.
+names/hex, the `vm/GlulxeVM.gd` family registry for the implemented/not-implemented
+status), plus agent-determined consumer-facing descriptions. The submodule's root
+`AGENTS.md` gains the evergreen duty: the agent owns freshness and refreshes derived
+wiki pages by direct commit whenever in-tree source changes. No in-tree source-of-truth
+file is modified by this work.
 
 **Alternatives Considered & Why Discarded:**
 - *In-tree `docs/opcodes.md` (PR-gated).* Discarded: the developer explicitly chose
@@ -87,13 +88,17 @@ in-tree source changes. No in-tree source-of-truth file is modified by this work
   each row SHALL carry a name, hex value, description, and implementation status.
 - **R-3.** Opcode names and hex values SHALL derive from `reference/upstream/opcodes.h`
   (the vendored ground truth); the table SHALL NOT hand-author names or hex values.
-- **R-4.** Each opcode's implementation status SHALL derive from the current in-tree
-  state — the `vm/GlulxeVM.gd` family registry (`register(0x…)` calls) and
-  `docs/roadmap/` — and SHALL be current at delivery. The wiki SHALL NOT be an
-  independently-edited second source of truth for status.
+- **R-4.** Each opcode's implementation status SHALL derive from the in-tree
+  `vm/GlulxeVM.gd` family registry alone: an opcode with a `register(0x…)` call SHALL
+  read "implemented", and an opcode without one SHALL read "not implemented". Status
+  SHALL be current at delivery. The wiki SHALL NOT be an independently-edited second
+  source of truth for status.
 - **R-5.** Opcode descriptions SHALL be agent-determined consumer-facing prose, each
   carrying a cited basis (Glulx spec / glulxe source / a recorded derivation note);
-  descriptions SHALL NOT be invented with no source.
+  descriptions SHALL NOT be invented with no source. Any optional consumer-facing
+  annotation beyond name/hex/description/status — such as a milestone disposition — is
+  agent-determined and SHALL carry the same cited basis; it is never a verified field
+  and never the status column.
 - **R-6.** The wiki SHALL be direct-commit with a single branch and no merge workflow;
   the wiki SHALL NOT use branches or pull requests.
 - **R-7.** The wiki structure SHALL be stable for both agent and human consumption:
@@ -123,7 +128,7 @@ in-tree source changes. No in-tree source-of-truth file is modified by this work
 |---|---|---|---|
 | SC-1 | The `inform7-godot` GitHub wiki exists and renders a consumer-facing Home page with navigation. | structural | `gh api repos/michael-conrad/inform7-godot --jq .has_wiki` returns `true`; a checkout of `inform7-godot.wiki.git` contains a `Home.*` page and a `_Sidebar.*` navigation file. |
 | SC-2 | The opcode reference lists exactly 150 opcodes, each row carrying non-empty name, hex, description, and status; the (name, hex) set equals `reference/upstream/opcodes.h`'s 150 definitions. | structural | Read the wiki's opcode page; count rows = 150; every row has all four fields non-empty; compare the parsed (name, hex) multiset against the parsed `opcodes.h` `#define op_… (0x…)` set — zero differences. |
-| SC-3 | Every opcode's status matches current in-tree state at delivery: opcodes wired in `vm/GlulxeVM.gd`'s `register(0x…)` calls read "implemented"; unwired ones read per their roadmap milestone. | structural | Extract the implemented-opcode set from `vm/GlulxeVM.gd` `register(0x…)` lines and roadmap statuses; compare against the wiki's status column — zero mismatches at delivery. |
+| SC-3 | Every opcode's status is derived from the registry: the set of opcodes reading "implemented" equals exactly the set of `register(0x…)` values in `vm/GlulxeVM.gd`, and every other opcode reads "not implemented". | structural | Extract the registered hex values from `vm/GlulxeVM.gd` `register(0x…)` lines; compare against the wiki's status column — the "implemented" set equals the registered set, and the remaining 150-minus-registered opcodes read "not implemented", zero mismatches at delivery. |
 | SC-4 | Every opcode description carries a cited basis; no description is unsourced. | structural | Read the wiki's opcode page; each description row carries a source citation (Glulx spec / glulxe source / recorded derivation note); zero uncited descriptions. |
 | SC-5 | The wiki checkout holds a single branch — direct-commit with no feature branches. | structural | `git -C <wiki-checkout> branch -a` lists only the default branch; no other branches exist. |
 | SC-6 | Stable structure is documented and applied: the opcode-table column schema is fixed and stated on the page, page names and headings are stable, and the sidebar links the pages. | structural | Read the wiki's `_Sidebar.*` and the opcode page; the schema is documented (a fixed column order/heading), page names are stable, and navigation resolves. |
