@@ -6,4 +6,5 @@ labels:
 - pipeline-active
 body: ''
 created_at: '2026-12-31T00:38:31+00:00'
-updated_at: '2026-12-31T00:38:31+00:00'
+updated_at: '2026-12-31T00:38:32+00:00'
+remote_url: https://github.com/michael-conrad/inform7-godot/issues/18
