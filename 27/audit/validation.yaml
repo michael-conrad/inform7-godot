@@ -19,3 +19,20 @@ spec:
       - "umbrella agreement verified: quit/verify/restart row (0x120-0x122 → vm/ControlOps.gd) + dependency order item (10); opcodes.h 79-81 confirmed"
       - "dependency rows agree with on-disk records (#18 round-4 PASS, #17 PASS, #28 filed); M3 marker carries its tracked umbrella item"
     notes: "both findings remediated in place 2026-12-30 (verify 0/1 semantics; restart RNG parity) — round 2 runs on the revised text"
+  - round: 2
+    date: 2026-12-31
+    artifact: ".issues/27/spec.md (revised after round 1)"
+    verdict: FAIL
+    findings:
+      - class: "cross-reference sufficiency / factual misstatement (universal 'start-up-only' wording)"
+        classification: finding
+        detail: "The round-1 remediation inverted the RNG claims into false universals ('glulx_setrandom runs only at interpreter start-up'; 'set_seed path stays start-up-only'; 'only interpreter start-up does'): glulx_setrandom has exactly two call sites — main.c:54 (start-up) and exec.c:674 (op_setrandom runtime re-seed) — and #18 R-5/SC-6/SC-10 wires op_setrandom → set_seed as a runtime path, so 'start-up-only' collides with both the reference and the sibling spec. The core round-1 fix (no re-seed across restart; vm_restart performs no RNG call) was verified correct."
+        remediation: "All four passages scoped to the actual grounds: restart introduces no set_seed call; start-up seeding (main.c:54) and op_setrandom (exec.c:674) are the reference's only re-seed paths and neither is a restart effect; #18's runtime op_setrandom wiring unaffected."
+      - class: "layout non-conformance (missing §7 row)"
+        classification: finding
+        detail: "R-2/§2 cite main.c as the load-bearing parity source but §7 had no main.c row."
+        remediation: "§7 row added (glulx_setrandom placement, main.c line 54 + exec.c line 674, read 2026-12-31)."
+    checks-affirmative:
+      - "round-1 finding 1 verified fixed in all four places and agreeing with serial.c 1355-1399 / exec.c 677-680"
+      - "umbrella agreement (0x120-0x122 → vm/ControlOps.gd, item 10), dependency rows vs on-disk records, deferral markers, negative-space, containment, omission, traceability, decomposition all clean"
+    notes: "both findings remediated in place 2026-12-31 (scoped RNG claims; main.c/exec.c §7 row added) — round 3 runs on the revised text"

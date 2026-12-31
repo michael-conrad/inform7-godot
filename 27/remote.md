@@ -22,12 +22,12 @@ Umbrella source (inform7-godot#17): Quit/verify/restart family row (3 opcodes �
 ## 2. Not Included
 
 - Save/restore/undo (`op_save` … `op_discardundo`) — M3.
-- `op_restart`'s RNG interaction is excluded as change-free: the reference leaves RNG state untouched across restart — `vm_restart` (vm.c) clears the heap, resets memory and registers, and does not re-seed; `glulx_setrandom` runs only at interpreter start-up (main.c, before `setup_vm`). The port preserves that (no re-seed on restart; `GlulxRNG`'s `set_seed` path stays start-up-only, inform7-godot#11).
+- `op_restart`'s RNG interaction is excluded as change-free: the reference leaves RNG state untouched across restart — `vm_restart` (vm.c) clears the heap, resets memory and registers, and performs no RNG call. The interpreter's own seed call happens once at start-up (main.c:54, before `setup_vm`); the reference's runtime re-seed path is `op_setrandom` (exec.c:674), preserved in the port by the #18 wiring (`op_setrandom` → `GlulxRNG.set_seed`, inform7-godot#11/#18). The port keeps all three facts: restart introduces no `set_seed` call.
 
 ## 3. Requirements
 
 - **R-1 (SHALL):** `vm/ControlOps.gd` SHALL be a `RefCounted` exposing `quit`, `verify`, `restart`. [developer "classes"]
-- **R-2 (SHALL):** `quit` SHALL set the execution-done flag (terminate the event loop); `verify` SHALL port `perform_verify()` (serial.c) and return its result — 0 when the re-computed sum matches the header checksum (and the file length is a 256-byte multiple with the header readable), 1 on mismatch, malformed file, or read failure — NOT the checksum value itself; `restart` SHALL call the reference `vm_restart` reset (heap clear, memory reset to `origendmem`, gamefile reload, register reset) and SHALL NOT re-seed the RNG (start-up-only in the reference). [exec.c op_quit/op_verify/op_restart; serial.c perform_verify (lines 1355–1399); vm.c vm_restart; main.c glulx_setrandom placement]
+- **R-2 (SHALL):** `quit` SHALL set the execution-done flag (terminate the event loop); `verify` SHALL port `perform_verify()` (serial.c) and return its result — 0 when the re-computed sum matches the header checksum (and the file length is a 256-byte multiple with the header readable), 1 on mismatch, malformed file, or read failure — NOT the checksum value itself; `restart` SHALL call the reference `vm_restart` reset (heap clear, memory reset to `origendmem`, gamefile reload, register reset) and SHALL NOT re-seed the RNG across restart (`vm_restart` performs no RNG call; the reference's re-seed paths are interpreter start-up, main.c:54, and `op_setrandom` dispatch, exec.c:674 — neither is a restart effect). [exec.c op_quit/op_verify/op_restart; serial.c perform_verify (lines 1355–1399); vm.c vm_restart; main.c glulx_setrandom placement]
 
 ## 8. Cost Frame
 

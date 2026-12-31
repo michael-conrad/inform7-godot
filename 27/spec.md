@@ -22,12 +22,12 @@ Umbrella source (inform7-godot#17): Quit/verify/restart family row (3 opcodes �
 ## 2. Not Included
 
 - Save/restore/undo (`op_save` … `op_discardundo`) — M3.
-- `op_restart`'s RNG interaction is excluded as change-free: the reference leaves RNG state untouched across restart — `vm_restart` (vm.c) clears the heap, resets memory and registers, and does not re-seed; `glulx_setrandom` runs only at interpreter start-up (main.c, before `setup_vm`). The port preserves that (no re-seed on restart; `GlulxRNG`'s `set_seed` path stays start-up-only, inform7-godot#11).
+- `op_restart`'s RNG interaction is excluded as change-free: the reference leaves RNG state untouched across restart — `vm_restart` (vm.c) clears the heap, resets memory and registers, and performs no RNG call. The interpreter's own seed call happens once at start-up (main.c:54, before `setup_vm`); the reference's runtime re-seed path is `op_setrandom` (exec.c:674), preserved in the port by the #18 wiring (`op_setrandom` → `GlulxRNG.set_seed`, inform7-godot#11/#18). The port keeps all three facts: restart introduces no `set_seed` call.
 
 ## 3. Requirements
 
 - **R-1 (SHALL):** `vm/ControlOps.gd` SHALL be a `RefCounted` exposing `quit`, `verify`, `restart`. [developer "classes"]
-- **R-2 (SHALL):** `quit` SHALL set the execution-done flag (terminate the event loop); `verify` SHALL port `perform_verify()` (serial.c) and return its result — 0 when the re-computed sum matches the header checksum (and the file length is a 256-byte multiple with the header readable), 1 on mismatch, malformed file, or read failure — NOT the checksum value itself; `restart` SHALL call the reference `vm_restart` reset (heap clear, memory reset to `origendmem`, gamefile reload, register reset) and SHALL NOT re-seed the RNG (start-up-only in the reference). [exec.c op_quit/op_verify/op_restart; serial.c perform_verify (lines 1355–1399); vm.c vm_restart; main.c glulx_setrandom placement]
+- **R-2 (SHALL):** `quit` SHALL set the execution-done flag (terminate the event loop); `verify` SHALL port `perform_verify()` (serial.c) and return its result — 0 when the re-computed sum matches the header checksum (and the file length is a 256-byte multiple with the header readable), 1 on mismatch, malformed file, or read failure — NOT the checksum value itself; `restart` SHALL call the reference `vm_restart` reset (heap clear, memory reset to `origendmem`, gamefile reload, register reset) and SHALL NOT re-seed the RNG across restart (`vm_restart` performs no RNG call; the reference's re-seed paths are interpreter start-up, main.c:54, and `op_setrandom` dispatch, exec.c:674 — neither is a restart effect). [exec.c op_quit/op_verify/op_restart; serial.c perform_verify (lines 1355–1399); vm.c vm_restart; main.c glulx_setrandom placement]
 
 ## 4. Success criteria
 
@@ -60,6 +60,7 @@ Umbrella source (inform7-godot#17): Quit/verify/restart family row (3 opcodes �
 | quit/verify/restart dispatch | code | `.tools/ref-terp/src/glulxe/exec.c` | read 2026-12-30 |
 | perform_verify | code | `.tools/ref-terp/src/glulxe/serial.c` (lines 1355–1399 — returns 0/1, never the checksum value) | read 2026-12-30 |
 | vm_restart | code | `.tools/ref-terp/src/glulxe/vm.c` (no RNG call — the reset does not re-seed) | read 2026-12-30 |
+| glulx_setrandom placement (start-up seed + op_setrandom runtime re-seed paths) | code | `.tools/ref-terp/src/glulxe/main.c` (line 54, before `setup_vm`), `exec.c` (line 674) | read 2026-12-31 — exactly two call sites; neither is a restart effect |
 
 ## 8. Cost Frame
 
@@ -71,7 +72,7 @@ Umbrella source (inform7-godot#17): Quit/verify/restart family row (3 opcodes �
 | Condition | Expected behavior |
 |-----------|-------------------|
 | `verify` on a modified (corrupt) story | Stored value `1` — the reference's mismatch/malformed-file/read-failure result (`perform_verify` returns 1, never the checksum). |
-| `restart` during a run | VM state (pc, stack, memory) resets to the post-`load_story` initial state; RNG state is left untouched (no re-seed — `vm_restart` does not touch the RNG, only interpreter start-up does). |
+| `restart` during a run | VM state (pc, stack, memory) resets to the post-`load_story` initial state; RNG state is left untouched (`vm_restart` performs no RNG call — start-up seeding and `op_setrandom` are the reference's only re-seed paths, and neither is a restart effect). |
 | `quit` at the outermost frame | `done_executing = TRUE` — the event loop exits cleanly. |
 
 ## 10. Completion gate
