@@ -4,8 +4,8 @@ extends RefCounted
 ## Upstream: https://github.com/erkyrath/glulxe (MIT). THIS IS THE PORT TARGET, file map:
 ##   main.c 212   -> _init/_load story file
 ##   vm.c 418     -> setup/restart/_change_memsize
-##   exec.c 1373  -> _execute_loop(): while running: opcode dispatch (match)
-##   operand.c 693-> _parse_operands/_store_operand (4 dest modes)
+##   exec.c 1373  -> _execute_loop(): the thin router (decode -> fetch -> dispatch -> store)
+##   operand.c 693-> _parse_operands (this file) + vm/StoreTarget.gd (4 dest modes)
 ##   funcs.c 312  -> call frames / call stubs
 ##   heap.c 481   -> VM-internal allocator (block chain lives IN VM memory)
 ##   string.c 893 -> _decode_string / string printing (compressed table forms)
@@ -16,34 +16,68 @@ extends RefCounted
 ##   osdepend.c (RNG part) -> vm/GlulxRNG.gd: glulx_setrandom/glulx_random, xoshiro128** engine + detstate
 ##   accel.c/float.c/debugger.c/profile.c/platform glue (osdepend.c minus RNG) -> skipped or deferred (see docs/spec/glulxe-port-notes.md)
 ##
-## State (glulxe.h globals) -> members: pc, prevpc, stackptr, frameptr, valstackbase,
-## localsbase, endmem, ramstart, endgamefile, stacksize, stringtable, protectstart/end.
+## Composition shape (inform7-godot#17 R-3..R-7, #18): this class is the composition
+## root + router + event loop; the VM state registers live on the thin mutable
+## MachineState record (state); the file-format fields (Spec 3.1.3 §1.4) stay here.
 
 signal quit()
 
-const GlulxMemory := preload("res://addons/glulxe_gd/vm/GlulxMemory.gd")
+signal fatal(message: String)
 
-var mem: GlulxMemory = GlulxMemory.new()
+const GlulxMemory := preload("res://addons/glulxe_gd/vm/GlulxMemory.gd")
+const MachineState := preload("res://addons/glulxe_gd/vm/MachineState.gd")
+const OperandTable := preload("res://addons/glulxe_gd/vm/OperandTable.gd")
+const StoreTarget := preload("res://addons/glulxe_gd/vm/StoreTarget.gd")
+const GlulxRNG := preload("res://addons/glulxe_gd/vm/GlulxRNG.gd")
+
+## modeform values as operand.c defines them (glulxe.h 164-165).
+const MODEFORM_LOAD := 1
+const MODEFORM_STORE := 2
+
+## The thin mutable VM state record — single home of the execution registers,
+## the stack plane, the call-stub stack, and the GlulxMemory reference.
+var state: MachineState = MachineState.new()
 var glk: GlkShim
 
-# VM-visible machine state (byte addresses, all 32-bit masked)
-var pc: int = 0
-var prevpc: int = 0
-var stackptr: int = 0
-var frameptr: int = 0
-var valstackbase: int = 0
-var localsbase: int = 0
-var endmem: int = 0
-var stacksize: int = 0
+## The StoreTarget collaborator — the single store_operand implementation.
+var store: StoreTarget = null
 
-# M0 header state (Glulx Spec 3.1.3 §1.4 — nine 32-bit big-endian fields at 0–35).
+## The RNG engine (inform7-godot#11's GlulxRNG) — op_random/op_setrandom
+## dispatch to it; no RNG algorithm exists in this file.
+var rng: GlulxRNG = null
+
+## The family registry: opcode -> Callable(handler). A handler takes the ordered
+## Load values as one Array and returns an Array (one value per Store operand, in
+## operand order) — or a single value when there is exactly one Store operand, or
+## nothing when the opcode's row carries no Store form. Family registrations land
+## with the family sub-specs (umbrella items 2-10); an unregistered opcode is
+## fatal (the C switch-default / NULL-row parity), never silently skipped.
+var families: Dictionary = {}
+
+## Fatal model (the C fatal_error analogue for this unit): the loop stops, the
+## message is pushed and surfaced through the fatal signal. The VM-level exit
+## contract is the integration sub-spec's (#18 plan deferral).
+var stopped: bool = false
+
+# M0 header state (Glulx Spec 3.1.3 §1.4 — file-format commit facts; not the
+# R-1 register set, which lives on `state`).
 var magic: int = 0
 var version: int = 0
-var ramstart: int = 0
-var extstart: int = 0
 var startfunc: int = 0
 var decodingtbl: int = 0
 var checksum: int = 0
+
+func _init() -> void:
+	# Composition root wiring: the collaborators are injected here, never
+	# constructed inside MachineState.
+	state.mem = GlulxMemory.new()
+	store = StoreTarget.new(state)
+	store.fatal.connect(_on_store_fatal)
+	rng = GlulxRNG.new()
+	# RNG wiring (#18 R-5): op_random/op_setrandom dispatch to the delivered
+	# engine; every other opcode registers with its family sub-spec.
+	register(0x110, _op_random)
+	register(0x111, _op_setrandom)
 
 # Header field addresses (Spec §1.4).
 const H_MAGIC := 0
@@ -66,7 +100,7 @@ func load_story(bytes: PackedByteArray) -> bool:
 	var src: GlulxMemory = GlulxMemory.new()
 	src.mem = bytes.duplicate()
 	# R-1: the nine header fields extract through GlulxMemory's big-endian accessors;
-	# they commit to the named VM state members only after validation passes, so a
+	# they commit to the named state members only after validation passes, so a
 	# rejected load leaves the VM's memory, pc, and stack state unchanged (R-3/R-4).
 	var l_magic := src.read4(H_MAGIC)
 	var l_version := src.read4(H_VERSION)
@@ -93,10 +127,10 @@ func load_story(bytes: PackedByteArray) -> bool:
 	# performed at load time.
 	var sum := 0
 	for a in range(36, l_extstart, 4):
-		sum = (sum + (src.mem[a] << 24 | src.mem[a + 1] << 16 | src.mem[a + 2] << 8 | src.mem[a + 3])) & 0xFFFFFFFF
+		sum = src.mask32(sum + (src.mem[a] << 24 | src.mem[a + 1] << 16 | src.mem[a + 2] << 8 | src.mem[a + 3]))
 	# Bytes 0..36 (the header minus the checksum field) participate too.
 	for a in range(0, 32, 4):
-		sum = (sum + (src.mem[a] << 24 | src.mem[a + 1] << 16 | src.mem[a + 2] << 8 | src.mem[a + 3])) & 0xFFFFFFFF
+		sum = src.mask32(sum + (src.mem[a] << 24 | src.mem[a + 1] << 16 | src.mem[a + 2] << 8 | src.mem[a + 3]))
 	if sum != l_checksum:
 		return false
 
@@ -104,25 +138,300 @@ func load_story(bytes: PackedByteArray) -> bool:
 	if l_ramstart < 0x100 or l_extstart < l_ramstart or l_endmem < l_extstart or l_stacksize < 0x100:
 		return false
 
-	# Success commit: the parsed fields land on the named VM state members and the
-	# stored initial image is placed (validation guards, landed in the following
-	# items, reject with unchanged state before this point).
+	# Success commit: the parsed fields land on their named members — the VM state
+	# registers on the MachineState record, the file-format facts on this class —
+	# and the stored initial image is placed (validation guards, landed in the
+	# following items, reject with unchanged state before this point).
 	src.mem.resize(l_endmem)  # PackedByteArray.resize zero-fills new bytes (Spec §1.2)
-	mem.mem = src.mem  # the VM's memory map is GlulxMemory's byte array
+	state.mem.mem = src.mem  # the VM's memory map is GlulxMemory's byte array
+	state.ramstart = l_ramstart
+	state.endgamefile = l_extstart
+	state.endmem = l_endmem
+	state.stacksize = l_stacksize
 	magic = l_magic
 	version = l_version
-	ramstart = l_ramstart
-	extstart = l_extstart
-	endmem = l_endmem
-	stacksize = l_stacksize
 	startfunc = l_startfunc
 	decodingtbl = l_decodingtbl
 	checksum = l_checksum
 	return true
 
 
-## The port of execute_loop(). In C this blocks inside glk_select(); here input events
-## arrive via await on the GlkShim signals, so the loop is async:
-##   while running: var ev = await glk.select(); _resume_after_event(ev)
+## The port of execute_loop() — the thin router (inform7-godot#17 R-3 / #18 R-4):
+## every instruction's decode → fetch → dispatch → store step delegates (operand
+## table, parse machinery, family registry, StoreTarget); the loop holds no opcode
+## arithmetic. The C loop blocks inside glk_select(); the async glk event surface
+## is the integration sub-spec's (#18 plan deferral) — this unit's tested contract
+## is the synchronous one-instruction path _execute_instruction().
 func _execute_loop() -> void:
-	push_error("GlulxeVM._execute_loop(): implement in M1 (no-I/O subset first)")
+	while not stopped:
+		if not _execute_instruction():
+			break
+
+
+## One instruction: decode → fetch → dispatch → store. Returns false when the
+## machine stopped (fatal or missing handler). SC-5's tested path.
+func _execute_instruction() -> bool:
+	var opcode: int = _read_opcode()
+	var row: Array = OperandTable.lookup(opcode)
+	if row.is_empty():
+		_fatal("Illegal opcode: %08X" % opcode)
+		return false
+	var args := _parse_arguments(row)
+	if args == null:
+		return false
+	var handler = families.get(opcode)
+	if handler == null:
+		# Not registered: the family sub-specs land in the umbrella's dependency
+		# order. C switch-default/NULL-row parity — fatal, never a silent skip.
+		_fatal("Illegal or unimplemented opcode: %08X" % opcode)
+		return false
+	var returns: Variant = handler.call(args.loads)
+	var stores: Array = args.stores
+	if stores.is_empty():
+		return true
+	if returns == null:
+		_fatal("Opcode %08X: handler returned no value for a Store operand." % opcode)
+		return false
+	var values: Array = returns as Array if returns is Array else [returns]
+	if values.size() != stores.size():
+		_fatal("Opcode %08X: %d store value(s) for %d store operand(s)."
+				% [opcode, values.size(), stores.size()])
+		return false
+	for i in range(stores.size()):
+		store.store_operand(stores[i][0], stores[i][1], values[i])
+		if stopped:
+			return false
+	return true
+
+
+func register(opcode: int, handler: Callable) -> void:
+	families[opcode] = handler
+
+
+## op_random (exec.c 663-672, verbatim): the range-reduced draw. Range 0 returns
+## the raw draw; a range >= 1 returns draw % range; a negative range returns
+## -(draw % -range). delegates every draw to GlulxRNG.next_u32().
+func _op_random(loads: Array) -> int:
+	# C: vals0 is a glsi32 — the 32-bit operand value reinterpreted as signed.
+	var vals0: int = state.mem.mask32(loads[0])
+	if vals0 >= 0x80000000:
+		vals0 -= 0x100000000
+	var value: int
+	if vals0 == 0:
+		value = rng.next_u32()
+	elif vals0 >= 1:
+		value = state.mem.mask32(rng.next_u32() % vals0)
+	else:
+		value = state.mem.mask32(-(rng.next_u32() % (-vals0)))
+	return value
+
+
+## op_setrandom (exec.c 673-675, verbatim): delegates the seed to GlulxRNG.
+## Seed 0 passes through as native entropy — never fixed toward determinism.
+func _op_setrandom(loads: Array) -> void:
+	rng.set_seed(loads[0])
+
+
+## The composition root's fatal surface: stop + surface (C fatal_error parity).
+func _fatal(message: String) -> void:
+	stopped = true
+	push_error(message)
+	fatal.emit(message)
+
+
+func _on_store_fatal(message: String) -> void:
+	_fatal(message)
+
+
+## The port of exec.c's opcode fetch (lines 54-78), verbatim: a first byte
+## < 0x80 is the opcode; a first byte in 0x80-0xBF is the two-byte form
+## ((b0 & 0x7F) << 8 | next byte); a first byte in 0xC0-0xFF is the four-byte
+## form ((b0 & 0x3F) << 24 | three more bytes). An undefined opcode number
+## takes the table-miss fatal path (C parity).
+func _read_opcode() -> int:
+	var first := state.mem.read1(state.pc)
+	state.pc += 1
+	if (first & 0x80) == 0:
+		return first
+	if (first & 0x40) != 0:
+		var opcode: int = state.mem.mask32(((first & 0x3F) << 24) \
+				| (state.mem.read1(state.pc) << 16) \
+				| (state.mem.read1(state.pc + 1) << 8) \
+				| state.mem.read1(state.pc + 2))
+		state.pc += 3
+		return opcode
+	var opcode2: int = state.mem.mask32(((first & 0x7F) << 8) | state.mem.read1(state.pc))
+	state.pc += 1
+	return opcode2
+
+
+## The port of operand.c parse_operands() (lines 353-597), verbatim: reads the
+## operand mode list (two modes per byte, low nibble first) and, per the row's
+## modeforms, fetches Load values or builds Store (desttype, destaddr) pairs.
+## Returns {loads: [...], stores: [[desttype, destaddr], ...]}, or null on fatal.
+func _parse_arguments(row: Array) -> Variant:
+	var loads: Array = []
+	var stores: Array = []
+	var numops: int = row[0]
+	var argsize: int = row[1]
+	var forms: Array = row[2]
+	var modeaddr: int = state.pc
+	var modeval: int = 0
+	state.pc += (numops + 1) / 2
+	for ix in range(numops):
+		var mode: int
+		if (ix & 1) == 0:
+			modeval = state.mem.read1(modeaddr)
+			mode = modeval & 0x0F
+		else:
+			mode = (modeval >> 4) & 0x0F
+			modeaddr += 1
+		if forms[ix] == MODEFORM_LOAD:
+			var value: Variant = _fetch_load_value(mode, argsize)
+			if value == null:
+				return null
+			loads.append(value)
+		else:
+			var dest: Variant = _parse_store_argument(mode)
+			if dest == null:
+				return null
+			stores.append(dest)
+	return {"loads": loads, "stores": stores}
+
+
+## The Load-operand fetch (operand.c lines 380-503), verbatim. Returns the
+## fetched 32-bit value, or null on fatal.
+func _fetch_load_value(mode: int, argsize: int) -> Variant:
+	var value: int = 0
+	match mode:
+		8:  # pop off stack
+			if state.stackptr < state.valstackbase + 4:
+				_fatal("Stack underflow in operand.")
+				return null
+			state.stackptr -= 4
+			value = _stk_read4(state.stackptr)
+		0:  # constant zero
+			value = 0
+		1:  # one-byte constant, sign-extended from 8 bits
+			var b1: int = state.mem.read1(state.pc)
+			value = (b1 - 0x100) if (b1 & 0x80) != 0 else b1
+			state.pc += 1
+		2:  # two-byte constant; first byte sign-extended, second not
+			var b2: int = state.mem.read1(state.pc)
+			var hi: int = (b2 - 0x100) if (b2 & 0x80) != 0 else b2
+			state.pc += 1
+			value = (hi << 8) | state.mem.read1(state.pc)
+			state.pc += 1
+		3:  # four-byte constant, not sign-extended
+			value = state.mem.read4(state.pc)
+			state.pc += 4
+		5, 6, 7, 13, 14, 15:  # main memory, one/two/four-byte address (RAM forms add ramstart)
+			value = _fetch_main_memory(mode, argsize)
+			if value == null:
+				return null
+		9, 10, 11:  # locals segment, one/two/four-byte address (absolute in the stack plane)
+			value = _fetch_local(mode, argsize)
+			if value == null:
+				return null
+		_:
+			_fatal("Unknown addressing mode in load operand.")
+			return null
+	return state.mem.mask32(value)
+
+
+## The main-memory Load legs (operand.c cases 5/6/7 and 13/14/15): the RAM forms
+## add ramstart; all read memory at the row's arg_size width.
+func _fetch_main_memory(mode: int, argsize: int) -> Variant:
+	var addr: int = _address_bytes(mode)
+	if mode >= 13:
+		addr = state.mem.mask32(addr + state.ramstart)
+	state.pc += _address_width(mode)
+	return _memory_read_width(addr, argsize)
+
+
+## Locals-load leg (operand.c cases 9/10/11): addr += localsbase; Stk-read at
+## the row's arg_size width.
+func _fetch_local(mode: int, argsize: int) -> Variant:
+	var addr: int = _address_bytes(mode) + state.localsbase
+	state.pc += _address_width(mode)
+	if argsize == 4:
+		return _stk_read4(addr)
+	if argsize == 2:
+		return _stk_read2(addr)
+	return _stk_read1(addr)
+
+
+## The Store (destination) operand parse (operand.c lines 504-597), verbatim:
+## returns [desttype, destaddr] — desttype 2 is localsbase-relative (StoreTarget
+## adds localsbase) — or null on fatal (constants in store mode are illegal).
+func _parse_store_argument(mode: int) -> Variant:
+	match mode:
+		0:  # discard value (desttype 0, destaddr carries nothing)
+			return [0, 0]
+		8:  # push on stack (desttype 3)
+			return [3, 0]
+		5, 6, 7, 13, 14, 15:  # main memory, one/two/four-byte address
+			var addr: int = _address_bytes(mode)
+			if mode >= 13:
+				addr = state.mem.mask32(addr + state.ramstart)
+			state.pc += _address_width(mode)
+			return [1, addr]
+		9, 10, 11:  # locals, one/two/four-byte address
+			var addr: int = _address_bytes(mode)
+			state.pc += _address_width(mode)
+			return [2, addr]
+		1, 2, 3:
+			_fatal("Constant addressing mode in store operand.")
+			return null
+		_:
+			_fatal("Unknown addressing mode in store operand.")
+			return null
+
+
+## Address-byte widths by mode group (operand.c).
+func _address_width(mode: int) -> int:
+	return 4 if (mode == 7 or mode == 11 or mode == 15) else (2 if (mode == 6 or mode == 10 or mode == 14) else 1)
+
+
+## The address constant carried in the operand bytes for a one/two/four-byte
+## address mode (the low bytes of the four-byte read are zero for 5/6/13/14).
+func _address_bytes(mode: int) -> int:
+	if mode == 5 or mode == 9 or mode == 13:
+		return state.mem.read1(state.pc)
+	if mode == 6 or mode == 10 or mode == 14:
+		return state.mem.read2(state.pc)
+	return state.mem.read4(state.pc)
+
+
+## Memory reads at arg_size width.
+func _memory_read_width(addr: int, argsize: int) -> Variant:
+	if addr + argsize > state.mem.mem.size():
+		_fatal("Main memory operand address out of range.")
+		return null
+	if argsize == 4:
+		return state.mem.read4(addr)
+	if argsize == 2:
+		return state.mem.read2(addr)
+	return state.mem.read1(addr)
+
+
+## The stack-plane reads — the Stk1/Stk2/Stk4 macros (big-endian, glulxe.h).
+func _stk_read1(addr: int) -> int:
+	return state.stack[addr]
+
+
+func _stk_read2(addr: int) -> int:
+	return (state.stack[addr] << 8) | state.stack[addr + 1]
+
+
+func _stk_read4(addr: int) -> int:
+	return (state.stack[addr] << 24) | (state.stack[addr + 1] << 16) \
+			| (state.stack[addr + 2] << 8) | state.stack[addr + 3]
+
+
+func _stk_read_width(addr: int, argsize: int) -> int:
+	if argsize == 4:
+		return _stk_read4(addr)
+	if argsize == 2:
+		return _stk_read2(addr)
+	return _stk_read1(addr)
