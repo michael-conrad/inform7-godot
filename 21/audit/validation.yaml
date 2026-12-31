@@ -42,3 +42,27 @@ spec:
       - "all five round-1 findings verifiably fixed (op_catch SL classification, catch branch, KDD #2, four-word stub + restoration, fatal-path SC coverage)"
       - "layout conformance, traceability 1:1, causal sufficiency, problem fit, decomposition, safety all clean"
       - "negative-space (negation + preservation) and repo-boundary containment hold"
+  - round: 3
+    date: 2026-12-30
+    artifact: ".issues/21/spec.md (revised after round 2)"
+    verdict: FAIL
+    findings:
+      - class: "fabricated claim (factual misstatement of reference behavior)"
+        classification: finding
+        detail: "R-2 reversed the two StkW4 header-field labels: funcs.c writes StkW4(frameptr+4, 8+2*ix) and StkW4(frameptr, 8+2*ix+locallen), so frame size is 8+2*ix+locallen (at frameptr) and locals offset is 8+2*ix (at frameptr+4)."
+        remediation: "R-2 corrected to frame size 8+2*ix+locallen (word at frameptr) and locals offset 8+2*ix (word at frameptr+4)."
+      - class: "gap analysis (scope narrowness)"
+        classification: finding
+        detail: "R-2 claimed 'port funcs.c verbatim' but omitted the locals zeroing and the argument placement (0xC0 push args + arguments-overflow fatal; 0xC1 copy-into-locals); SC-2 never asserted that a called function receives its arguments."
+        remediation: "R-2 extended to state the locals zeroing and both argument-placement paths (0xC0 push + 'Stack overflow in function arguments.' fatal; 0xC1 copy-into-locals masked &0xFFFF/&0xFF); SC-2 instrument extended to assert zeroed locals and pushed/copied arguments."
+      - class: "gap analysis (boundary condition unexercised)"
+        classification: finding
+        detail: "R-3 omitted pop_callstub's 'Stack underflow in callstub.' fatal (funcs.c lines 227-228)."
+        remediation: "R-3 extended with the underflow fatal; SC-3 instrument extended to assert pop_callstub with stackptr < 16 raises it."
+      - class: "gap analysis / incapable instrument"
+        classification: finding
+        detail: "SC-2 asserted only the 'Call to non-function.' branch of the two non-function-type fatals; the 0xC0-0xDF 'Call to unknown type of function.' branch was untested."
+        remediation: "SC-2 instrument extended to assert both branches (0xC8 type byte → 'Call to unknown type of function.'; non-function byte → 'Call to non-function.')."
+    structural-reevaluation:
+      outcome: "Sound"
+      grounds: "count trigger reached at cycle 4; the artifact is a well-formed single-family spec; findings across rounds 1-3 are verbatim-port fidelity gaps (header-field labels, argument placement, fatals), each grounded in funcs.c and converging — not structural defects. Repo boundary, separation of concerns, atomicity, and fatness are all sound; the loop resumes."
