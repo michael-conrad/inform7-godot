@@ -66,3 +66,15 @@ spec:
     structural-reevaluation:
       outcome: "Sound"
       grounds: "count trigger reached at cycle 4; the artifact is a well-formed single-family spec; findings across rounds 1-3 are verbatim-port fidelity gaps (header-field labels, argument placement, fatals), each grounded in funcs.c and converging — not structural defects. Repo boundary, separation of concerns, atomicity, and fatness are all sound; the loop resumes."
+  - round: 4
+    date: 2026-12-30
+    artifact: ".issues/21/spec.md (revised after round 3)"
+    verdict: FAIL
+    findings:
+      - class: "fabricated claim / gap analysis"
+        classification: finding
+        detail: "R-4's 'compose the machinery exactly' omitted the argument-pop step: exec.c op_call/op_tailcall each begin with pop_arguments(argc, 0) (vm.c) to turn the caller's stacked args into argv, before push_callstub/enter_function; the step was owned nowhere and vm.c was absent from §7."
+        remediation: "Folded pop_arguments into this family: added to R-1's machinery list, added R-5 (pop_arguments semantics with 'Stack underflow in arguments.' and 'Argument count is negative' fatals), prepended pop_arguments(argc, 0) to R-4's call/tailcall composition, added vm.c to §7, extended SC-4 to assert stackptr reduced by 4*argc, and added R-5 → SC-4 traceability."
+    checks-affirmative:
+      - "rounds 1-3 fixes verifiably present (R-1 call/catch split, KDD #2, four-word stub + restoration + underflow fatal, header-field labels, locals zeroing, 0xC0/0xC1 argument placement, both non-function fatals)"
+      - "layout conformance, traceability 1:1, repo-boundary containment all hold"

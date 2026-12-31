@@ -28,10 +28,11 @@ Umbrella source (inform7-godot#17): Call/frame/stub family row (5 opcodes → `v
 
 ## 3. Requirements
 
-- **R-1 (SHALL):** `vm/CallOps.gd` SHALL be a `RefCounted` exposing the five opcode methods (`call`, `return`, `catch`, `throw`, `tailcall`) and the frame/stub machinery (`enter_function`, `leave_function`, `push_callstub`, `pop_callstub`). Per the operand table and umbrella R-5, `call` (`LLS`) and `catch` (`SL`) carry a Store operand; `return` (`L`), `throw` (`LL`), `tailcall` (`LL`) are side effects. [developer "classes"; umbrella R-5; operand.c lookup_operandlist]
+- **R-1 (SHALL):** `vm/CallOps.gd` SHALL be a `RefCounted` exposing the five opcode methods (`call`, `return`, `catch`, `throw`, `tailcall`) and the frame/stub/argument machinery (`enter_function`, `leave_function`, `push_callstub`, `pop_callstub`, `pop_arguments`). Per the operand table and umbrella R-5, `call` (`LLS`) and `catch` (`SL`) carry a Store operand; `return` (`L`), `throw` (`LL`), `tailcall` (`LL`) are side effects. [developer "classes"; umbrella R-5; operand.c lookup_operandlist]
 - **R-2 (SHALL):** `enter_function` SHALL port `funcs.c` verbatim: reject a non-function type byte (0xC0/0xC1 required; 0xC0–0xDF → "Call to unknown type of function.", otherwise → "Call to non-function."); parse the locals-format list (accumulating `locallen` with 4/2-byte alignment, "Illegal local type" fatal); set `frameptr`/`localsbase`/`valstackbase`; write the two `StkW4` header fields — frame size `8+2*ix+locallen` (word at `frameptr`) and locals offset `8+2*ix` (word at `frameptr+4`); fatal "Stack overflow in function call." when `valstackbase >= stacksize`; set `stackptr`/`pc`; zero the locals (`locallen` bytes); then place the arguments — 0xC0: push `argc` args (reversed) plus the count, "Stack overflow in function arguments." fatal; 0xC1: copy args into the locals per the format (masked `&0xFFFF`/`&0xFF`, extras dropped). [funcs.c enter_function]
 - **R-3 (SHALL):** `leave_function` SHALL pop the current call frame (`stackptr = frameptr`); `push_callstub` SHALL save four words — `desttype`, `destaddr`, `pc`, `frameptr` — and bump `stackptr` by 16 ("Stack overflow in callstub." fatal); `pop_callstub(returnvalue)` SHALL — after the "Stack underflow in callstub." fatal when `stackptr < 16` — pop the four words, restore `pc`/`frameptr`, recompute `valstackbase`/`localsbase`, and — for desttype 0–3 — store the value via `store_operand` (desttype 0x10–0x14 restart a string/number print via the String family; 0x11 is the "String-terminator call stub" fatal). [funcs.c push_callstub/pop_callstub]
-- **R-4 (SHALL):** the opcodes SHALL compose the machinery exactly: `call` = `push_callstub(dest)` + `enter_function(addr, argc, argv)`; `return` = `leave_function()` + (`pop_callstub(value)`, or `done_executing` when the stack empties); `tailcall` = `leave_function()` + `enter_function()` (no new stub); `catch` = `push_callstub(dest)` + store `stackptr` to its Store operand + branch to `inst[1].value` (the shared `PerformJump` branch `pc = pc + value - 2`); `throw` = set `stackptr` + `pop_callstub(value)`. [exec.c op_call/op_return/op_catch/op_throw/op_tailcall]
+- **R-4 (SHALL):** the opcodes SHALL compose the machinery exactly: `call` = `pop_arguments(argc, 0)` + `push_callstub(dest)` + `enter_function(addr, argc, argv)`; `return` = `leave_function()` + (`pop_callstub(value)`, or `done_executing` when the stack empties); `tailcall` = `pop_arguments(argc, 0)` + `leave_function()` + `enter_function()` (no new stub); `catch` = `push_callstub(dest)` + store `stackptr` to its Store operand + branch to `inst[1].value` (the shared `PerformJump` branch `pc = pc + value - 2`); `throw` = set `stackptr` + `pop_callstub(value)`. [exec.c op_call/op_return/op_catch/op_throw/op_tailcall]
+- **R-5 (SHALL):** `pop_arguments(count, addr)` SHALL — when `addr` is 0 — pop `count` arguments off the value stack (`stackptr -= 4*count`, "Stack underflow in arguments." fatal when `stackptr < valstackbase+4*count`, arguments read in reverse), and — when `addr` is non-zero — read `count` arguments from main memory at `addr`; `count & 0x80000000` SHALL raise "Argument count is negative". [vm.c pop_arguments]
 
 ## 4. Success criteria
 
@@ -40,7 +41,7 @@ Umbrella source (inform7-godot#17): Call/frame/stub family row (5 opcodes → `v
 | SC-1 | `vm/CallOps.gd` is a `RefCounted` with the 5 opcode methods + the 4 machinery functions. | structural | Read the file; assert class declaration and the 9 named functions. |
 | SC-2 | `enter_function` produces the reference frame layout (header fields, locals zeroing, argument placement) for known function headers, and the fatal paths raise their named fatals. | behavioral | A harness (parent `scripts/godot.sh`) calls `enter_function` on fabricated 0xC0 and 0xC1 function bodies and asserts `frameptr`/`localsbase`/`valstackbase`/`stackptr`/`pc`, the two header `StkW4` fields (frame size at `frameptr`, locals offset at `frameptr+4`), zeroed locals, and the pushed (0xC0) or copied (0xC1) arguments; separately asserts a 0xC8 type byte → "Call to unknown type of function.", a non-function byte → "Call to non-function.", an illegal local type → "Illegal local type in locals-format list.", and `valstackbase >= stacksize` → "Stack overflow in function call." |
 | SC-3 | The stub stack round-trips: `push_callstub` saves `desttype`/`destaddr`/`pc`/`frameptr`; `pop_callstub` restores `pc`/`frameptr`, recomputes `valstackbase`/`localsbase`, and stores the value to the saved dest via `store_operand`. | behavioral | The harness pushes a stub from a known `pc`/`frameptr`, pops with a value, and asserts `pc`/`frameptr` restored, `valstackbase`/`localsbase` recomputed, and the memory wrote via the correct dest mode; separately asserts `pop_callstub` with `stackptr < 16` → "Stack underflow in callstub." |
-| SC-4 | `op_call`/`op_return`/`op_tailcall`/`op_catch`/`op_throw` compose the machinery as R-4 (a nested call → return → throw sequence restores the expected frames/stubs, and `catch` branches over the try block). | behavioral | A transcript-style test drives a small scripted call sequence and asserts `pc`/`stackptr`/frame state at each step matches the reference, including `catch`'s branch to `inst[1].value`. |
+| SC-4 | `op_call`/`op_return`/`op_tailcall`/`op_catch`/`op_throw` compose the machinery as R-4 (a nested call → return → throw sequence restores the expected frames/stubs, and `catch` branches over the try block). | behavioral | A transcript-style test drives a small scripted call sequence and asserts `pc`/`stackptr`/frame state at each step matches the reference, including `stackptr` reduced by `4*argc` after `pop_arguments` before `enter_function`, and `catch`'s branch to `inst[1].value`. |
 
 ## 5. Dependencies
 
@@ -59,6 +60,7 @@ Umbrella source (inform7-godot#17): Call/frame/stub family row (5 opcodes → `v
 | R-2 | SC-2 |
 | R-3 | SC-3 |
 | R-4 | SC-4 |
+| R-5 | SC-4 |
 
 ## 7. Documentation Sources
 
@@ -66,6 +68,7 @@ Umbrella source (inform7-godot#17): Call/frame/stub family row (5 opcodes → `v
 |--------|------|----------|--------------|
 | Umbrella spec (Call row) | repo doc | `dev/addons/glulxe_gd/.issues/17/spec.md` | read 2026-12-30 |
 | enter_function/leave_function/stub | code | `.tools/ref-terp/src/glulxe/funcs.c` | read 2026-12-30 |
+| pop_arguments | code | `.tools/ref-terp/src/glulxe/vm.c` (lines 260–328) | read 2026-12-30 — stack pop + reverse read, underflow/negative-count fatals |
 | call/return/catch/throw/tailcall dispatch | code | `.tools/ref-terp/src/glulxe/exec.c` | read 2026-12-30 |
 
 ## 8. Cost Frame
