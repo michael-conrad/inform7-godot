@@ -44,7 +44,7 @@ Umbrella source (inform7-godot#17): R-3 (composition shape + router contract dec
 - **R-2 (SHALL):** `vm/StoreTarget.gd` SHALL port `store_operand`/`store_operand_s`/`store_operand_b` verbatim from `operand.c`: dest mode 0 discards, 1 writes main memory (`MemW4`), 2 writes locals (`StkW4` at `localsbase + destaddr`), 3 pushes to the stack (`StkW4` at `stackptr`, `stackptr += 4`, stack-overflow fatal); `_s` masks `storeval & 0xFFFF` (writes `W2`), `_b` masks `& 0xFF` (writes `W1`). It SHALL be the only `store_operand` implementation. [umbrella R-6, R-5; developer "collaborator seems more testable and reliable"]
 - **R-3 (SHALL):** The operand table SHALL port `operand.c` `lookup_operandlist` exactly — each of the 150 opcodes maps to its operand list (operand count and per-operand Load/Store modeform), matching the C source for every opcode, including the float/double rows under their `FLOAT_SUPPORT`/`DOUBLE_SUPPORT` guards. [umbrella R-5]
 - **R-4 (SHALL):** `GlulxeVM`'s execution loop SHALL be the thin router implementing decode → fetch operands (via the operand table) → dispatch to the family → apply `store_operand` for Store-operand opcodes; it SHALL NOT contain inline opcode math. [umbrella R-3]
-- **R-5 (SHALL):** `op_random` SHALL dispatch to `GlulxRNG.random()` and `op_setrandom` to `GlulxRNG.set_seed()`; seeded runs SHALL remain sequence-identical to the reference (inform7-godot#11's golden vectors); no RNG logic SHALL be re-implemented here. [umbrella chart "RNG wiring"; inform7-godot#11]
+- **R-5 (SHALL):** `op_random` SHALL dispatch to `GlulxRNG.next_u32()` (the raw draw) and apply the reference's range reduction — range `0` returns the raw draw, range `>= 1` returns `draw % range`, negative range returns `-(draw % -range)` — and `op_setrandom` SHALL dispatch to `GlulxRNG.set_seed()`; seeded runs SHALL remain sequence-identical to the reference (inform7-godot#11's golden vectors); no RNG logic SHALL be re-implemented here. [umbrella chart "RNG wiring"; inform7-godot#11; exec.c op_random]
 - **R-6 (SHALL NOT):** the refactor SHALL NOT change `load_story` (M0 #8) or `GlulxMemory` (big-endian read/write) behavior — those move home without re-specification, and their M0 acceptance still holds after this unit. [developer: composition refactor, not a rewrite]
 - **R-7 (SHALL):** 32-bit masking SHALL be centralized in one `mask32` helper (established here), used by every family thereafter; no family SHALL re-inline `& 0xFFFFFFFF`. [umbrella R-7]
 
@@ -55,10 +55,12 @@ Umbrella source (inform7-godot#17): R-3 (composition shape + router contract dec
 | SC-1 | `vm/MachineState.gd` is a `RefCounted` holding the named registers + stack + call-stub stack + `GlulxMemory` ref, with no methods and no `GlulxeVM` reference. | structural | Read `vm/MachineState.gd`; assert the class declaration, the field set, and the absence of any method definition or `GlulxeVM` reference. |
 | SC-2 | `StoreTarget.store_operand` writes each dest mode exactly as `operand.c`: discard = no-op, memory = `MemW4` at addr, locals = `StkW4` at `localsbase+addr`, push = `StkW4` at `stackptr` then `stackptr += 4`. | behavioral | A GDScript unit test (parent `scripts/godot.sh`) drives each desttype 0–3 with known `storeval`/`destaddr` against a fabricated `MachineState` and asserts the resulting memory/stack bytes and `stackptr`. |
 | SC-3 | `StoreTarget.store_operand_s` masks to 16-bit and `store_operand_b` to 8-bit before writing (and `_s` mode 3 still pushes 4 bytes). | behavioral | The same unit test asserts `store_operand_s(3, 0, 0x1FFFF)` pushes `0xFFFF` and `store_operand_b(1, addr, 0x1FF)` writes `0xFF`. |
-| SC-4 | The operand table matches `operand.c` `lookup_operandlist` for all 150 opcodes. | structural | A spot-check harness compares the ported table's operand count/modeform for a representative set (nop, add, call, catch, streamchar, getiosys, gestalt, glk, linearsearch, callfiii, mcopy, malloc, fmod, dadd, accelfunc) against the C source, and asserts 150 total rows. |
+| SC-4 | The operand table matches `operand.c` `lookup_operandlist` for all 150 opcodes. | structural | An exhaustive golden table generated from `operand.c` (all 150 opcode → operand-list rows: count + per-operand Load/Store modeform) is compared programmatically against the ported table; assert zero divergence. |
 | SC-5 | The router decodes a synthetic instruction and dispatches to the correct family with correctly fetched operands. | behavioral | Feed a fabricated instruction stream (e.g. `op_add` L,L,S) through the router with a stub family; assert the family method received the two fetched Load values and that the returned value was `store_operand`-ed to the Store operand. |
-| SC-6 | `op_random`/`op_setrandom` dispatch to `GlulxRNG` and reproduce the reference sequence. | behavioral | Drive `op_setrandom(seed)` then `op_random` through the router; assert the returned sequence matches inform7-godot#11's golden vector for that seed (e.g. seed `1` → `443636e7 …`). |
+| SC-6 | `op_random`/`op_setrandom` dispatch to `GlulxRNG` and reproduce the reference sequence. | behavioral | Drive `op_setrandom(seed)` then `op_random(0)` (range 0 → raw draw) through the router; assert the raw-draw sequence matches inform7-godot#11's `next_u32()` golden vector for that seed (e.g. seed `1` → `443636e7 …`); separately assert `op_random(5)` returns `draw % 5` and `op_random(-5)` returns `-(draw % 5)`. |
 | SC-7 | `load_story` (M0) and `GlulxMemory` behavior are unchanged by the refactor. | behavioral | Re-run the M0 #8 acceptance (headless `load_story` + header dump vs `glulxdump`) after this unit; assert zero divergence. |
+| SC-8 | 32-bit masking is single-sourced: the `mask32` helper exists once, and no file (router or family) re-inlines `& 0xFFFFFFFF`. | structural | Grep `vm/` for `0xFFFFFFFF`; assert it appears only inside the `mask32` helper definition. |
+| SC-9 | The router contains no inline opcode math: its decode/fetch/dispatch/store loop holds no opcode arithmetic/logic. | structural | Read the router (in `vm/GlulxeVM.gd`); assert the loop delegates to families and contains no inline opcode computation. |
 
 ## 5. Dependencies
 
@@ -75,12 +77,12 @@ Umbrella source (inform7-godot#17): R-3 (composition shape + router contract dec
 | Requirement | Success criteria |
 |-------------|------------------|
 | R-1 | SC-1 |
-| R-2 | SC-2 |
+| R-2 | SC-2, SC-3 |
 | R-3 | SC-4 |
-| R-4 | SC-5 |
+| R-4 | SC-5, SC-9 |
 | R-5 | SC-6 |
 | R-6 | SC-7 |
-| R-7 | SC-2, SC-3 (single masking/storing surface) |
+| R-7 | SC-8 |
 
 ## 7. Documentation Sources
 
@@ -100,6 +102,8 @@ Umbrella source (inform7-godot#17): R-3 (composition shape + router contract dec
 - **SC-5** — acting costs one synthetic-instruction test; skipping it leaves the router's decode/fetch/dispatch unverified — the seam every family's dispatch depends on.
 - **SC-6** — acting costs one seeded sequence assertion; skipping it leaves the RNG wiring unverified against the reference.
 - **SC-7** — acting costs one M0 re-run; skipping it risks the refactor silently breaking `load_story`/memory.
+- **SC-8** — acting costs one grep; skipping it accepts re-inlined masking drifting from the single `mask32`.
+- **SC-9** — acting costs reading the router; skipping it accepts a router that re-inlines opcode math and defeats the composition shape.
 
 ## 9. Edge Cases
 
@@ -113,6 +117,6 @@ Umbrella source (inform7-godot#17): R-3 (composition shape + router contract dec
 
 ## 10. Completion gate
 
-Every success criterion SC-1 through SC-7 passes before this deliverable is complete; partial completion is not permitted. SC-1/SC-4 (MachineState shape and operand table) are the structural foundations; SC-2/SC-3/SC-5/SC-6 (store, router, RNG wiring) are the behavioral proofs; SC-7 confirms the refactor preserved the M0 work.
+Every success criterion SC-1 through SC-9 passes before this deliverable is complete; partial completion is not permitted. SC-1/SC-4/SC-8/SC-9 (MachineState shape, exhaustive operand table, single `mask32`, no inline router math) are the structural foundations; SC-2/SC-3/SC-5/SC-6 (store, router, RNG wiring) are the behavioral proofs; SC-7 confirms the refactor preserved the M0 work.
 
 🤖 Co-authored with AI: Build/Plan Agent (deepseek-v4-pro)

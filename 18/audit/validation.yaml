@@ -1,0 +1,32 @@
+spec:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/18/spec.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "cross-reference sufficiency / fabricated claim"
+        classification: finding
+        detail: "R-5 named 'GlulxRNG.random()' — a method that does not exist; the delivered GlulxRNG (inform7-godot#11) exposes next_u32() (glulx-rng.md §2 maps glulx_random → next_u32(); §4 forbids extra public API)."
+        remediation: "R-5 corrected to GlulxRNG.next_u32() and extended to state the reference's op_random range reduction (range 0 → raw draw, >=1 → draw % range, negative → -(draw % -range)), grounded in exec.c op_random."
+      - class: "incapable instrument / cross-reference sufficiency"
+        classification: finding
+        detail: "SC-6 compared op_random output against the raw next_u32 golden vector without accounting for range reduction; the reference op_random applies % range (or negation) when the range is nonzero."
+        remediation: "SC-6 rewritten to drive op_random(0) for the raw-draw golden-vector assertion and to separately assert op_random(5) == draw % 5 and op_random(-5) == -(draw % 5)."
+      - class: "traceability (both directions)"
+        classification: finding
+        detail: "R-7 (mask32 centralization) had no verifying SC; SC-2/SC-3 were mis-mapped (they verify R-2's dest modes and _s/_b masking, not R-7), and SC-3 was absent from the R-2 row."
+        remediation: "Added SC-8 (structural: single mask32 site, no inline 0xFFFFFFFF); corrected the traceability table to R-2 → SC-2/SC-3 and R-7 → SC-8."
+      - class: "negative-space (negation)"
+        classification: finding
+        detail: "R-4's negation 'SHALL NOT contain inline opcode math' was verified by no criterion — SC-5 observes correct decode/fetch/dispatch but not the absence of inline math."
+        remediation: "Added SC-9 (structural: read the router, assert no inline opcode computation)."
+      - class: "incapable instrument"
+        classification: finding
+        detail: "SC-4's criterion claimed the operand table matches lookup_operandlist for all 150 opcodes, but the instrument spot-checked ~15 opcodes — a mis-port in the other ~135 was invisible."
+        remediation: "SC-4 instrument rewritten to an exhaustive comparison: a golden table generated from operand.c (all 150 rows) compared programmatically against the ported table."
+    checks-affirmative:
+      - "repo-boundary containment: scope (vm/*.gd) equals filing home (.issues/18); holds"
+      - "preservation (SC-7 load_story/GlulxMemory) affirmative"
+      - "problem-statement current-state claims accurate against the cited scaffold (state scalars on GlulxeVM, unported store_operand/operand table, stub _execute_loop, unwired RNG)"
+      - "layout conformance: ten sections in order, footer byline only"
+      - "no internal contradiction, escape hatch, determination-class authorship, or safety finding"
