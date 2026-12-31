@@ -56,3 +56,9 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings; all round-1 (five) and round-2 (three) findings verifiably fixed; citation accuracy verified against exec.c op_random (range reduction), operand.c dest modes, vm/GlulxRNG.gd next_u32/set_seed, glulx-rng.md §6 seed-1 vector, and the vm/GlulxeVM.gd scaffold; traceability both directions, negative-space (negation + preservation), and repo-boundary containment all affirmative"
+  - round: 4
+    date: 2026-12-30
+    artifact: ".issues/18/spec.md (amended after round-3 PASS — developer deferral-completeness principle)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings. Amendment recorded: the §2 Not-Included accel line rewritten so the accel marker names its implementing spec ('native acceleration — moot (skipped; the op_accelfunc/op_accelparam opcodes are implemented transparently by the Call family, inform7-godot#21)'), removing the round-3 'accel — moot' grouping that would have conflicted with the umbrella's amended chart row (0x180-0x181 → vm/CallOps.gd, M1). Reviewer verified: the amended line mirrors the umbrella's two-part disposition exactly and resolves an otherwise-internal contradiction; #21 exists with R-6/SC-5 owning the two opcodes; exec.c 807-810 dispatch confirms the reference ground; all other deferral markers (M3 save/restore/undo, M7 float/double, RNG #11, Glk integration) carry matching implementing specs or tracked items; round-3 grounds otherwise unchanged and all re-verified."

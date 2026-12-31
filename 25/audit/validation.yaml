@@ -97,3 +97,9 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings; round-5 findings fixed (§5 heap citation → heap_get_start(); R-3 heap-active flag → heap_get_start() != 0; SC-3 exercises the heap-active fatal; §9 wording corrected; §7 heap.c 68-76 row added); all 14 selector values, change_memsize vm.c 219-253 branches, and exec.c citations independently verified; negation/preservation, containment, traceability, layout all clean"
+  - round: 7
+    date: 2026-12-30
+    artifact: ".issues/25/spec.md (amended after round-6 PASS — developer deferral-completeness principle)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings. Amendment recorded: the R-2 AccelFunc ground and §9 gestalt(AccelFunc, n) row rewritten to cite the Call-family transparent implementation (inform7-godot#21 R-6) instead of the bare 'accel skipped-moot' phrasing. Reviewer verified: the amended grounding is factually exact (gestalt.c gestulx_AccelFunc returns accel_find_func(val2) ? 1 : 0 — with #21's no-entry registration the answer is 0 for every query); consistent with the umbrella's amended taxonomy item/chart row/§2 bullet/§9 row and #21 R-6 in both directions; ExtUndo→0 (documented M1 override), Float/Double→0 (tracked M7), and the Undo row (tracked M3) leave no deferral marker without a grounding; round-6 grounds otherwise unchanged and all re-verified (glulxe.h 72-73 guard config, vm.c 219-253, heap.c 68-76, exec.c 596/625-629); layout, negative-space, containment, omission all clean"

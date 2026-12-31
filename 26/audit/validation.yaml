@@ -1,0 +1,44 @@
+spec:
+  - round: 1
+    date: 2026-12-30
+    artifact: ".issues/26/spec.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "fabricated claims / cross-reference sufficiency"
+        classification: finding
+        detail: "R-2 and §1 assert six serop_* flags (incl. CaseInsensitive, ResolveIndirect, FixedKeySize) as the verbatim port of search.c; search.c lines 9-11 define exactly three (KeyIndirect 0x01, ZeroKeyTerminates 0x02, ReturnIndex 0x04) — no others exist in the tree."
+        remediation: "Flag enumeration reduced to the three the reference defines, everywhere (KDD 1, R-2, SC-3)."
+      - class: "cross-reference sufficiency / fabricated claims (ReturnIndex misattributed)"
+        classification: finding
+        detail: "R-3 states all three searches share 'match address, or index under ReturnIndex'; linked_search (search.c 180-233) never reads ReturnIndex — it always returns the struct address (miss 0, never -1)."
+        remediation: "R-3 scoped ReturnIndex to linear/binary (miss 0/-1 per mode); linked's address-only return stated."
+      - class: "fabricated claims (linked_search parameter list misstated)"
+        classification: finding
+        detail: "§1 presented one parameter list '(key, keysize, start, structsize, numstructs, keyoffset, options)' for all three; linked_search's signature is (key, keysize, start, keyoffset, nextoffset, options) — no structsize/numstructs, plus nextoffset (search.c 188-189)."
+        remediation: "§1 states both signatures; R-3 states the distinct linked shape (4-byte link field at nextoffset, 0 ends the walk)."
+      - class: "internal contradiction (fetchkey exclusion)"
+        classification: finding
+        detail: "§2 excluded fetchkey as 'perf detail, not semantics', but fetchkey (search.c 240-266) implements the KeyIndirect handling and the direct-key 1/2/4 fatal ('Direct search key must hold one, two, or four bytes.') — semantics R-2's KeyIndirect mandate needs; the exclusion left them ownerless."
+        remediation: "Exclusion narrowed to the literal 4-byte keybuf scratch mechanics; the fetchkey semantics (KeyIndirect read, direct-key fatal) moved inside R-2's port, with a §9 row and SC-3 coverage."
+      - class: "fabricated claims (ungrounded deferral marker) — deferral-completeness principle"
+        classification: finding
+        detail: "§2 marker 'Float/double comparison searches — deferred M7' matches nothing: search.c has no float/double comparison, opcodes.h only the three search opcodes, and the umbrella's M7 item covers callf/float-math/double-math only."
+        remediation: "Marker removed."
+      - class: "negation enumeration gap"
+        classification: finding
+        detail: "The 'no extra guard' must-not (§9 unsorted row) was only an edge row — no criterion exercised it; a defensive sort guard would pass SC-2/SC-3 untouched."
+        remediation: "R-3 carries the no-added-guard SHALL NOT; new SC-4 observes it behaviorally (unsorted array → plain algorithm, no guard fatal, same return as the reference's walk)."
+      - class: "gap analysis (miss/termination boundary unexercised)"
+        classification: finding
+        detail: "§9's miss row stated behavior no SC asserted — SC-2's instrument covered only known keys."
+        remediation: "SC-2's instrument extended to miss cases (exhausted scan, ZeroKeyTerminates on linear, 0-link end on linked, absent binary key) asserting the per-mode miss returns."
+      - class: "factual misstatement (stale dependency status)"
+        classification: finding
+        detail: "The Dependencies row said #18 'pending — validation in flight'; #18's record shows round 4 PASS."
+        remediation: "Row updated to 'satisfied — validated PASS (round 4)'."
+    checks-affirmative:
+      - "umbrella agreement: Search family row (0x150-0x152 → vm/SearchOps.gd) + dependency order item (9) verified consistent"
+      - "other deferral markers resolve (Integration sub-spec → #28; fetchkey buffer mechanics exclusion narrowed but semantics owned)"
+      - "preservation prong: new-file deliverable; router/operand seams delegated to #18 consistent with sibling family specs"
+      - "layout, traceability, containment all conformed pre-revision; findings are content-correctness, not structural"
+    notes: "all eight findings remediated in place 2026-12-30 (three-flag set, ReturnIndex scoping, linked signature, fetchkey semantics ownership, ungrounded M7 marker removed, SC-4 negation instrument, SC-2 miss coverage, #18 dependency status) — round 2 runs on the revised text"
