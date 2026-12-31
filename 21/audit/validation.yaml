@@ -29,3 +29,16 @@ spec:
       - "traceability 1:1 no orphans"
       - "negative-space: tailcall-must-not-push-a-new-stub covered by R-4/SC-4; non-function-type rejection by R-2"
       - "repo-boundary containment: vm/CallOps.gd in inform7-godot submodule, filed in .issues/21; parent scripts/godot.sh is execution surface only"
+  - round: 2
+    date: 2026-12-30
+    artifact: ".issues/21/spec.md (revised after round 1)"
+    verdict: FAIL
+    findings:
+      - class: "fabricated claim (factual misstatement of reference behavior)"
+        classification: finding
+        detail: "R-3 stated 'leave_function SHALL restore the caller frame', but funcs.c leave_function only pops the current frame (stackptr = frameptr, per its source comment); the caller-frame pc/frameptr restoration is pop_callstub's effect (which R-3 already attributes correctly). The §1 Approach gloss 'leave_function restores the frame' carried the same imprecision."
+        remediation: "R-3 and the Approach corrected to 'leave_function pops the current call frame (stackptr = frameptr)', with the pc/frameptr restoration attributed to pop_callstub."
+    checks-affirmative:
+      - "all five round-1 findings verifiably fixed (op_catch SL classification, catch branch, KDD #2, four-word stub + restoration, fatal-path SC coverage)"
+      - "layout conformance, traceability 1:1, causal sufficiency, problem fit, decomposition, safety all clean"
+      - "negative-space (negation + preservation) and repo-boundary containment hold"
