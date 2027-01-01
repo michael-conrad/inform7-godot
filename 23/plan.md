@@ -208,14 +208,25 @@ delivery convention (class + wiring + rows + per-spec harness in one cycle).
   as literals — e.g. `heap_alloc(4)` then `heap_alloc(8)` → `[0x100, 2, 0x100, 4, 0x104,
   8]` (first allocation seeds heap_start = oldendmem and the 256-byte extension; the
   second carves the seed block's free remainder); freeing an allocated block excludes it
-  while the count persists; the adjacent-free merge exercised at a subsequent
-  `heap_alloc` (a free sequence leaving adjacent free blocks — e.g. after freeing
-  the two allocated blocks of the summary-sequence, all blocks from `heap_start`
-  are free — then a large alloc whose walk merges the free run in place and, when
-  the merged run still falls short, extends: the resulting summary asserts the
-  merged block's single entry and the extension carve); `heap_free` of an
-  unallocated or already free address raises the family fatal with its message;
-  freeing every allocation
+  while the count persists; the adjacent-free merge exercised while at least one
+  allocation stays live (the reference's `heap_free` auto-deactivates on
+  `alloc_count <= 0`, so the merge-at-alloc walk is only reachable with a live
+  count — freeing the *entire* set is the separate deactivate assert below, never
+  the merge exercise): e.g. three `heap_alloc(64)` calls (blocks 0x100/64,
+  0x140/64, 0x180/64 allocated, tail remainder 0x1C0/64 free), then freeing the
+  first two (count 1 → heap still active: a merged-run state `[0x100/64 free,
+  0x140/64 free, 0x180/64 allocated, 0x1C0/64 free]`), then `heap_alloc(80)` —
+  neither free run fits alone (64 < 80), so the reference's walk merges the two
+  adjacent free blocks in place (0x100, len 128 ≥ 80) and takes the merged run,
+  carving 0x100/80 + a 0x150/48 remainder; the resulting summary asserts
+  `[0x100, 2, 0x100, 80, 0x180, 64]` — **the merged allocation's address 0x100
+  is the discriminating observable** (a walk without merge-at-alloc finds no free
+  block fitting 80 bytes and allocates from a fresh extension at 0x200 instead,
+  producing `[0x100, 2, 0x100, 80, 0x200, 64]`), so a broken or absent merge
+  fails the assert, satisfying R-3's merge-at-alloc clause and the spec's
+  corrected edge-case row (merged at the *next* `heap_alloc`, not at free time);
+  `heap_free` of an unallocated or already free address raises the family fatal
+  with its message; freeing every allocation
   deactivates the heap (`heap_clear` route): `heap_get_summary` empty, `heap_get_start`
   0, and the memory reverted to `heap_start` (`state.endmem` back at 0x100); a
   `heap_alloc` on an inactive heap reactivates it; `malloc`/`mfree` reach the same
