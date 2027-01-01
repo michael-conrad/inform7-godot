@@ -75,3 +75,31 @@ revisions:
     fat_self_conflict_verdict: "not fat — net 3 sentences + 1 exclusion bullet added, 1 dependency row restated, nothing self-conflicting after the restatement; superseded §5 row text deleted in the same action (self-containment)"
     cross_concern_stacking: "single concern (the 0/1 return delivery surface); no other spec sections or requirements consumed; stacking — amendment lands before plan authoring, plan items sequence against the amended R-4"
     grounds_state: "plan-entry re-evaluation pass; amendment restores dependency-order consistency; approval token carries through per spec card rule 8"
+  - round: 5
+    date: 2026-12-31
+    artifact: ".issues/20/spec.md (revised after the re-evaluation amendment)"
+    verdict: FAIL
+    findings:
+      - class: "mis-scoped revision (class 10) + layout non-conformance (class 9) / cross-reference sufficiency"
+        classification: finding
+        detail: "The amended R-4 makes funcs.c (leave_function/pop_callstub) a load-bearing cited source, but §7 carried no funcs.c row, and the amendment-entry consumer enumeration had wrongly recorded §7 as a non-consumer ('funcs.c already cited') — no such §7 citation existed."
+        remediation: "Added a §7 Documentation Sources row for funcs.c leave_function/push_callstub/pop_callstub (read 2026-12-31); the consumer-enumeration error corrected here in the loop record; §5 also gained the funcs.c dependency row."
+      - class: "mis-scoped revision + traceability/gap analysis (round-2 shape) / incapable instrument (class 5, round-3 shape)"
+        classification: finding
+        detail: "R-4's amended in-scope verbatim-port behaviors (stub field reads, pc/frameptr restore, base recompute, underflow fatal, 0x11 fatal, default-arm store, string-arm fatal) were exercised by no SC — SC-3 covered only the top-level dispatch convention; and SC-3's non-empty-stack assertions were not constructible as stated because the stub-creation route (push_callstub) is Not-Included and unstated."
+        remediation: "Added SC-5 (behavioral): the pop_callstub delegation surface, with a stated harness-side fabrication route (stub + frame words written directly on the MachineState stack plane) asserting field-exact consumption, the restore/recompute/default-arm store, and the fatal paths (underflow, 0x11 exact string, string arms raise one fatal). SC-3's instrument amended to name the same fabrication route for its non-empty-stack cases. Traceability R-4 → SC-3, SC-5; cost frame + completion gate extended."
+      - class: "ambiguous criterion (class 4) / incapable instrument (class 5, round-3 shape)"
+        classification: finding
+        detail: "SC-2's stated pairs (-1,0)/(0x80000000,1) are signed a<b and unsigned a>b in both orders of application, leaving jge/jgt (signed) and jltu/jleu (unsigned) only ever asserted not-taken — a branch-never mis-implementation passes every SC under the literal reading."
+        remediation: "SC-2's instrument made determinate: each of the eight comparison opcodes asserted on both a taken and a not-taken path with explicit pairs (listed per opcode, including the 0x80000000/1 pair in both directions for both families)."
+    checks-affirmative:
+      - "Finding-1 record error corrected (consumer enumeration is process history — the correction is recorded here, prior entries stay as written)"
+      - "SC-5 fabrication route stated in-line (push_callstub Not-Included); string-arm fatal asserted as one-fatals-raised (reference raises none — ours names the pending family)"
+      - "repo-boundary containment and all prior AFFIRMATIVE factual verification unchanged"
+      - "spec.md byline footer switched to the current session's runtime identity (GLM-5.3-Flash) per the attribution contract"
+  - round: 6
+    date: 2026-12-31
+    artifact: ".issues/20/spec.md (revised after round 5)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; all three round-5 findings verifiably fixed (§7 funcs.c row + §5 dependency row; SC-5 pop_callstub surface with stated fabrication route + SC-3 instrument naming that route; SC-2 determinate taken/not-taken pairs per opcode); R-4 remediation verified line-level against funcs.c 193-280 and exec.c 235-251/598-600; full-artifact defect classes and analysis families clean; traceability R-4 → SC-3/SC-5 both-directions complete"

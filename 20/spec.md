@@ -39,9 +39,10 @@ Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/
 | ID | Criterion | Class | Instrument |
 |----|-----------|-------|------------|
 | SC-1 | `vm/ControlFlowOps.gd` is a `RefCounted` with 14 named methods that mutate `MachineState` in place (no boolean-return contract). | structural | Read the file; assert class declaration, 14 method names, and that each applies the branch effect in place. |
-| SC-2 | The full signed/unsigned comparison set holds: `jlt`/`jge`/`jgt`/`jle` (signed) and `jltu`/`jgeu`/`jgtu`/`jleu` (unsigned) each compare correctly — `jlt(-1,0)` taken but `jltu(-1,0)` not (unsigned `0xFFFFFFFF > 0`). | behavioral | A golden-vector harness (parent `scripts/godot.sh`) asserts each of the eight comparison opcodes for signed and unsigned operand pairs (`-1`/`0`, `0x80000000`/`1`), covering `<`/`>=`/`>`/`<=` in both variants. |
-| SC-3 | The branch arithmetic matches `pc + offset - 2` and the 0/1 return convention, including the empty-stack case. | behavioral | The harness asserts offset `5` → `pc+3`, offset `0` → `leave_function`+`pop_callstub`, offset `1` → `pop_callstub(1)`, and offset `0`/`1` with an empty call stack → `done_executing` (no `pop_callstub`). |
+| SC-2 | The full signed/unsigned comparison set holds: `jlt`/`jge`/`jgt`/`jle` (signed) and `jltu`/`jgeu`/`jgtu`/`jleu` (unsigned) each compare correctly — `jlt(-1,0)` taken but `jltu(-1,0)` not (unsigned `0xFFFFFFFF > 0`). | behavioral | A golden-vector harness (parent `scripts/godot.sh`) asserts each of the eight comparison opcodes on both a taken and a not-taken path, with explicit pairs: `jlt(-1,0)` taken / `jlt(0,-1)` not; `jge(0,-1)` taken / `jge(-1,0)` not; `jgt(0,-1)` taken / `jgt(-1,0)` not; `jle(-1,0)` taken / `jle(0,-1)` not; `jltu(0,0xFFFFFFFF)` taken / `jltu(0xFFFFFFFF,0)` not; `jgeu(0xFFFFFFFF,0)` taken / `jgeu(0,0xFFFFFFFF)` not; `jgtu(0xFFFFFFFF,0)` taken / `jgtu(0,0xFFFFFFFF)` not; `jleu(0,0xFFFFFFFF)` taken / `jleu(0xFFFFFFFF,0)` not; plus the sign-boundary pair in both directions for each family: `jlt(0x80000000,1)` taken (signed −2^31 < 1) / `jlt(1,0x80000000)` not; `jge(1,0x80000000)` taken; `jge(0x80000000,1)` not; `jgt(1,0x80000000)` taken; `jgt(0x80000000,1)` not; `jle(0x80000000,1)` taken; `jle(1,0x80000000)` not; `jltu(1,0x80000000)` taken / `jltu(0x80000000,1)` not; `jgeu(0x80000000,1)` taken; `jgeu(1,0x80000000)` not; `jgtu(0x80000000,1)` taken; `jgtu(1,0x80000000)` not; `jleu(1,0x80000000)` taken; `jleu(0x80000000,1)` not. |
+| SC-3 | The branch arithmetic matches `pc + offset - 2` and the 0/1 return convention, including the empty-stack case. | behavioral | The harness asserts offset `5` → `pc+3`, offset `0` → `leave_function` (`stackptr = frameptr`) then `pop_callstub`, offset `1` → `pop_callstub(1)`, and offset `0`/`1` with an empty call stack → `done_executing` (no `pop_callstub`). The non-empty-stack cases fabricate the 16-byte stub (SC-5's stated fabrication — `push_callstub` is Not-Included) plus the stub's own fabricated `pop_callstub` return value (offset or 1) on the stack plane. |
 | SC-4 | The equality/zero comparisons and the unconditional/absolute jumps hold: `jeq`/`jne` test `==`/`!=`, `jz`/`jnz` test `== 0`/`!= 0`, `jump` branches unconditionally, and `jumpabs` sets `pc = value` (no `-2` adjustment). | behavioral | The harness asserts `jeq(a,a)` taken / `jeq(a,b)` not, `jne(a,b)` taken / `jne(a,a)` not, `jz(0)` taken / `jz(nonzero)` not, `jnz(0)` not / `jnz(nonzero)` taken; `jump(offset)` sets `pc = pc + offset - 2`; `jumpabs(addr)` sets `pc = addr` exactly. |
+| SC-5 | The `pop_callstub` delegation surface holds verbatim for the non-string arms: the 16-byte stub is consumed field-exactly (`desttype`@+0, `destaddr`@+4, `newpc`@+8, `newframeptr`@+12), `pc`/`frameptr` restore from the stub's fields, `valstackbase`/`localsbase` recompute from the restored frame (`frameptr + Stk4(frameptr)`, `frameptr + Stk4(frameptr+4)`), the stack-underflow guard, the default-arm return value stored through `store_operand`, and every fatal path raises exactly one fatal. | behavioral | The harness fabricates VM state directly on the `MachineState` stack plane — the stated fabrication route (`push_callstub` is Not-Included; §2 records nothing currently ported pushes a stub): it writes a 16-byte stub (desttype `1`, destaddr for a main-memory destination, newpc target, newframeptr of a fabricated frame whose first two words make the recompute observable) and asserts: `stackptr < 16` underflow → fatal `Stack underflow in callstub.`; a default-desttype stub → `pc`/`frameptr` equal the stub's fields, `valstackbase`/`localsbase` match the recompute, and the return value lands at the stub's destination through `store_operand`; a `0x11` desttype → fatal `String-terminator call stub at end of function call.`; string-arm desttypes (`0x10`/`0x12`/`0x13`/`0x14`) → one fatal raised naming the pending string family. |
 
 ## 5. Dependencies
 
@@ -51,6 +52,7 @@ Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/
 | inform7-godot#18 (Seams/foundation) — router, `MachineState` | the branch-effect application surface | pending — spec filed, validation in flight |
 | Call/frame sub-spec (this spec set) — full funcs.c machinery (call frames, `enter_function`/`push_callstub`, the five call opcodes) | builds on the minimal 0/1 return path this issue delivers (`vm/CallOps.gd`, R-4) | pending — authored next in dependency order |
 | `exec.c` jump cases + `PerformJump` (`.tools/ref-terp/src/glulxe/`) | verbatim semantics source | satisfied — read 2026-12-30 |
+| `funcs.c` `leave_function`/`pop_callstub` (`.tools/ref-terp/src/glulxe/`) | the R-4 delegation surface's verbatim port source | read 2026-12-31 (re-read this session for the R-4 amendment) |
 
 ## 6. Traceability
 
@@ -59,7 +61,7 @@ Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/
 | R-1 | SC-1 |
 | R-2 | SC-2, SC-4 |
 | R-3 | SC-4 |
-| R-4 | SC-3 |
+| R-4 | SC-3, SC-5 |
 
 ## 7. Documentation Sources
 
@@ -67,6 +69,7 @@ Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/
 |--------|------|----------|--------------|
 | Umbrella spec (Jump row) | repo doc | `dev/addons/glulxe_gd/.issues/17/spec.md` | read 2026-12-30 |
 | Jump opcode semantics | code | `.tools/ref-terp/src/glulxe/exec.c` (op_jump…op_jleu, PerformJump) | read 2026-12-30 |
+| Call-stub return mechanics | code | `.tools/ref-terp/src/glulxe/funcs.c` (leave_function, push_callstub, pop_callstub) | read 2026-12-31 |
 | Port notes landmine #1 (signed/unsigned split) | repo doc | `docs/spec/glulxe-port-notes.md` | read 2026-12-30 |
 | Operand lists (L/LL/LLL) | code | `.tools/ref-terp/src/glulxe/operand.c` | read 2026-12-30 |
 
@@ -75,6 +78,7 @@ Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/
 - **SC-1** — acting costs reading one file; skipping it accepts a jump family that returns a boolean instead of applying the branch effect in place, breaking the umbrella R-5 mutate-in-place contract.
 - **SC-2** — acting costs one signed/unsigned assertion set; skipping it accepts silent sign misinterpretation — the most common integer-port divergence.
 - **SC-3** — acting costs three branch-effect assertions; skipping it accepts wrong `pc` arithmetic or a return path that corrupts the call stack.
+- **SC-5** — acting costs one fabricated-stub assertion set; skipping it accepts a `pop_callstub` port with swapped field offsets, a missing register restore or base recompute, a silently dropped underflow/`0x11` fatal, or a lost default-arm return value.
 - **SC-4** — acting costs a few comparison/branch assertions; skipping it accepts an untested equality/zero comparison or an `op_jumpabs` that applies the `-2` adjustment it must not.
 
 ## 9. Edge Cases
@@ -89,6 +93,6 @@ Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/
 
 ## 10. Completion gate
 
-Every success criterion SC-1 through SC-4 passes before this deliverable is complete; partial completion is not permitted. SC-2 proves the signed/unsigned split; SC-3 proves the branch/return mechanic; SC-4 proves the equality/zero comparisons and the unconditional/absolute jumps; SC-1 proves the class shape.
+Every success criterion SC-1 through SC-5 passes before this deliverable is complete; partial completion is not permitted. SC-2 proves the signed/unsigned split; SC-3 proves the branch/return mechanic; SC-4 proves the equality/zero comparisons and the unconditional/absolute jumps; SC-5 proves the `pop_callstub` verbatim port surface; SC-1 proves the class shape.
 
-🤖 Co-authored with AI: Build/Plan Agent (deepseek-v4-pro)
+🤖 Co-authored with AI: GLM-5.3-Flash (glm-5.3-flash)
