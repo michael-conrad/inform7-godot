@@ -30,6 +30,8 @@ const OperandTable := preload("res://addons/glulxe_gd/vm/OperandTable.gd")
 const StoreTarget := preload("res://addons/glulxe_gd/vm/StoreTarget.gd")
 const GlulxRNG := preload("res://addons/glulxe_gd/vm/GlulxRNG.gd")
 const ArithmeticOps := preload("res://addons/glulxe_gd/vm/ArithmeticOps.gd")
+const CallOps := preload("res://addons/glulxe_gd/vm/CallOps.gd")
+const ControlFlowOps := preload("res://addons/glulxe_gd/vm/ControlFlowOps.gd")
 
 ## modeform values as operand.c defines them (glulxe.h 164-165).
 const MODEFORM_LOAD := 1
@@ -46,6 +48,15 @@ var store: StoreTarget = null
 ## The Arithmetic/logic family (inform7-godot#19) — pure value methods; the
 ## router applies the Store operand; the class's fatal signal surfaces here.
 var arith: ArithmeticOps = null
+
+## The funcs.c return surface (inform7-godot#20): leave_function/pop_callstub —
+## the 0/1 return path the jump/control family's PerformJump delegates to.
+var calls: CallOps = null
+
+## The jump/control family (inform7-godot#20) — the no-Store-operand family:
+## every method mutates MachineState in place (umbrella R-5); done_executing is
+## the empty-stack return signal the composition root stops on, normally.
+var control: ControlFlowOps = null
 
 ## The RNG engine (inform7-godot#11's GlulxRNG) — op_random/op_setrandom
 ## dispatch to it; no RNG algorithm exists in this file.
@@ -83,6 +94,35 @@ func _init() -> void:
 	# The family surfaces div/mod fatals through its signal (StoreTarget
 	# precedent); the forwarder is the shared fatal surface.
 	arith.fatal.connect(_on_store_fatal)
+	# The funcs.c return surface + the jump/control family (inform7-godot#20):
+	# the 0/1 return path delegates to CallOps; done_executing (the empty-stack
+	# return) stops the loop normally — the C done_executing exit analogue,
+	# without a fatal.
+	calls = CallOps.new(state, store)
+	calls.fatal.connect(_on_store_fatal)
+	control = ControlFlowOps.new(state, state.mem, calls)
+	control.done_executing.connect(_on_control_done)
+	# The jump/control family rows (inform7-godot#20): the wrappers unpack the
+	# Load array onto the named methods (_op_add precedent); rows land with
+	# their items — item 1 carries the mechanic pair, items 2-3 the rest.
+	# registered rows land with their items — item 1 the mechanic pair, item 2
+	# the signed/unsigned comparisons, item 3 the equality/zero set (the family
+	# set is complete here: 0x20, 0x22-0x2D, 0x104 — no jump-class row remains
+	# unregistered).
+	register(0x20, _op_jump)
+	register(0x22, _op_jz)
+	register(0x23, _op_jnz)
+	register(0x24, _op_jeq)
+	register(0x25, _op_jne)
+	register(0x26, _op_jlt)
+	register(0x27, _op_jge)
+	register(0x28, _op_jgt)
+	register(0x29, _op_jle)
+	register(0x2A, _op_jltu)
+	register(0x2B, _op_jgeu)
+	register(0x2C, _op_jgtu)
+	register(0x2D, _op_jleu)
+	register(0x104, _op_jumpabs)
 	# RNG wiring (#18 R-5): op_random/op_setrandom dispatch to the delivered
 	# engine; every other opcode registers with its family sub-spec.
 	register(0x110, _op_random)
@@ -235,6 +275,73 @@ func _execute_instruction() -> bool:
 
 func register(opcode: int, handler: Callable) -> void:
 	families[opcode] = handler
+
+
+## The jump/control family wrappers (inform7-godot#20): each unpacks the fetched
+## Load values onto the family class's named method; the family applies the
+## branch effect in place (no Store operand to apply — the jump rows carry
+## none, umbrella R-5).
+func _op_jump(loads: Array) -> void:
+	control.jump(loads[0])
+
+
+func _op_jumpabs(loads: Array) -> void:
+	control.jumpabs(loads[0])
+
+
+func _op_jne(loads: Array) -> void:
+	control.jne(loads[0], loads[1], loads[2])
+
+
+func _op_jz(loads: Array) -> void:
+	control.jz(loads[0], loads[1])
+
+
+func _op_jnz(loads: Array) -> void:
+	control.jnz(loads[0], loads[1])
+
+
+func _op_jeq(loads: Array) -> void:
+	control.jeq(loads[0], loads[1], loads[2])
+
+
+func _op_jlt(loads: Array) -> void:
+	control.jlt(loads[0], loads[1], loads[2])
+
+
+func _op_jge(loads: Array) -> void:
+	control.jge(loads[0], loads[1], loads[2])
+
+
+func _op_jgt(loads: Array) -> void:
+	control.jgt(loads[0], loads[1], loads[2])
+
+
+func _op_jle(loads: Array) -> void:
+	control.jle(loads[0], loads[1], loads[2])
+
+
+func _op_jltu(loads: Array) -> void:
+	control.jltu(loads[0], loads[1], loads[2])
+
+
+func _op_jgeu(loads: Array) -> void:
+	control.jgeu(loads[0], loads[1], loads[2])
+
+
+func _op_jgtu(loads: Array) -> void:
+	control.jgtu(loads[0], loads[1], loads[2])
+
+
+func _op_jleu(loads: Array) -> void:
+	control.jleu(loads[0], loads[1], loads[2])
+
+
+## The empty-stack return's normal stop: the C done_executing exit analogue —
+## the loop stops without a fatal message or signal (no run-exit-value chain in
+## this unit; the integration sub-spec owns that refinement).
+func _on_control_done() -> void:
+	stopped = true
 
 
 ## op_random (exec.c 663-672, verbatim): the range-reduced draw. Range 0 returns
