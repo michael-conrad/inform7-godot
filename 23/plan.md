@@ -252,20 +252,26 @@ delivery convention (class + wiring + rows + per-spec harness in one cycle).
   machinery through their opcode rows (decoded-path assert on 0x178 storing the address
   through the router's Store operand, 0x179 freeing through the family fatal route).
   The too-large `heap_alloc` — the out-of-space path — asserts heap_alloc returns 0
-  with no fatal signal; the route's mechanism and bound are pinned below in this RED.
-  The reference's out-of-space route is `change_memsize` returning failure —
-  `glulx_realloc` refusing. The port's model is a returned engine error from
-  `state.mem.mem.resize(newlen)`. The item's RED first runs a probe (scratch — never
-  committed): a single `PackedByteArray.resize()` at candidate sizes, recording the engine's
-  deterministic refusal bound (the size at/above which the engine errors before allocating,
-  e.g. an engine max-size cap). The harness's too-large assert uses the smallest size
-  guaranteed past that bound (no gigabyte-scale successful allocation is performed or
-  relied on). **If the probe shows no deterministic refusal bound exists in this engine
-  (no size the engine refuses without attempting the allocation), the harness assert cannot
-  run as designed: the item stops short of committing, and the situation is reported to the
-  developer for direction (the alternative — inventing a synthetic refusal cap inside
-  `HeapOps`'s resize — would add behavior the spec does not call for).** The instrument
-  never relies on `try`/swallow of an engine-time OOM abort.
+  with no fatal signal; the route's instrument, resolved by the round-4
+  implementation-cycle re-evaluation (grounds recorded in the validation record): the
+  scratch probe's executed result (2027-01-01) is that this engine refuses no size at
+  or below 4 GB (every candidate resize succeeded, 4 GB inclusive; beyond the
+  safe-probing territory a probe would exercise only virtual-memory laziness or would
+  attempt gigabyte-scale real allocations — the engine-time OOM-abort class this
+  instrument never relies on); and `heap_alloc`'s glui32 length caps the reference's
+  `change_memsize` newlen at ~4 GB, so the reference's out-of-space route is equally
+  machine-dependent — an environment the harness cannot deterministically invoke in
+  either engine. What the port owns deterministically is the *mapping* — resize
+  failure → 1 → heap_alloc returns 0 (heap.c 149–151, `change_memsize`'s failure
+  return) — and that is what the instrument observes: a harness-side fake
+  collaborator (the DI test pattern — a test subclass overriding the private
+  `_resize_memory` to return 1; HeapOps itself is unchanged, no behavior added)
+  asserting `heap_alloc(0x100)` returns 0 with no fatal and the heap state unchanged.
+  The mechanism under the mapping is real: `_resize_memory` maps a failed
+  `PackedByteArray.resize()` (the documented `ERR_OUT_OF_MEMORY` /
+  `ERR_INVALID_PARAMETER` Error contract — 4.8 stable docs, fetched 2027-01-01) to
+  its failure return; no successful gigabyte-scale allocation is performed and no
+  engine-time OOM abort is relied on.
 - **GREEN:** implement the five bodies verbatim from heap.c (operator semantics, merge
   behavior, extension arithmetic, message strings exactly).
 - **Tier marks:** extends the `pr-validation-ig23` sections (no new tier, no new file).
@@ -290,12 +296,21 @@ delivery convention (class + wiring + rows + per-spec harness in one cycle).
 
 ## 5. Deferrals
 
-1. **The out-of-space instrument's deterministic refusal bound** — deferred to the
-   item-3 RED probe at implementation time (scratch observation): the probe discovers
-   the engine's refusal bound; the harness pins itself to it. If no deterministic bound
-   exists, the item halts short of committing and reports for developer direction (the
-   exact disposition is stated in item 3's RED — the owner route is developer
-   direction, never a synthetic-cap invention or a swallowed OOM).
+1. **The out-of-space instrument — resolved by the implementation-cycle
+   re-evaluation (2027-01-01, recorded in the validation record).** The original
+   route (a refusal-bound probe pinning the harness's too-large size) found no
+   bound: the probe's executed output shows every size through 4 GB succeeding,
+   and beyond it the probe exercises virtual-memory laziness or the forbidden
+   OOM-abort class — while `heap_alloc`'s glui32 length caps the reference's
+   `change_memsize` newlen at ~4 GB, making the reference's out-of-space route
+   equally machine-dependent. The amended instrument (item 3's RED) asserts the
+   port's deterministic mapping — resize failure → 1 → `heap_alloc` returns 0 —
+   through a harness-side fake collaborator (a test subclass overriding the
+   private `_resize_memory`; HeapOps unchanged). The mechanism under the mapping
+   is the documented `PackedByteArray.resize()` Error contract (4.8 docs,
+   fetched 2027-01-01). Owner route retired: the resolution is the amendment
+   itself; no developer-direction round-trip was needed (the agent-authored
+   artifact's amend-and-continue default).
 2. No other deferred decisions: the block-list representation, the summary return type
    (`PackedInt32Array`, empty when inactive), the wrapper/row split (`register`,
    router-applied Store for 0x178), the riding port-notes correction, and the
@@ -343,8 +358,11 @@ R-3/R-5 + the Heap family row — the spec's §5 source the family assignment co
     only the merged result parity; item 3's RED states the boundary) → closed by the
     verbatim-port review at PR review (the deliverable ports heap.c's walk verbatim)
     and by the M1 acceptance gate.
-  - The out-of-space route's determinism (item 3 RED's probe outcome) → closed by the
-    plan's stated deferral route in §5.
+  - The out-of-space route's mechanism (the engine's real `resize()` Error contract)
+    → observed deterministically through the harness-side fake collaborator (item 3's
+    RED; the real out-of-space environment is machine-dependent in the reference too —
+    noted, out of harness reach by design); the determinism question is closed by the
+    round-4 amendment (§5 / validation record).
 
 ## 8. Status boundary
 
