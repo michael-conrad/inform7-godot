@@ -21,3 +21,5 @@ links:
   type: sub
 - number: 28
   type: sub
+- number: 37
+  type: sub-issue
