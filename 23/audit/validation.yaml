@@ -96,3 +96,13 @@ plan:
     checks-affirmative:
       - "round-2 remediations re-traced from scratch and confirmed genuine (merge sequence + honest timing boundary with a real closure route)"
       - "merge-timing equivalence claim independently traced and confirmed true; full reference-ground, current-state, structure, and analysis-family ledger clean"
+  - round: 4
+    date: 2027-01-01
+    artifact: ".issues/23/plan.md (after round-3 remediation)"
+    structural-re-evaluation:
+      trigger: "count trigger at cycle four"
+      outcome: "Sound"
+      grounds: "repo boundaries correct as composed (feature/23-m1-heap at tip 937454c, parent sources untouched, store mount excluded); concerns separated one per SC; one-item-per-SC atomic decomposition; item 3 fat but single-concern with its open decision enumerated with owner; intent reachable in one cycle"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; every literal in items 1-3 independently traced against heap.c/exec.c/vm.c (all three summary arrays verified true); current-state claims all live-verified; structure and analysis families clean; loop exits clean — the plan stands on the unchanged artifact"
