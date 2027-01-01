@@ -219,12 +219,25 @@ delivery convention (class + wiring + rows + per-spec harness in one cycle).
   neither free run fits alone (64 < 80), so the reference's walk merges the two
   adjacent free blocks in place (0x100, len 128 ≥ 80) and takes the merged run,
   carving 0x100/80 + a 0x150/48 remainder; the resulting summary asserts
-  `[0x100, 2, 0x100, 80, 0x180, 64]` — **the merged allocation's address 0x100
-  is the discriminating observable** (a walk without merge-at-alloc finds no free
-  block fitting 80 bytes and allocates from a fresh extension at 0x200 instead,
-  producing `[0x100, 2, 0x100, 80, 0x200, 64]`), so a broken or absent merge
-  fails the assert, satisfying R-3's merge-at-alloc clause and the spec's
-  corrected edge-case row (merged at the *next* `heap_alloc`, not at free time);
+  `[0x100, 2, 0x100, 80, 0x180, 64]` — **the merged allocation's
+  address 0x100 is the discriminating observable** (a walk missing only the
+  merge clause but otherwise porting heap.c finds no free block fitting 80
+  bytes and reaches the extension path, where heap.c's tail-append clause
+  extends the free tail block — 0x1C0/64 → 0x1C0/320 — carving the allocation
+  at **0x1C0**: `[0x100, 2, 0x100, 80, 0x1C0, 64]`), so a broken or absent
+  merge fails the assert (0x100 vs 0x1C0), satisfying R-3's merge-at-alloc
+  clause and the spec's corrected edge-case row to the full extent their
+  observable content reaches — with the merge-timing boundary stated here
+  honestly: merge-at-free and merge-at-alloc are behaviorally equivalent
+  through the 9-function public surface for every input sequence (both scan
+  in address order and take at the first run whose prefix achieves `len`,
+  carving from the same start; `heap_free`'s fatal path keys on allocated
+  block starts, which merging free pairs never moves in either); the asserts
+  pin the merge's *result parity* with heap.c — the merged-run take and the
+  remainder boundary the subsequent asserts observe — while the *timing*
+  prohibition (merged at alloc time, never at free time) rides the
+  verbatim-port review route (the deliverable ports heap.c's walk verbatim;
+  §5's failure-mode closure carries it), not the harness;
   `heap_free` of an unallocated or already free address raises the family fatal
   with its message; freeing every allocation
   deactivates the heap (`heap_clear` route): `heap_get_summary` empty, `heap_get_start`
@@ -319,6 +332,11 @@ R-3/R-5 + the Heap family row — the spec's §5 source the family assignment co
   - Reading-only errors (a mis-asserted expectation matching a typo'd implementation) →
     closed by the fresh-context plan validation dispatch and PR review; the reference
     ground is the C file, not the implementer's recall.
+  - The merge-timing nuance (merge-at-free vs merge-at-alloc is behaviorally equivalent
+    through the 9-function public surface — the harness cannot observe the timing,
+    only the merged result parity; item 3's RED states the boundary) → closed by the
+    verbatim-port review at PR review (the deliverable ports heap.c's walk verbatim)
+    and by the M1 acceptance gate.
   - The out-of-space route's determinism (item 3 RED's probe outcome) → closed by the
     plan's stated deferral route in §5.
 
