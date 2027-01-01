@@ -66,3 +66,17 @@ plan:
     verdict: PASS
     findings: []
     notes: "zero findings; all 16 defect classes and analysis families judged clean; a section-1 shorthand imprecision (range last member) was adjudicated under the verdict contract as non-reportable — every operative statement pins stkroll unambiguously. Loop exits clean."
+implementation:
+  - round: 1
+    date: 2027-01-01
+    artifact: "branch feature/22-m1-operand-ops commits 23552ca/fd6a98b/57905f8/d8d795c"
+    verdict: PASS
+    findings: []
+    notes: "four RED->GREEN->post-regression cycles, one per SC; evidence: test/m1/operand_ops_test.gd all-pass (pr-validation-ig22) plus the six sibling m1 harnesses exit 0; per-cycle RED confirmations and in-assert corrections recorded in chat; spec §1 amended in place at completion (copys/copyb store-class routing reconciliation, .issues/22/spec.md 071ed5c) per the operative-truth amendment duty"
+verify:
+  - round: 1
+    date: 2027-01-01
+    artifact: "branch feature/22-m1-operand-ops (d8d795c at review)"
+    verdict: PASS
+    findings: []
+    notes: "fresh-context reviewer: per-SC PASS with line-by-line reference spot-checks (exec.c 377-547, operand.c 631-693), exact fatal-message matches, negative-space and claim checks clean; two non-finding observations recorded (stkpeek vals0<0-leg comment wording; unrelated uncommitted docs/spec edit flagged for hygiene); reviewer re-ran the #22 harness itself (exit 0)"
