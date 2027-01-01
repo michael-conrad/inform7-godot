@@ -1,8 +1,10 @@
 title: 'Spec: M1 String — stream output + stringtbl/iosys + string.c decoder'
-status: open
+status: closed
 labels:
 - pipeline-active
 body: ''
 created_at: '2026-12-31T00:49:41+00:00'
-updated_at: '2027-01-01T18:14:37+00:00'
+updated_at: '2027-01-01T19:00:09+00:00'
 remote_url: https://github.com/michael-conrad/inform7-godot/issues/24
+closed_at: '2027-01-01T19:00:09+00:00'
+close_reason: completed
