@@ -80,3 +80,19 @@ plan:
     checks-affirmative:
       - "round-1 finding verifiably fixed (live-count merge sequence with the discriminating take address)"
       - "all other classes re-swept clean; item 3's deliverable text confirmed reference-accurate"
+  - round: 3
+    date: 2027-01-01
+    artifact: ".issues/23/plan.md (after round-2 remediation)"
+    verdict: FAIL
+    findings:
+      - class: "factual error / internal inconsistency (item 3 RED) — reshuffle: same class as round 2's finding (a), residual literal in the same trace"
+        classification: finding
+        detail: "The no-merge broken-variant terminal literal [0x100, 2, 0x100, 80, 0x1C0, 64] pairs the correct variant's merged take with an allocated 0x1C0/64; the actual trace yields allocated 0x1C0/80 + still-allocated 0x180/64: [0x100, 2, 0x180, 64, 0x1C0, 80]."
+        remediation: "Literal corrected to [0x100, 2, 0x180, 64, 0x1C0, 80] with the variant-shape note (take from the extended tail, not the merged run)."
+      - class: "factual error in an exclusion's ground (impact-enumeration family)"
+        classification: finding
+        detail: "The parent-wiki sentence said 'parent-owned sources only'; the parent AGENTS.md lists the submodule's docs/roadmap/ among its derived sources."
+        remediation: "Ground clause corrected (source set named; the not-reached conclusion holds unmodified — none of the listed sources is touched)."
+    checks-affirmative:
+      - "round-2 remediations re-traced from scratch and confirmed genuine (merge sequence + honest timing boundary with a real closure route)"
+      - "merge-timing equivalence claim independently traced and confirmed true; full reference-ground, current-state, structure, and analysis-family ledger clean"
