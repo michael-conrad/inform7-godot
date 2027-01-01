@@ -36,6 +36,7 @@ const CallOps := preload("res://addons/glulxe_gd/vm/CallOps.gd")
 const ControlFlowOps := preload("res://addons/glulxe_gd/vm/ControlFlowOps.gd")
 const OperandOps := preload("res://addons/glulxe_gd/vm/OperandOps.gd")
 const HeapOps := preload("res://addons/glulxe_gd/vm/HeapOps.gd")
+const StringOps := preload("res://addons/glulxe_gd/vm/StringOps.gd")
 
 ## modeform values as operand.c defines them (glulxe.h 164-165).
 const MODEFORM_LOAD := 1
@@ -68,6 +69,12 @@ var operand_ops: OperandOps = null
 ## live on the family, spec KDD 1); the internal resize route is the family's
 ## private method over state.mem and state.endmem when item 3 lands.
 var heap_ops: HeapOps = null
+
+## The String family (inform7-godot#24): the 8 opcode methods + string.c's
+## decoder (decode-on-demand, landmine #3). The iosys pair (string.c statics)
+## and the stringtable (MachineState member) are the family's state homes; the
+## emission seam is injected (see the family class doc).
+var string_ops: StringOps = null
 
 ## The store-family registry (inform7-godot#21): opcodes whose handler receives
 ## (loads, stores) and fully owns its Store operands — the router applies none
@@ -129,6 +136,17 @@ func _init() -> void:
 	# registry — the operand table's rows [1, 2]).
 	heap_ops = HeapOps.new(state)
 	heap_ops.fatal.connect(_on_store_fatal)
+	# The M1 String family (inform7-godot#24): the 8 opcode rows + string.c's
+	# decoder. The emission seam is injected — the composition root's interim
+	# callables surface the shared fatal until the Integration record (#28)
+	# wires the headless output buffer's methods (its spec R-1); no shim
+	# method is invented here (#28 owns that surface).
+	string_ops = StringOps.new(state,
+			func(_ch: int) -> void: _on_store_fatal(
+					"headless output buffer pending, inform7-godot#28"),
+			func(_val: int) -> void: _on_store_fatal(
+					"headless output buffer pending, inform7-godot#28"))
+	string_ops.fatal.connect(_on_store_fatal)
 	# The call/frame family's empty-stack return (op_return at the outermost
 	# frame) shares the normal-stop forwarder.
 	calls.done_executing.connect(_on_control_done)
@@ -221,6 +239,20 @@ func _init() -> void:
 	register(0x171, _op_mcopy)
 	register(0x178, _op_malloc)
 	register(0x179, _op_mfree)
+	# The M1 String family rows (inform7-godot#24): streamchar/streamnum/
+	# streamstr/streamunichar and setstringtbl/setiosys are side effects;
+	# getstringtbl returns the address and getiosys returns the (mode, rock)
+	# pair — the router applies their Store operands (the operand table's
+	# rows [1 S] / [2 SS] — the value rows' registry, register, never
+	# register_store; 0x148's SS pair rides the multi-store value list).
+	register(0x70, _op_streamchar)
+	register(0x71, _op_streamnum)
+	register(0x72, _op_streamstr)
+	register(0x73, _op_streamunichar)
+	register(0x140, _op_getstringtbl)
+	register(0x141, _op_setstringtbl)
+	register(0x148, _op_getiosys)
+	register(0x149, _op_setiosys)
 
 # Header field addresses (Spec §1.4).
 const H_MAGIC := 0
@@ -502,6 +534,42 @@ func _op_malloc(loads: Array) -> int:
 
 func _op_mfree(loads: Array) -> void:
 	heap_ops.mfree(loads[0])
+
+
+## The String family wrappers (inform7-godot#24): each unpacks the fetched Load
+## array onto the family's named method (the _op_mzero precedent). The stream
+## opcodes carry all-glui32 args; getiosys's SS row returns the two-element
+## value list the router applies across both Store operands.
+func _op_streamchar(loads: Array) -> void:
+	string_ops.streamchar(loads[0])
+
+
+func _op_streamnum(loads: Array) -> void:
+	string_ops.streamnum(loads[0])
+
+
+func _op_streamstr(loads: Array) -> void:
+	string_ops.streamstr(loads[0])
+
+
+func _op_streamunichar(loads: Array) -> void:
+	string_ops.streamunichar(loads[0])
+
+
+func _op_getstringtbl(loads: Array) -> int:
+	return string_ops.getstringtbl()
+
+
+func _op_setstringtbl(loads: Array) -> void:
+	string_ops.setstringtbl(loads[0])
+
+
+func _op_getiosys(loads: Array) -> Array:
+	return string_ops.getiosys()
+
+
+func _op_setiosys(loads: Array) -> void:
+	string_ops.setiosys(loads[0], loads[1])
 
 
 ## The jump/control family wrappers (inform7-godot#20): each unpacks the fetched
