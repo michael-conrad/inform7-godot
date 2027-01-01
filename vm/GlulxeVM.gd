@@ -37,6 +37,7 @@ const ControlFlowOps := preload("res://addons/glulxe_gd/vm/ControlFlowOps.gd")
 const OperandOps := preload("res://addons/glulxe_gd/vm/OperandOps.gd")
 const HeapOps := preload("res://addons/glulxe_gd/vm/HeapOps.gd")
 const StringOps := preload("res://addons/glulxe_gd/vm/StringOps.gd")
+const GestaltOps := preload("res://addons/glulxe_gd/vm/GestaltOps.gd")
 
 ## modeform values as operand.c defines them (glulxe.h 164-165).
 const MODEFORM_LOAD := 1
@@ -75,6 +76,13 @@ var heap_ops: HeapOps = null
 ## and the stringtable (MachineState member) are the family's state homes; the
 ## emission seam is injected (see the family class doc).
 var string_ops: StringOps = null
+
+## The M1 gestalt/memsize/debugtrap family (inform7-godot#25): the selector
+## table + memsize/resize route + the debugtrap fatal surface. Constructed
+## after heap_ops — the MAllocHeap selector value and the heap-active flag are
+## the heap family's host-side state (the injected sibling-reference precedent:
+## CallOps receives control, ControlFlowOps receives calls).
+var gestalt_ops: GestaltOps = null
 
 ## The store-family registry (inform7-godot#21): opcodes whose handler receives
 ## (loads, stores) and fully owns its Store operands — the router applies none
@@ -136,6 +144,11 @@ func _init() -> void:
 	# registry — the operand table's rows [1, 2]).
 	heap_ops = HeapOps.new(state)
 	heap_ops.fatal.connect(_on_store_fatal)
+	# The M1 gestalt/memsize/debugtrap family (inform7-godot#25): the class is
+	# wired here (SC-1); the 4 opcode rows register with items 2-3 (the
+	# bodies-and-rows-land-together precedent, inform7-godot#20/23).
+	gestalt_ops = GestaltOps.new(state, heap_ops)
+	gestalt_ops.fatal.connect(_on_store_fatal)
 	# The M1 String family (inform7-godot#24): the 8 opcode rows + string.c's
 	# decoder. The emission seam is injected — the composition root's interim
 	# callables surface the shared fatal until the Integration record (#28)
