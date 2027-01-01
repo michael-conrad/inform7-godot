@@ -4,7 +4,7 @@
 
 **Root Cause / Motivation.** glulxe implements the jumps inline in `exec.c` with a shared `PerformJump` label; the developer directed a family class, not inline math. The signed (`jlt`…`jle`) vs unsigned (`jltu`…`jleu`) comparison split (landmine #1) and the `pc + offset - 2` branch arithmetic plus the 0/1 function-return convention are the exact semantics the port must match.
 
-**Approach Chosen.** `vm/ControlFlowOps.gd` (`RefCounted`) with one method per opcode. Each method computes its condition and, when taken, applies the shared `PerformJump` effect in place — setting `MachineState.pc = pc + offset - 2`, or the 0/1 function-return signal (delegating `leave_function`/`pop_callstub`). Signed comparisons use signed 32-bit; the `_u` variants use unsigned 32-bit.
+**Approach Chosen.** `vm/ControlFlowOps.gd` (`RefCounted`) with one method per opcode. Each method computes its condition and, when taken, applies the shared `PerformJump` effect in place — setting `MachineState.pc = pc + offset - 2`, or the 0/1 function-return signal (delegating `leave_function`/`pop_callstub`). Signed comparisons use signed 32-bit; the `_u` variants use unsigned 32-bit. The 0/1 return delegation surface is delivered in this issue's scope — the minimal funcs.c return path (`leave_function`, `pop_callstub`) ports into the funcs.c port's charted class home `vm/CallOps.gd` (umbrella Call/frame row home), because this family precedes the Call/frame sub-spec in the umbrella's dependency order and R-4's return behavior is unobservable without it (R-4).
 
 **Alternatives Considered & Why Discarded.**
 
@@ -22,7 +22,8 @@ Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/
 
 ## 2. Not Included
 
-- `op_call`/`op_return`/`op_catch`/`op_throw`/`op_tailcall` — the Call/frame family, own sub-spec (the 0/1 return path delegates to its `leave_function`/`pop_callstub`).
+- `op_call`/`op_return`/`op_catch`/`op_throw`/`op_tailcall` — the Call/frame family, own sub-spec. The minimal 0/1 return path this issue requires — `leave_function`/`pop_callstub` — is delivered here (R-4); the rest of the funcs.c machinery (call frames, `enter_function`, `push_callstub`, the five call opcodes) stays with that sub-spec.
+- The string-stream restart arms of `pop_callstub` (desttype `0x10`/`0x12`/`0x13`/`0x14`) — the string family's stream restarts (`stream_string`/`stream_num`); unreachable in this issue's port (no currently-ported construct pushes such a stub) and surfaced as fatal until the string family lands (R-4).
 - The arithmetic and comparison *values* used by `jeq`/`jlt` — the arithmetic family.
 - Float/double jumps (`op_jfeq`…`op_jdisinf`) — deferred M7.
 
@@ -31,7 +32,7 @@ Umbrella source (inform7-godot#17): Jump/control family row (14 opcodes → `vm/
 - **R-1 (SHALL):** `vm/ControlFlowOps.gd` SHALL be a `RefCounted` class exposing one method per opcode; each SHALL apply the branch effect in place — setting `MachineState.pc` for a branch, or delegating to `leave_function`/`pop_callstub` for the 0/1 return — mutating `MachineState` per umbrella R-5 (a no-Store-operand opcode mutates in place). [developer "classes … not inline math"; umbrella R-5; exec.c PerformJump]
 - **R-2 (SHALL):** `jeq`/`jne` SHALL test `==`/`!=`; `jz`/`jnz` SHALL test `== 0`/`!= 0`; `jlt`/`jge`/`jgt`/`jle` SHALL test the signed comparisons `<`/`>=`/`>`/`<=`; `jltu`/`jgeu`/`jgtu`/`jleu` SHALL test the unsigned comparisons. [exec.c jump cases; landmine #1 signed/unsigned split]
 - **R-3 (SHALL):** `jump` and `jumpabs` SHALL branch unconditionally. [exec.c op_jump/op_jumpabs]
-- **R-4 (SHALL):** The branch effect SHALL follow the shared `PerformJump` semantics: offset `0` or `1` is a function return (`leave_function`, then `pop_callstub(offset)` if the stack is non-empty; `done_executing` if the stack empties); any other offset sets `pc = pc + offset - 2`. [exec.c PerformJump]
+- **R-4 (SHALL):** The branch effect SHALL follow the shared `PerformJump` semantics: offset `0` or `1` is a function return (`leave_function`, then `pop_callstub(offset)` if the stack is non-empty; `done_executing` if the stack empties); any other offset sets `pc = pc + offset - 2`. The 0/1 return delegation surface SHALL be delivered in this issue's scope in `vm/CallOps.gd` — the funcs.c port's charted class home — ported verbatim for the non-string arms: the 16-byte stub pop with stack-plane reads (`desttype`@+0, `destaddr`@+4, `newpc`@+8, `newframeptr`@+12), the `pc`/`frameptr` restore, the `valstackbase`/`localsbase` recompute from the restored frame, the stack-underflow fatal (`Stack underflow in callstub.`, stackptr < 16), the `0x11` fatal with its exact reference string, the default-arm store through `store_operand` (`desttype`, `destaddr`, `returnvalue`); the string-restart arms (`0x10`/`0x12`/`0x13`/`0x14`) surface fatal naming the pending string family (Not-Included). [exec.c PerformJump; funcs.c leave_function/pop_callstub]
 
 ## 8. Cost Frame
 
