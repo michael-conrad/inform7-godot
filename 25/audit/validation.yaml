@@ -103,3 +103,28 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings. Amendment recorded: the R-2 AccelFunc ground and §9 gestalt(AccelFunc, n) row rewritten to cite the Call-family transparent implementation (inform7-godot#21 R-6) instead of the bare 'accel skipped-moot' phrasing. Reviewer verified: the amended grounding is factually exact (gestalt.c gestulx_AccelFunc returns accel_find_func(val2) ? 1 : 0 — with #21's no-entry registration the answer is 0 for every query); consistent with the umbrella's amended taxonomy item/chart row/§2 bullet/§9 row and #21 R-6 in both directions; ExtUndo→0 (documented M1 override), Float/Double→0 (tracked M7), and the Undo row (tracked M3) leave no deferral marker without a grounding; round-6 grounds otherwise unchanged and all re-verified (glulxe.h 72-73 guard config, vm.c 219-253, heap.c 68-76, exec.c 596/625-629); layout, negative-space, containment, omission all clean"
+plan:
+  - round: 8
+    date: 2027-01-01
+    artifact: ".issues/25/plan.md (plan-validation loop, cycle 1)"
+    verdict: FAIL
+    findings:
+      - class: "internal inconsistency (defect class 5, factual misstatement inside item 3's RED)"
+        classification: finding
+        detail: "Item 3's RED stated a heap-active resize 'raises nothing' and 'debugtrap is silent', contradicting item 1's scaffold (all five methods are pending stubs, each emitting the family fatal) and item 2's GREEN (stubs stay untouched); at the RED precondition the scaffold fatal surfaces instead — what is absent is the verbatim heap-active refusal message and the value-carrying debugtrap fatal."
+        remediation: "Item 3's RED rewritten to the stub-state framing: the stub fatal surfaces in those paths; the verbatim-message and value assertions fail as written."
+  - round: 9
+    date: 2027-01-01
+    artifact: ".issues/25/plan.md (plan-validation loop, cycle 2)"
+    verdict: FAIL
+    findings:
+      - class: "impact enumeration (analysis family: non-code surface unnaccounted)"
+        classification: finding
+        detail: "The plan's items edit vm/GlulxeVM.gd (composition wiring + rows 0x100-0x103) and the file is a named basis of the submodule's evergreen consumer wiki (inform7-godot.wiki.git derived from reference/upstream/opcodes.h, vm/GlulxeVM.gd, docs/roadmap/) — the plan named no documentation/wiki consequence for that non-code surface the change reaches."
+        remediation: "Impact enumeration added to the Execution surface: the wiki's GlulxeVM/opcode-row derived view refreshes when the branch lands on trunk (post-merge cleanup, wiki-operations card direct-publish route)."
+  - round: 10
+    date: 2027-01-01
+    artifact: ".issues/25/plan.md (revised after round-9 impact-enumeration remediation)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; cycle-1 finding (item 3 RED precondition wording) and cycle-2 finding (impact enumeration for the evergreen consumer wiki, a named basis in vm/GlulxeVM.gd) verified remediated; all 14 selector values, guard order, delegation route, constructor injection shape, instrument runnability, scope/exclusion reconciliation, structure conformance, and the analysis families re-verified clean against the code and the .tools/ref-terp reference ground"
