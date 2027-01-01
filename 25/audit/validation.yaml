@@ -128,3 +128,12 @@ plan:
     verdict: PASS
     findings: []
     notes: "zero findings; cycle-1 finding (item 3 RED precondition wording) and cycle-2 finding (impact enumeration for the evergreen consumer wiki, a named basis in vm/GlulxeVM.gd) verified remediated; all 14 selector values, guard order, delegation route, constructor injection shape, instrument runnability, scope/exclusion reconciliation, structure conformance, and the analysis families re-verified clean against the code and the .tools/ref-terp reference ground"
+  - round: 11
+    date: 2027-01-01
+    artifact: ".issues/25 (deliverable: feature/25-m1-gestalt 21e68a6/3311f22/483db00 — verify pass, cycle 1)"
+    verdict: FAIL
+    findings:
+      - class: "record format (the only finding; code verified correct on every stated requirement)"
+        classification: finding
+        detail: ".issues/25/audit/validation.yaml failed YAML parsing: a lost newline after round 7's notes (line 105) left '  - round: 8' glued to the notes scalar, so the plan-loop rounds (8-10) also rode the spec: root; the reviewer demonstrated the PyYAML ScannerError."
+        remediation: "Record-only repair (store hygiene, content preserved): newline restored and a 'plan:' root key inserted (the sibling-record shape, #21/#23/#24); re-verified with yaml.safe_load (roots spec[1-7], plan[8-10]) and the local-issues validate-yaml sweep (exit 0)."
