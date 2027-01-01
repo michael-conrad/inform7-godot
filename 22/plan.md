@@ -24,7 +24,7 @@ inform7-godot#18 (closed, completed 2026-12-31).
   then `scripts/godot.sh --headless --script res://addons/glulxe_gd/test/m1/operand_ops_test.gd`.
   No submodule-local or ad-hoc engine invocation.
 - **Reference ground (read-only):** `.tools/ref-terp/src/glulxe/exec.c`
-  (opcode cases at lines 377–537) and `operand.c` (`store_operand_s` at 631,
+  (opcode cases at lines 377–547) and `operand.c` (`store_operand_s` at 631,
   `store_operand_b` at 663) — never edited to make an assertion pass.
 - **Pre-existing dirty working-tree state** (present before this cycle's branch,
   not part of this work, never staged into its commits): the modified
@@ -45,6 +45,18 @@ inform7-godot#18 (closed, completed 2026-12-31).
   - No stream, heap, or search opcode work — each owns its family sub-spec
     (spec §2).
   - The dirty working-tree files above.
+- **Impact enumeration — non-code surfaces reached:** the parent repo's
+  evergreen consumer wiki (`.tools/wikis/inform7-godot-dev.wiki/`, the
+  workspace's gitignored foreign clone — AGENTS.md's evergreen duty): no
+  in-tree source the wiki derives from (`docs/godotengine-directory.md`,
+  `docs/repo-setup.md`, the submodule's `docs/roadmap/`) is touched by this
+  change, so at implementation completion the wiki is checked only for a
+  consumer-facing statement this change makes stale — an M1 opcode-coverage or
+  status claim — and refreshed by direct commit to its default branch on
+  divergence (sync-before-edit, verify-before-push; the wiki-operations card
+  governs any edit). The other non-code routes are named in their sections:
+  the spec §1 reconciliation (§5 below), the parent pointer bump (§2 above,
+  post-merge), the test file (§7 below).
 
 ## 3. Items
 
@@ -68,8 +80,8 @@ inform7-godot#18 (closed, completed 2026-12-31).
 
 ### Item 3 — Bit-indexed variants (`aloadbit`/`astorebit`) (SC-3)
 
-- **Deliverable:** bodies for `aloadbit`/`astorebit` per exec.c lines 429–471: `val1 = vals0 & 7`; positive `vals0` → `value += (vals0 >> 3)`, negative → `value -= (1 + ((-1 - vals0) >> 3))`; `aloadbit` returns 1/0 by `(Mem1(value) & (1 << val1))`; `astorebit` sets/clears that bit in the existing byte (`val0 |= (1 << val1)` / `val0 &= ~((1 << val1))`) and writes back through `MemW1`.
-- **RED:** the harness's bit-variant section, added in this item, fails against the stubs (fatals on first call). It asserts across all `(vals0 & 7)` bits 0–7 on a fabricated byte, plus the negative-offset case — e.g. `vals0 = -9` reads the byte at `base - 2`, bit 7 — and `astorebit` set/clear/idempotence (set then clear restores the original byte).
+- **Deliverable:** bodies for `aloadbit`/`astorebit` per exec.c lines 429–476: `val1 = vals0 & 7`; positive `vals0` → `value += (vals0 >> 3)`, negative → `value -= (1 + ((-1 - vals0) >> 3))`; `aloadbit` returns 1/0 by `(Mem1(value) & (1 << val1))`; `astorebit` sets/clears that bit in the existing byte (`val0 |= (1 << val1)` / `val0 &= ~((1 << val1))`) and writes back through `MemW1`. The bit-index operand `vals0` reads its decoded Load value through the signed-32 view — the reference declares it `glsi32` (exec.c line 32) against `inst[].value`'s `glui32` — so a decoded high-bit operand (e.g. 4-byte constant `0xFFFFFFF8`) reaches the negative branch; GDScript delivers that view with the `_op_random` reinterpretation precedent (`>= 0x80000000` → `- 0x100000000`).
+- **RED:** the harness's bit-variant section, added in this item, fails against the stubs (fatals on first call). It asserts across all `(vals0 & 7)` bits 0–7 on a fabricated byte, plus the negative-offset case — e.g. `vals0 = -9` reads the byte at `base - 2`, bit 7 — including one decoded-path negative: a 4-byte constant `0xFFFFFFF8` load (the signed view −8 → `base - 1`, bit 0) so the negative branch is exercised through a decoded high-bit operand, not only direct calls; and `astorebit` set/clear/idempotence (set then clear restores the original byte).
 - **GREEN:** implement the two bodies verbatim; note GDScript's arithmetic shift on negative values keeps `(vals0 >> 3)` floor-division parity, as in the reference.
 - **Tier marks:** extends the `pr-validation-ig22` sections (no new tier, no new file).
 - **Instrument:** the parent-framework harness run (RED fails the new section only; GREEN passes the full file).
@@ -77,8 +89,8 @@ inform7-godot#18 (closed, completed 2026-12-31).
 
 ### Item 4 — Stack operations (SC-4)
 
-- **Deliverable:** bodies for `stkcount`, `stkpeek`, `stkswap`, `stkcopy`, `stkroll` per exec.c lines 478–537, guard ordering verbatim: `stkcount` returns `(stackptr - valstackbase) / 4`; `stkpeek` computes `vals0*4` (32-bit wrap via `mask32`), fatals "Stkpeek outside current stack range." when out of `[0, stackptr - valstackbase)`, else returns the stack-plane word at `stackptr - (vals0 + 4)`; `stkswap` fatals "Stack underflow in stkswap." when `stackptr < valstackbase + 8`, else swaps the top two words; `stkcopy` guards negative operand → "Negative operand in stkcopy.", zero → no-op, then "Stack underflow in stkcopy." / "Stack overflow in stkcopy.", else copies the top `vals0` words and advances `stackptr`; `stkroll` guards negative → "Negative operand in stkroll." and underflow, no-ops on `vals0 == 0`, applies the reference's two-case `% vals0` arithmetic (`vals1 > 0`: `vals1 = vals1 % vals0; vals1 = vals0 - vals1`; else `vals1 = (-(glui32)vals1) % vals0` — not host `%`), no-ops on 0, else rotates the block. Stack-plane words read/write big-endian through the family's own private helpers (the `CallOps` `_stk_read*`/`_stk_w*` precedent — the fit: stack-plane big-endian access is the requirement, and no existing public surface owns it).
-- **RED:** the harness's stack section, added in this item, fails against the stubs. It asserts on a fabricated stack plane: `stkcount` counting a pushed-word stack; `stkpeek` at offsets 0 and depth-1 plus its out-of-range fatal; `stkswap` swapping a two-word stack and its underflow fatal; `stkcopy` duplicating the top two words (stackptr advances) plus its underflow and overflow fatals; `stkroll` rolling up 1 and rolling by a multiple of the block size (no-op), a negative `vals1` case, and its fatals; the negative-operand fatals fired by direct method calls with negative arguments (unreachable through mask32'd loads in the reference too — the guard is ported verbatim for parity, and the direct-call instrument observes the live fatal).
+- **Deliverable:** bodies for `stkcount`, `stkpeek`, `stkswap`, `stkcopy`, `stkroll` per exec.c lines 478–547, guard ordering verbatim. The stack-op operands `vals0`/`vals1` read their decoded Load values through the **signed-32 view**: the reference declares them `glsi32` (exec.c line 32) while `inst[].value` is `glui32`, so a decoded operand with the high bit set (e.g. 4-byte constant `0xFFFFFFFF`) arrives negative at `stkcopy`/`stkroll`/`stkpeek`/`aloadbit` — the "Negative operand" guards are live, reachable path. GDScript delivers the same view with the `_op_random` reinterpretation precedent (values `>= 0x80000000` become `- 0x100000000`), applied where the reference's glsi32 view applies: the `stkcopy`/`stkroll` count operands and `stkroll`'s `vals1`. `stkcount` returns `(stackptr - valstackbase) / 4`; `stkpeek` computes `vals0*4` (32-bit wrap via `mask32`), fatals "Stkpeek outside current stack range." when out of `[0, stackptr - valstackbase)`, else returns the stack-plane word at `stackptr - (vals0 + 4)`; `stkswap` fatals "Stack underflow in stkswap." when `stackptr < valstackbase + 8`, else swaps the top two words; `stkcopy` guards negative operand → "Negative operand in stkcopy.", zero → no-op, then "Stack underflow in stkcopy." / "Stack overflow in stkcopy.", else copies the top `vals0` words and advances `stackptr`; `stkroll` guards negative → "Negative operand in stkroll." and underflow, no-ops on `vals0 == 0`, applies the reference's two-case `% vals0` arithmetic (`vals1 > 0`: `vals1 = vals1 % vals0; vals1 = vals0 - vals1`; else `vals1 = (-(glui32)vals1) % vals0` — not host `%`; the `-(glui32)vals1` cast means the magnitude is taken over the unsigned view, verbatim in GDScript via `mask32(-vals1)` then host `%` on non-negative operands), no-ops on 0, else rotates the block (the rotation loops, exec.c 538–546). Stack-plane words read/write big-endian through the family's own private helpers (the `CallOps` `_stk_read*`/`_stk_w*` precedent — the fit: stack-plane big-endian access is the requirement, and no existing public surface owns it).
+- **RED:** the harness's stack section, added in this item, fails against the stubs. It asserts on a fabricated stack plane: `stkcount` counting a pushed-word stack; `stkpeek` at offsets 0 and depth-1 plus its out-of-range fatal; `stkswap` swapping a two-word stack and its underflow fatal; `stkcopy` duplicating the top two words (stackptr advances) plus its underflow and overflow fatals; `stkroll` rolling up 1 and rolling by a multiple of the block size (no-op), a negative `vals1` case, and its fatals; the negative-operand fatals fired by direct method calls with negative arguments **and** through the decoded path — a 4-byte constant `0xFFFFFFFF` load reaching `0x54` (`stkcopy`) fires its negative-operand fatal, and a decoded negative `stkroll` roll amount exercises its two-case arithmetic branch — so the guards are observed through the same instrumented route the reference reaches them, not only direct calls.
 - **GREEN:** implement the five bodies verbatim from exec.c, including the fatal-message strings exactly.
 - **Tier marks:** extends the `pr-validation-ig22` sections (no new tier, no new file).
 - **Instrument:** the parent-framework harness run (RED fails the new section only; GREEN passes the full file). The fatal asserts observe the family `fatal` signal's emitted message via the harness's collected-fatal pattern (the #18 harness's `fatals` array precedent).
