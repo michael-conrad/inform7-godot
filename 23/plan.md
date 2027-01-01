@@ -72,7 +72,11 @@ delivery convention (class + wiring + rows + per-spec harness in one cycle).
   direct commit to its single default branch on divergence (no feature branches, no PRs, no
   force-push; sync-before-edit, verify-before-push; the wiki-operations card governs any
   edit). `docs/spec/glulxe-port-notes.md` is staged as riding content (above), not a wiki
-  source change. The parent wiki derives from parent-owned sources only — not reached.
+  source change. The parent wiki (`inform7-godot-dev.wiki.git` → workspace
+  `.tools/wikis/inform7-godot-dev.wiki/`, the parent AGENTS.md's evergreen duty) derives
+  from `docs/godotengine-directory.md`, `docs/repo-setup.md`, and the submodule's
+  `docs/roadmap/` — none of these sources is touched by this change, so the parent wiki
+  is not reached this cycle.
 
 ## 3. Items
 
@@ -224,7 +228,9 @@ delivery convention (class + wiring + rows + per-spec harness in one cycle).
   merge clause but otherwise porting heap.c finds no free block fitting 80
   bytes and reaches the extension path, where heap.c's tail-append clause
   extends the free tail block — 0x1C0/64 → 0x1C0/320 — carving the allocation
-  at **0x1C0**: `[0x100, 2, 0x100, 80, 0x1C0, 64]`), so a broken or absent
+  at **0x1C0** — with the pre-existing `0x180/64` still allocated (the take
+  comes from the extended tail, not the merged run): `[0x100, 2, 0x180, 64,
+  0x1C0, 80]`), so a broken or absent
   merge fails the assert (0x100 vs 0x1C0), satisfying R-3's merge-at-alloc
   clause and the spec's corrected edge-case row to the full extent their
   observable content reaches — with the merge-timing boundary stated here
