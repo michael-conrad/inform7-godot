@@ -26,8 +26,11 @@ Deferred: accel.c 692, float.c 300. Skipped: debugger.c 1,770, profile.c 454, gl
 3. **String decoder + cache** (string.c) — compressed type-2/3 strings decode through a
    tree cache (`cacheblock_t`); type-5 tables are cached too. Decode-on-demand without the
    cache is simpler and correct; the cache is a perf optimization, not semantics.
-4. **Heap allocator** (heap.c) — free-block chain lives *inside VM memory*; summaries feed
-   save files. Port faithfully or document a save-format divergence.
+4. **Heap allocator** (heap.c) — the free-block chain is host-side metadata (an address-ordered
+   doubly-linked list of `heapblock_t` nodes, `addr`/`len`/`isfree`/`next`/`prev`); only the heap's
+   *data* bytes live in VM memory. `heap_get_summary()` (heap_start + alloc_count + each *allocated*
+   block's addr/len — free blocks excluded) is the save-format surface; summaries feed save files.
+   Port faithfully or document a save-format divergence.
 5. **RNG algorithm (osdepend.c)** — port the exact reference RNG (`glulx_random`/`glulx_setrandom`, seeded xoshiro128**), M1 duty: seeded runs are sequence-identical to the reference interpreter, which the transcript-diff gates require. Seed 0 = native platform entropy, the spec-mandated exception — never "fixed" toward determinism (on the ported POSIX path the native branch is the SAME engine, seeded from system time). Own class file `vm/GlulxRNG.gd` (RefCounted, zero VM deps — vector-testable without a full VM); golden vectors + harness spec: `docs/spec/glulx-rng.md`, `test/harness/rng_test.gd`. M3 keeps only RNG detstate capture (`glulx_random_get/set_detstate`) for save/restore determinism. Spec nuance: the Glulx spec says the RNG is NOT part of saved-game state — glulxe's detstate pair exists for its own autosave/autorestore (unixautosave.c), not Quetzal saves. Rejected reference: GodotXoshiro256++ asset (store.godotengine.org; reviewed 2026-12) — xoshiro256++/SplitMix64, a different family member whose sequences diverge from glulxe.
 6. **Save format** (serial.c) — spec-defined (memory diff + stack + call stubs). Decided at M3: the **glulx-compatible** reference format — port it exactly (interop with other interpreters, including the M7 Gargoyle interop gate); a native Godot format is not adopted.
 7. **Stack addressing** — C relies on pointer casts/alignment for Stk4; GDScript reads
