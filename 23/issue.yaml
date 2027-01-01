@@ -1,8 +1,10 @@
 title: 'Spec: M1 Heap — mzero/mcopy/malloc/mfree + heap.c in-memory allocator'
-status: open
+status: closed
 labels:
 - pipeline-active
 body: ''
 created_at: '2026-12-31T00:48:38+00:00'
-updated_at: '2027-01-01T15:38:58+00:00'
+updated_at: '2027-01-01T17:26:55+00:00'
 remote_url: https://github.com/michael-conrad/inform7-godot/issues/23
+closed_at: '2027-01-01T17:26:55+00:00'
+close_reason: completed
