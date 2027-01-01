@@ -23,3 +23,14 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings; round-1 findings fixed (R-4 → SC-4; SC-2 type-5 + SC-3 all four stream opcodes); 8 opcode values, value/side-effect split, and cited stream_* function names verified against opcodes.h/operand.c/string.c"
+
+plan:
+  - round: 1
+    date: 2027-01-01
+    artifact: ".issues/24/plan.md"
+    verdict: PASS
+    findings: []
+    checks-affirmative:
+      - "all 16 defect classes judged: bidirectional SC<->item coverage (one per item), explicit cycle-free order, runnable instruments (parent rig), no scope enlargement (D-1 chains asserted as fatals, not delivered), decisions made with deferrals owned (D-1..D-4), REDs fail against current state, no escape hatches, feasible against verified surfaces, atomic well-sized items, behavioral SCs on runtime instruments, no approach divergence, surface set matches, additive with guards, structure conforms"
+      - "load-bearing current-state claims verified against the code this session: operand rows (0x70-0x73 [1 L], 0x140 [1 S], 0x141 [1 L], 0x148 [2 S], 0x149 [2 LL]); MachineState.stringtable; router multi-store value-list route (register vs register_store); opcodes.h numbers; vm.c:199 initial iosys; string.c verbatim semantics (stream_set_iosys split, stream_num buffer-top emission, plain-branch walk, verbatim fatal texts); prior-cycle pr-validation-ig<N> tag convention"
+      - "analysis families judged: exclusions vs reach reconcile; absence dispositions instrumented absence-observing; impact enumeration covers submodule wiki + store artifacts + docs non-reach; spec's own alternatives carried; current-state claims verified, not asserted"
