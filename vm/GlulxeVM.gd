@@ -32,6 +32,7 @@ const GlulxRNG := preload("res://addons/glulxe_gd/vm/GlulxRNG.gd")
 const ArithmeticOps := preload("res://addons/glulxe_gd/vm/ArithmeticOps.gd")
 const CallOps := preload("res://addons/glulxe_gd/vm/CallOps.gd")
 const ControlFlowOps := preload("res://addons/glulxe_gd/vm/ControlFlowOps.gd")
+const OperandOps := preload("res://addons/glulxe_gd/vm/OperandOps.gd")
 
 ## modeform values as operand.c defines them (glulxe.h 164-165).
 const MODEFORM_LOAD := 1
@@ -57,6 +58,7 @@ var calls: CallOps = null
 ## every method mutates MachineState in place (umbrella R-5); done_executing is
 ## the empty-stack return signal the composition root stops on, normally.
 var control: ControlFlowOps = null
+var operand_ops: OperandOps = null
 
 ## The store-family registry (inform7-godot#21): opcodes whose handler receives
 ## (loads, stores) and fully owns its Store operands — the router applies none
@@ -107,6 +109,12 @@ func _init() -> void:
 	# without a fatal.
 	calls = CallOps.new(state, store)
 	calls.fatal.connect(_on_store_fatal)
+	# The M1 copy/load/store/stack family (inform7-godot#22): value opcodes
+	# return their store value (the router applies the Store operand);
+	# copys/copyb are store-class rows — their clamped stores are handler-owned
+	# via StoreTarget.store_operand_s/_b (R-2); the rest are side effects.
+	operand_ops = OperandOps.new(state, store)
+	operand_ops.fatal.connect(_on_store_fatal)
 	# The call/frame family's empty-stack return (op_return at the outermost
 	# frame) shares the normal-stop forwarder.
 	calls.done_executing.connect(_on_control_done)
@@ -168,6 +176,29 @@ func _init() -> void:
 	register(0x34, _op_tailcall)
 	register(0x180, _op_accelfunc)
 	register(0x181, _op_accelparam)
+	# The M1 copy/load/store/stack family rows (inform7-godot#22): 18 rows over
+	# 0x40-0x54 (0x43 does not exist). The value rows return their store values
+	# (router applies the Store operand); 0x41/0x42 are store-class rows (the
+	# handlers apply StoreTarget.store_operand_s/_b themselves — R-2); the
+	# aload/astore/stack side-effects own their memory/stack effects.
+	register(0x40, _op_copy)
+	register_store(0x41, _op_copys)
+	register_store(0x42, _op_copyb)
+	register(0x44, _op_sexs)
+	register(0x45, _op_sexb)
+	register(0x48, _op_aload)
+	register(0x49, _op_aloads)
+	register(0x4A, _op_aloadb)
+	register(0x4B, _op_aloadbit)
+	register(0x4C, _op_astore)
+	register(0x4D, _op_astores)
+	register(0x4E, _op_astoreb)
+	register(0x4F, _op_astorebit)
+	register(0x50, _op_stkcount)
+	register(0x51, _op_stkpeek)
+	register(0x52, _op_stkswap)
+	register(0x53, _op_stkroll)
+	register(0x54, _op_stkcopy)
 
 # Header field addresses (Spec §1.4).
 const H_MAGIC := 0
@@ -351,6 +382,85 @@ func _op_accelfunc(loads: Array) -> void:
 
 func _op_accelparam(loads: Array) -> void:
 	calls.accelparam(loads[0], loads[1])
+
+
+## The copy/load/store/stack family wrappers (inform7-godot#22): each unpacks
+## the fetched Load array onto the family class's named method (the _op_add
+## precedent). Value rows return the value for the router's store step; the
+## store-class rows (0x41/0x42) receive their Store operand and consume it via
+## the family's clamped store; the side-effect rows own their effects. The
+## glsi32-view operands (the C vals0/vals1 — exec.c line 32) are applied here,
+## the _op_random precedent: an operand >= 0x80000000 reinterprets to negative.
+func _op_copy(loads: Array) -> int:
+	return operand_ops.copy(loads[0])
+
+
+func _op_copys(loads: Array, stores: Array) -> void:
+	operand_ops.copys(loads[0], stores[0])
+
+
+func _op_copyb(loads: Array, stores: Array) -> void:
+	operand_ops.copyb(loads[0], stores[0])
+
+
+func _op_sexs(loads: Array) -> int:
+	return operand_ops.sexs(loads[0])
+
+
+func _op_sexb(loads: Array) -> int:
+	return operand_ops.sexb(loads[0])
+
+
+func _op_aload(loads: Array) -> int:
+	return operand_ops.aload(loads[0], loads[1])
+
+
+func _op_aloads(loads: Array) -> int:
+	return operand_ops.aloads(loads[0], loads[1])
+
+
+func _op_aloadb(loads: Array) -> int:
+	return operand_ops.aloadb(loads[0], loads[1])
+
+
+func _op_aloadbit(loads: Array) -> int:
+	return operand_ops.aloadbit(loads[0], operand_ops._signed_32(loads[1]))
+
+
+func _op_astore(loads: Array) -> void:
+	operand_ops.astore(loads[0], loads[1], loads[2])
+
+
+func _op_astores(loads: Array) -> void:
+	operand_ops.astores(loads[0], loads[1], loads[2])
+
+
+func _op_astoreb(loads: Array) -> void:
+	operand_ops.astoreb(loads[0], loads[1], loads[2])
+
+
+func _op_astorebit(loads: Array) -> void:
+	operand_ops.astorebit(loads[0], operand_ops._signed_32(loads[1]), loads[2])
+
+
+func _op_stkcount(loads: Array) -> int:
+	return operand_ops.stkcount()
+
+
+func _op_stkpeek(loads: Array) -> int:
+	return operand_ops.stkpeek(loads[0])
+
+
+func _op_stkswap(loads: Array) -> void:
+	operand_ops.stkswap()
+
+
+func _op_stkroll(loads: Array) -> void:
+	operand_ops.stkroll(operand_ops._signed_32(loads[0]), operand_ops._signed_32(loads[1]))
+
+
+func _op_stkcopy(loads: Array) -> void:
+	operand_ops.stkcopy(operand_ops._signed_32(loads[0]))
 
 
 ## The jump/control family wrappers (inform7-godot#20): each unpacks the fetched
