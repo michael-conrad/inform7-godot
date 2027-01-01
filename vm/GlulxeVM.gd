@@ -266,6 +266,10 @@ func _init() -> void:
 	register(0x141, _op_setstringtbl)
 	register(0x148, _op_getiosys)
 	register(0x149, _op_setiosys)
+	# The M1 gestalt/memsize/debugtrap family rows (inform7-godot#25): item 2
+	# carries the 0x100 selector row (LLS — the router applies its Store);
+	# item 3 carries the memsize/debugtrap trio.
+	register(0x100, _op_gestalt)
 
 # Header field addresses (Spec §1.4).
 const H_MAGIC := 0
@@ -547,6 +551,13 @@ func _op_malloc(loads: Array) -> int:
 
 func _op_mfree(loads: Array) -> void:
 	heap_ops.mfree(loads[0])
+
+
+## The gestalt family wrapper (inform7-godot#25): the LLS row's two Loads
+## unpack onto the family method (the _op_random precedent); the router
+## applies the Store operand.
+func _op_gestalt(loads: Array) -> int:
+	return gestalt_ops.gestalt(loads[0], loads[1])
 
 
 ## The String family wrappers (inform7-godot#24): each unpacks the fetched Load
