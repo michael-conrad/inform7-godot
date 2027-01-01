@@ -153,3 +153,71 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings; round-9 fix verified in the revised text (accel_set_func at line 123, fatal at 133, accel_set_param at 171 — re-verified against accel.c; all other line citations clean: vm.c 260-328, exec.c 807-810, operand.c 244-246); no new defect from the fix; amendment ground unchanged (2 opaque accel opcodes owned transparently per umbrella chart + developer deferral principle); full R-1..R-6/SC-1..SC-5 semantics re-verified against funcs.c/exec.c/operand.c/vm.c/opcodes.h incl. PerformJump and string.c sole-caller for non-zero-addr pop_arguments; traceability orphan-free; layout, negative-space, containment all conform"
+
+  - round: 11
+    date: 2026-01-01
+    artifact: ".issues/21/spec.md (amended — R-1 method-name provision)"
+    verdict: PASS
+    findings: []
+    notes: "fresh-context full-artifact re-validation of the revised text; zero findings, no caveats. Delta verification: R-1 rename `return`→`ret` with inline engine-evidence ground confirmed sound and necessary (deliverable infeasible otherwise); no passage outside R-1 carries `return` as a GDScript method identifier (R-4/SC-4/§9/§7 tokens denote the opcode or exec.c dispatch case); SC-1 consumes R-1's names by count only. Footer stamp conformant (emission-time composition, allowlist content only). Source verification re-executed independently: all funcs.c/exec.c/vm.c/accel.c/operand.c citations resolve, no fabricated claims. Proactive checks affirmative: negation, preservation, audit-side omission clean (excluded paths trace to owning families), repo-boundary containment, structure conformance (all ten sections, six preamble fields, tradeoff-carrying KDDs, bidirectional traceability, completion gate, footer allowlist)."
+
+  - round: 12
+    date: 2026-01-01
+    artifact: ".issues/21/spec.md (amended — R-1 second method-name provision, `call`→`op_call`)"
+    verdict: PASS
+    findings: []
+    notes: "fresh-context full-artifact re-validation (combined over both deltas); zero findings, no caveats. Consumer-set enumeration verified: no passage outside R-1 carries `call`/`return` as GDScript method identifiers (R-4 labels opcodes, verified against exec.c 342-375; opcodes.h 0x30-0x34); SC-1 count-only consumption stands. Source re-verification complete: funcs.c/vm.c/exec.c/accel.c/operand.c/opcodes.h citations byte-matched; pop_arguments non-zero-addr sole-caller string.c confirmed; GDScript engine claims carry dated --check-only evidence. Proactive checks affirmative (negation, preservation, omission clean, containment, structure)."
+
+amendments:
+  - date: 2026-01-01
+    kind: targeted-delta amendment (R-1 method-name provision)
+    trigger: "planning-time discovery: R-1 names the op_return opcode method `return`; GDScript reserves the token and `func return()` fails to parse ('Expected function name after func', Godot Engine v4.8-stable, --check-only evidence, 2026-01-01). A plan consuming R-1/SC-1 verbatim would be infeasible; the amendment is the operative-truth repair, made in place before plan authoring."
+    revision_scoping:
+      verdict: targeted-delta
+      consumer_set_enumerated:
+        - "R-1 (line 34): the ONLY passage carrying the method-name provision; the parenthetical list is the touched text."
+        - "SC-1 (line 44): consumes R-1's names by count and reference ('the 7 opcode methods + the 5 machinery functions'; instrument asserts 'the 12 named functions'); carries no method identifiers itself — no text change; its asserted name set becomes R-1's amended list."
+        - "§6 traceability R-1|SC-1: count-based, stands unchanged."
+        - "Non-consumers verified: R-4 (line 36), SC-4 (line 47), §9 row (line 100), §7 (line 78), §1 (lines 3, 8, 16, 25), R-3/R-6 — every other `return`/`op_return` token denotes the opcode or reference-C semantics, not a GDScript identifier; no passage restates the method-name list."
+      enumeration_complete: true
+      layout_restructuring_needed: false
+    fat_self_conflict_reevaluation:
+      verdict: "clean — no fat to slim (one parenthetical edited); no self-conflicts (no passage states a contradicting method name); net change +1 naming-clause inside R-1, -1 token (`return` → `ret`) in the list."
+    cross_concern_stacking:
+      verdict: "single delta hunk, no interleaving constraints; stack order: spec amendment → spec re-validation dispatch (full-artifact read) → plan authoring consumes the amended spec. No letter ranges or exclusion clauses affected."
+    remediation_text: "R-1 method list: `return` → `ret` (the op_return method), carried with the engine-evidence ground inline; footer stamp re-composed at emission time per the attribution reference."
+
+  - date: 2026-01-01
+    kind: targeted-delta amendment (R-1 method-name provision, second identifier)
+    trigger: "implementation-time discovery (item-3 RED authoring): R-1 names the op_call opcode method `call`; GDScript forbids overriding the native method `Object.call` ('The method \"call()\" overrides a method from native class \"Object\". This won't be called by the engine', plus parent-signature mismatch `call(StringName, ...)`, parse error under Godot Engine v4.8-stable `--check-only`, 2026-01-01). The op_call method is named `op_call` (the reference opcode symbol verbatim); `catch`/`throw`/`ret` re-verified parse-clean."
+    revision_scoping:
+      verdict: targeted-delta
+      consumer_set_enumerated:
+        - "R-1 (the parenthetical method list): the touched text — `call` → `op_call`; the `ret` ground clause is preserved and extended to name both engine evidences."
+        - "SC-1: count-only consumer (12 names via R-1) — no text change."
+        - "Non-consumers verified: R-4 (`call =` composition labels the opcode), SC-4, §9, §7, §1 — opcode-level tokens, not GDScript identifiers; no other passage restates the method-name list."
+      enumeration_complete: true
+      layout_restructuring_needed: false
+    fat_self_conflict_reevaluation:
+      verdict: "clean — one parenthetical token; no self-conflicts (the `ret` clause updated in the same hunk keeps a single ground statement); net change: same size, one token."
+    cross_concern_stacking:
+      verdict: "single delta hunk; stack order: spec amendment (#2) → combined full-artifact re-validation (round 12) → continue the item-3 cycle against the amended artifacts. The plan was amended in the same workflow (consumption sites: goal, design statement, item-3 title/deliverable/RED, traceability) per the implement card's re-evaluation pass; the plan's delta is the same mechanical rename, recorded in the plan round-2 record entry after the verdict."
+    remediation_text: "R-1 method list: `call` → `op_call` (the op_call method), inline engine-evidence ground; plan consumption sites amended in the same workflow."
+
+plan:
+  - round: 1
+    date: 2026-01-01
+    artifact: ".issues/21/plan.md"
+    verdict: PASS
+    findings: []
+    notes: "fresh-context validation dispatch, zero findings, no caveats. Writer duty-of-care pass ran first (two findings remediated before dispatch: touched-surface reconciliation of GlulxeVM.gd against the umbrella #17 composition shape; item-3 row-registration phrasing). Reviewer verified: all five SCs covered bidirectionally; daisy-chain honest (item-5 RED fails at 10/12 names); every fatal string, operand order, and composition byte-matched against funcs.c/vm.c/exec.c/accel.c/opcodes.h/operand.c; current-state claims verified against the tree (#20 surface, router contract, five harnesses, uncommitted-file state); store-owning dispatch extension argued as derived necessity, not strategy change; call_stubs deferral reconciled with KDD 1; instruments runnable; structure conforms to the plan structure standards."
+
+  - kind: revision record (implement re-evaluation pass)
+    date: 2026-01-01
+    note: "plan amended in the same workflow as the spec's second R-1 amendment: R-1's op_call method is named `op_call` (GDScript forbids overriding Object.call, engine-evidenced 2026-01-01; same defect class as the `ret` fix). Consumption sites updated: goal, design statement, item-3 title/deliverable/RED, traceability row. Delta judged a mechanical rename of one identifier across the plan's own text — no re-dispatch: the round-1 PASS criteria (coverage, ordering, instruments) are unaffected, and the spec's round-12 full-artifact re-validation covers the amended method-name provision the plan consumes."
+    verdict: "no-revalidation-needed (mechanical rename; grounds recorded)"
+
+  - kind: revision record (implement re-evaluation pass, GREEN delta)
+    date: 2026-01-01
+    note: "item-3 GREEN: pop_arguments' fatal path needs a distinguishable stop — `null` on fatal (C fatal_error parity: the caller executes nothing more) vs the empty array for count 0 — which requires the deliverable signature `pop_arguments(count: int) -> Variant` where the plan states `-> Array`. Mechanical type-surface amendment applied to plan.md item 3 in place; the behavior contract (R-5, SC-4 instrument) is unchanged — the null return is only observable as the composition's stop, which the SC-4 assert group exercises via the fatals."
+    verdict: "amended (mechanical signature surface; no re-dispatch)"
