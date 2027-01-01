@@ -60,3 +60,18 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings; all round-1/2/3 findings verifiably fixed; PerformJump, op_jumpabs pc=value (no -2), signed/unsigned vals*/val* split, and pop_callstub 0/1 all verified against exec.c/funcs.c; all defect classes and analysis families adjudicated affirmative; negation + preservation + repo-boundary containment hold"
+revisions:
+  - date: 2026-12-31
+    kind: "plan-entry re-evaluation amendment (agent-authored artifact; terminal approval not voided, carries through the amended artifact)"
+    discovery: "R-4 delegates the 0/1 return to leave_function/pop_callstub, but the umbrella's dependency order (item 3 jump before item 4 call/frame) places the Call/frame sub-spec after this family — the spec's §5 row marked the delegation target 'pending' while SC-3's instrument demands the executed return behavior. Verified against .tools/ref-terp/src/glulxe/funcs.c: leave_function is one statement (stackptr = frameptr) and pop_callstub is stack-plane stub logic + register restore + default-arm store; its string-restart arms (0x10/0x12/0x13/0x14) require the string family's stream machinery that nothing in the current port can reach."
+    amendment: "The minimal funcs.c return path is delivered in THIS issue's scope, in the funcs.c port's charted class home vm/CallOps.gd. §1 Approach extended with the delivery clause; §2 first bullet rewritten (full call/frame machinery stays excluded) and a string-restart-arm exclusion added; §3 R-4 extended with the verbatim-port clause (stub layout, register restore, base recompute, underflow/0x11 fatals, default-arm store, string arms surface fatal); §5 dependency row restated (delegation target delivered here; the full machinery stays the call-frame sub-spec's pending work). SC set unchanged — semantics identical, only the delivery surface and its non-portable arms are stated."
+    scoping_verdict: targeted-delta
+    consumer_enumeration:
+      - "§1 Approach — delegation sentence extended in place (restated)"
+      - "§2 Not Included — first bullet restated; new string-arm bullet added"
+      - "§3 R-4 — delivery clause appended (restated)"
+      - "§5 Dependencies — Call/frame row restated"
+      - "non-consumers verified accurate unchanged: R-1 (delegation wording stays true), SC-1/SC-2/SC-3/SC-4 (semantics and instruments unchanged), §6 traceability (R-4→SC-3 unchanged), §8 cost frame (assertion costs unchanged), §9 edge cases (offset-0/1 behavior unchanged), §7 sources (funcs.c already cited as read 2026-12-30; re-read 2026-12-31 this session for the amendment)"
+    fat_self_conflict_verdict: "not fat — net 3 sentences + 1 exclusion bullet added, 1 dependency row restated, nothing self-conflicting after the restatement; superseded §5 row text deleted in the same action (self-containment)"
+    cross_concern_stacking: "single concern (the 0/1 return delivery surface); no other spec sections or requirements consumed; stacking — amendment lands before plan authoring, plan items sequence against the amended R-4"
+    grounds_state: "plan-entry re-evaluation pass; amendment restores dependency-order consistency; approval token carries through per spec card rule 8"
