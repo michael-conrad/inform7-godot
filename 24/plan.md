@@ -205,7 +205,13 @@ delivery convention (class + wiring + rows + per-spec harness in one cycle).
   each decoded byte/text per the cited string.c walk; (e) the no-table fatal and the
   unknown-type/non-string fatals on their fabricated inputs; (f) `emit_char_uni` receives
   the unicode leaves' full codepoints (the seam's character-stream contract).
-- **GREEN:** implement the decode body verbatim from string.c's plain branch.
+- **GREEN:** implement the decode body verbatim from string.c's plain branch,
+  landing with it the one-line `streamstr` body (`stream_string(addr, 0, 0)`)
+  — the decode machinery's opcode-side anchor: item 3's RED instruments drive
+  the walk through the 0x72 router row, so the landing line is the minimal
+  change that turns them green (the re-evaluation pass, 2027-01-01: the
+  item-4 deliverable's one-line overlap lands here; item 4 delivers the
+  other three bodies and the composed banner coverage).
 - **Tier marks:** extends the `pr-validation-ig24` sections (no new test file).
 - **Instrument:** the parent-framework harness run; the RED run fails the new section
   only, then the GREEN run passes the full file (items 1–2's sections included).
@@ -221,8 +227,10 @@ delivery convention (class + wiring + rows + per-spec harness in one cycle).
   `streamnum(val)` — verbatim `stream_num(val, 0, 0)` 129–195: 0 → `'0'`, negatives build
   the digit buffer (reversed order) with `'-'` prepended, Glk mode emits from the buffer's
   top (`ix -= charnum` with charnum 0 at opcode level) through `emit_char` per digit;
-  None → nothing; Filter → D-1 fatal; `streamstr(addr)` — `stream_string(addr, 0, 0)`
-  from item 3 (the E1 no-table fatal included). Banner assertion: a fabricated `0xE1`
+  None → nothing; Filter → D-1 fatal; `streamstr(addr)` —
+  `stream_string(addr, 0, 0)` (the landing line already delivered by item 3's
+  GREEN, 2027-01-01 — item 4's coverage is the composed banner case and the
+  re-run item-1 dispatch guards). Banner assertion: a fabricated `0xE1`
   tree whose decoded text is the adopted sample story's banner — the emitted character
   stream equals the dated reference run's banner bytes (the execution-surface provenance;
   cheapglk's library preamble excluded from the literal).
