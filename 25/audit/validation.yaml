@@ -137,3 +137,9 @@ plan:
         classification: finding
         detail: ".issues/25/audit/validation.yaml failed YAML parsing: a lost newline after round 7's notes (line 105) left '  - round: 8' glued to the notes scalar, so the plan-loop rounds (8-10) also rode the spec: root; the reviewer demonstrated the PyYAML ScannerError."
         remediation: "Record-only repair (store hygiene, content preserved): newline restored and a 'plan:' root key inserted (the sibling-record shape, #21/#23/#24); re-verified with yaml.safe_load (roots spec[1-7], plan[8-10]) and the local-issues validate-yaml sweep (exit 0)."
+  - round: 12
+    date: 2027-01-01
+    artifact: ".issues/25 (deliverable: feature/25-m1-gestalt — fresh re-review cycle 2)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings after the record-only remediation; the fresh reviewer re-read the repaired validation.yaml (yaml parse: spec 1-7, plan 8-10; rounds 8-12 content complete), confirmed the code HEAD set unchanged (21e68a6/3311f22/483db00, clean working tree for the delivered files), and re-anchored the executed evidence end-to-end with its own harness run (exit 0, 'GestaltOpsTest: all assertions passed', the four push_error blocks being the deliberately-exercised reference fatal paths). SC-1/SC-2/SC-3 stand as grounded in cycle 1."
