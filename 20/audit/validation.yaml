@@ -110,3 +110,10 @@ plan:
     verdict: PASS
     findings: []
     notes: "zero findings; writer duty-of-care pass ran against the plan validation standards (no defects to remediate); the fresh-context reviewer verified line-level accuracy against reference/upstream/opcodes.h, exec.c 235-250/598-600, funcs.c 193-280, and the composition-context surfaces (MachineState/StoreTarget/ArithmeticOps/GlulxeVM, arithmetic_test.gd precedent, scripts/godot.sh); all defect classes and analysis families clean; structure conformant (all eight sections, six bold-labeled fields per item); item REDs state-anchored (file-absent / method-absent / 10-of-14 surface)"
+verify:
+  - round: 1
+    date: 2026-12-31
+    artifact: "feature/20-m1-jump-control @ 651fa79 (three item commits 9b2523f/191e5a0/651fa79)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; SC-1..SC-5 all PASS — reviewer read the spec, plan, full diff (four files), exec.c/funcs.c/opcodes.h, and the five captured harness logs (ControlFlowTest 85 checks — independently counted from check() calls: 19 SC-3 + 19 SC-5 + 33 SC-2 + 10 SC-4 + 4 SC-1; all five exit 0); SC-5 diffed field-by-field against funcs.c 222-280; intent question (family class per opcode, no inline math, signed/unsigned split, PerformJump parity) no gap; two churn-level observations explicitly not flagged per the churn rule"
