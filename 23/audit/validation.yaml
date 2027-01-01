@@ -96,6 +96,14 @@ plan:
     checks-affirmative:
       - "round-2 remediations re-traced from scratch and confirmed genuine (merge sequence + honest timing boundary with a real closure route)"
       - "merge-timing equivalence claim independently traced and confirmed true; full reference-ground, current-state, structure, and analysis-family ledger clean"
+      - "merge-timing equivalence claim independently traced and confirmed true; full reference-ground, current-state, structure, and analysis-family ledger clean"
+  - round: "4-impl (implementation-cycle re-evaluation, implement-card rule-4 pass)"
+    date: 2027-01-01
+    artifact: ".issues/23/plan.md (item 3 RED instrument + §5.1 deferral + §7 closure row)"
+    outcome: "amend-and-continue (agent-authored artifact; no-revision verdict NOT reached — one instrument amendment)"
+    discovery: "the scratch probe (executed 2027-01-01) found no deterministic engine refusal bound (every size through 4 GB succeeds; beyond it only virtual-memory laziness or the forbidden OOM-abort class); heap_alloc's glui32 length caps the reference's change_memsize newlen at ~4 GB, so the reference's out-of-space route is equally machine-dependent"
+    amendment: "the too-large instrument pins the port's deterministic mapping (resize failure -> 1 -> heap_alloc returns 0, heap.c 149-151) through a harness-side fake collaborator (DI test subclass overriding the private _resize_memory; HeapOps unchanged); the deferral's owner route retired as resolved; the mechanism under the mapping is the documented PackedByteArray.resize() Error contract (4.8 docs, fetched 2027-01-01)"
+    grounds_cited: "probe output (scratch, uncommitted); PackedByteArray docs (fetched); heap.c glui32 caps; the DI mandate's fake-collaborator pattern"
   - round: 4
     date: 2027-01-01
     artifact: ".issues/23/plan.md (after round-3 remediation)"
