@@ -19,3 +19,50 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings; round-1 Approach-vs-R-1 collaborator mismatch fixed (side-effect opcodes now mutate via GlulxMemory/MachineState, StoreTarget confined to the router's value-opcode path); opcode enumeration, value/side-effect split, and R-2..R-5 semantics all accurate against exec.c/operand.c"
+plan:
+  - round: 1
+    date: 2027-01-01
+    artifact: ".issues/22/plan.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "incomplete derivation (class 6; factual-accuracy prong)"
+        classification: finding
+        detail: "Item 4's RED claimed the negative-operand fatals are 'unreachable through mask32'd loads in the reference too' — false: exec.c lines 31-32 declare glsi32 vals0, vals1, so high-bit decoded operands reach op_stkcopy/op_stkroll as negatives and the guards are live. The plan also never stated how the GDScript bodies obtain the signed-32 view (the _op_random reinterpretation precedent), leaving the signedness decision unmade for items 3 and 4."
+        remediation: "Items 3 and 4 state the signed-view mechanic (values >= 0x80000000 become - 0x100000000, the _op_random precedent), item 3's negative branch is instrumented through a decoded high-bit constant, and item 4's fatals are instrumented through decoded loads as well as direct calls."
+      - class: "unreal ground citation / factual error (class 2 of the factual kinds; cited under defect-class factual accuracy)"
+        classification: finding
+        detail: "Reference-ground line ranges under-cited the semantics being ported: exec.c block runs 377-547, not 377-537; op_astorebit ends at 476 (set/clear and MemW1 writeback at 472-475 outside the cited range); op_stkroll ends at 547 (rotation loops 538-546 outside both cited ranges)."
+        remediation: "Ranges corrected to 377-547, 429-476, 478-547."
+      - class: "analysis family: impact enumeration (incomplete)"
+        classification: finding
+        detail: "The plan's impact enumeration named only the parent repo's evergreen consumer wiki and omitted the submodule's own wiki (inform7-godot.wiki.git, dev/addons/glulxe_gd/AGENTS.md 'Evergreen consumer wiki' section), whose derived sources include vm/GlulxeVM.gd — a surface item 1 edits."
+        remediation: "The refresh route for the submodule wiki is stated (deferred to the round-2 dispatch's correction — the enumeration was rewritten in round 2)."
+    checks-affirmative:
+      - "structure conforms (all nine sections, six item fields each, traceability bidirectional)"
+      - "dispatcher-mechanism claims verified against GlulxeVM.gd (register/register_store, _op_call/_op_catch precedent, _on_store_fatal)"
+      - "opcode numbering 0x40-0x54 and 11/7 split verified against opcodes.h"
+      - "current-state claims held (#18 closed; scripts/godot.sh; harness placement and tag convention; OperandOps.gd absent)"
+  - round: 2
+    date: 2027-01-01
+    artifact: ".issues/22/plan.md (revised after round 1)"
+    verdict: FAIL
+    findings:
+      - class: "analysis family: impact enumeration (incomplete)"
+        classification: finding
+        detail: "The parent-wiki route was added in round 1 but scoped to the parent's derived sources only; the submodule's own wiki and its vm/GlulxeVM.gd derived-source trigger remained absent from the enumeration."
+        remediation: "Impact enumeration rewritten: submodule wiki with the vm/GlulxeVM.gd trigger and refresh route (sync-before-edit, verify-before-push, wiki-operations card) plus the parent wiki's narrower check, both named."
+      - class: "internal inconsistency (class 5; factual misstatement within it)"
+        classification: finding
+        detail: "Item 4's reachability sentence listed stkpeek among the operands arriving through the glsi32 view, but its 'applies where' sentence omitted stkpeek — two sentences giving conflicting maps. (The stkpeek prescription itself is outcome-equivalent; the defect is the inconsistent enumeration.)"
+        remediation: "The two sentences made consistent: the signed view applies at the stkcopy/stkroll count operands, stkroll's vals1, and stkpeek's count operand; the aloadbit reference removed from item 4 (it lives in item 3); a decoded 0xFFFFFFFF stkpeek wrap assert added to item 4's RED; the vals0 < 0 leg's live reachability through the *4 wrap stated."
+    checks-affirmative:
+      - "all exec.c/operand.c line citations accurate (377-547, 429-476, 478-547, 538-546, 631, 663, line 32)"
+      - "two-case stkroll arithmetic and mask32(-vals1) rendering verbatim-correct; all fatal strings exact"
+      - "negative-offset worked examples (-9 base-2 bit 7; 0xFFFFFFF8 base-1 bit 0) verified"
+      - "routing rationale for copys/copyb verified against GlulxeVM.gd line 305 and the register_store machinery"
+  - round: 3
+    date: 2027-01-01
+    artifact: ".issues/22/plan.md (revised after round 2)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; all 16 defect classes and analysis families judged clean; a section-1 shorthand imprecision (range last member) was adjudicated under the verdict contract as non-reportable — every operative statement pins stkroll unambiguously. Loop exits clean."
