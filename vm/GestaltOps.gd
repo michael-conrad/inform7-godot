@@ -12,8 +12,7 @@
 ## live on the heap family's host-side state. No GlulxeVM back-reference. Family
 ## fatals surface through the fatal signal (the ArithmeticOps/StoreTarget
 ## precedent; the router's shared fatal surface applies the VM-level stop).
-## Scaffold (item 1): superseded — the gestalt body landed in item 2, the
-## memsize/resize/debugtrap bodies in item 3.
+## Scaffold (items 1-2): superseded — all five bodies delivered (items 2-3).
 extends RefCounted
 
 const MachineState := preload("res://addons/glulxe_gd/vm/MachineState.gd")
@@ -75,21 +74,37 @@ func gestalt(selector: int, val2: int) -> int:
 			return 0
 
 
-## Pending stubs — bodies land with item 3 (inform7-godot#25).
-func debugtrap(_val: int) -> void:
-	_fatal("pending body: debugtrap, inform7-godot#25 item 3")
+## op_debugtrap (exec.c 596, verbatim): the reference fatal, the operand value
+## carried in the parenthetical (main.c fatal_error_handler's fatal_error_i
+## format: the message, " (", stream_hexnum(val), ")").
+func debugtrap(val: int) -> void:
+	_fatal("user debugtrap encountered. (0x%08x)" % val)
 
 
+## op_getmemsize (exec.c 625-627, verbatim): state.endmem through the Store
+## operand (the router applies it).
 func getmemsize() -> int:
-	_fatal("pending body: getmemsize, inform7-godot#25 item 3")
-	return 0
+	return state.endmem
 
 
-func setmemsize(_newlen: int) -> int:
-	_fatal("pending body: setmemsize, inform7-godot#25 item 3")
-	return 0
+## op_setmemsize (exec.c 628-629, verbatim): the public (internal=FALSE)
+## change_memsize route; the returned 0/1 value the router stores.
+func setmemsize(newlen: int) -> int:
+	return change_memsize(newlen)
 
 
-func change_memsize(_newlen: int) -> int:
-	_fatal("pending body: change_memsize, inform7-godot#25 item 3")
-	return 1
+## change_memsize (vm.c 219-253, verbatim): the unchanged-size fast return
+## comes BEFORE the heap-active refusal (vm.c's guard order — a no-op resize
+## succeeds even while the heap is active); the refusal emits the family fatal
+## and returns 1 (the family-fatal precedent). The shared resize body is the
+## #23-validated port (HeapOps._resize_memory: the origendmem refusal, the
+## 256-boundary refusal, the realloc-failure route, the zero-filled growth,
+## endmem = newlen) — reuse over duplication; the heap-active flag is the
+## spec's round-5 expression: heap_get_start() != 0.
+func change_memsize(newlen: int) -> int:
+	if newlen == state.endmem:
+		return 0
+	if heap_ops.heap_get_start() != 0:
+		_fatal("Cannot resize Glulx memory space while heap is active.")
+		return 1
+	return heap_ops._resize_memory(newlen)

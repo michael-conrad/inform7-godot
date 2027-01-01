@@ -266,10 +266,14 @@ func _init() -> void:
 	register(0x141, _op_setstringtbl)
 	register(0x148, _op_getiosys)
 	register(0x149, _op_setiosys)
-	# The M1 gestalt/memsize/debugtrap family rows (inform7-godot#25): item 2
-	# carries the 0x100 selector row (LLS — the router applies its Store);
-	# item 3 carries the memsize/debugtrap trio.
+	# The M1 gestalt/memsize/debugtrap family rows (inform7-godot#25): the
+	# 0x100 selector row (LLS) and the debugtrap L / memsize trio
+	# (getmemsize's Store is router-applied; setmemsize's LS row returns its
+	# 0/1 value for the router's Store — nothing store-class here).
 	register(0x100, _op_gestalt)
+	register(0x101, _op_debugtrap)
+	register(0x102, _op_getmemsize)
+	register(0x103, _op_setmemsize)
 
 # Header field addresses (Spec §1.4).
 const H_MAGIC := 0
@@ -558,6 +562,21 @@ func _op_mfree(loads: Array) -> void:
 ## applies the Store operand.
 func _op_gestalt(loads: Array) -> int:
 	return gestalt_ops.gestalt(loads[0], loads[1])
+
+
+## The remaining gestalt-family wrappers (inform7-godot#25): debugtrap is the
+## L side-effect row (no Store operand); getmemsize/setmemsize are the value
+## rows — the wrapper returns, the router applies the Store operand.
+func _op_debugtrap(loads: Array) -> void:
+	gestalt_ops.debugtrap(loads[0])
+
+
+func _op_getmemsize(loads: Array) -> int:
+	return gestalt_ops.getmemsize()
+
+
+func _op_setmemsize(loads: Array) -> int:
+	return gestalt_ops.setmemsize(loads[0])
 
 
 ## The String family wrappers (inform7-godot#24): each unpacks the fetched Load
