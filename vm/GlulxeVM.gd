@@ -7,7 +7,9 @@ extends RefCounted
 ##   exec.c 1373  -> _execute_loop(): the thin router (decode -> fetch -> dispatch -> store)
 ##   operand.c 693-> _parse_operands (this file) + vm/StoreTarget.gd (4 dest modes)
 ##   funcs.c 312  -> call frames / call stubs
-##   heap.c 481   -> VM-internal allocator (block chain lives IN VM memory)
+##   heap.c 481   -> vm/HeapOps.gd (heap allocator: host-side block list; the
+##                   VM-memory bytes are only the heap's data — see the corrected
+##                   landmine #4 in docs/spec/glulxe-port-notes.md)
 ##   string.c 893 -> _decode_string / string printing (compressed table forms)
 ##   serial.c 1399-> save/restore/undo (RNG detstate via GlulxRNG)
 ##   search.c 266 -> linear/binary/linked search opcodes
@@ -33,6 +35,7 @@ const ArithmeticOps := preload("res://addons/glulxe_gd/vm/ArithmeticOps.gd")
 const CallOps := preload("res://addons/glulxe_gd/vm/CallOps.gd")
 const ControlFlowOps := preload("res://addons/glulxe_gd/vm/ControlFlowOps.gd")
 const OperandOps := preload("res://addons/glulxe_gd/vm/OperandOps.gd")
+const HeapOps := preload("res://addons/glulxe_gd/vm/HeapOps.gd")
 
 ## modeform values as operand.c defines them (glulxe.h 164-165).
 const MODEFORM_LOAD := 1
@@ -59,6 +62,12 @@ var calls: CallOps = null
 ## the empty-stack return signal the composition root stops on, normally.
 var control: ControlFlowOps = null
 var operand_ops: OperandOps = null
+
+## The heap family (inform7-godot#23): the 4 opcode methods + heap.c's
+## allocator machinery — host-side block list (heap_start/alloc_count/blocks
+## live on the family, spec KDD 1); the internal resize route is the family's
+## private method over state.mem and state.endmem when item 3 lands.
+var heap_ops: HeapOps = null
 
 ## The store-family registry (inform7-godot#21): opcodes whose handler receives
 ## (loads, stores) and fully owns its Store operands — the router applies none
@@ -115,6 +124,11 @@ func _init() -> void:
 	# via StoreTarget.store_operand_s/_b (R-2); the rest are side effects.
 	operand_ops = OperandOps.new(state, store)
 	operand_ops.fatal.connect(_on_store_fatal)
+	# The M1 heap family (inform7-godot#23): the 4 opcode rows + heap.c's
+	# allocator. malloc's Store operand is router-applied (the value rows'
+	# registry — the operand table's rows [1, 2]).
+	heap_ops = HeapOps.new(state)
+	heap_ops.fatal.connect(_on_store_fatal)
 	# The call/frame family's empty-stack return (op_return at the outermost
 	# frame) shares the normal-stop forwarder.
 	calls.done_executing.connect(_on_control_done)
@@ -199,6 +213,14 @@ func _init() -> void:
 	register(0x52, _op_stkswap)
 	register(0x53, _op_stkroll)
 	register(0x54, _op_stkcopy)
+	# The M1 heap family rows (inform7-godot#23): mzero/mcopy/mfree are side
+	# effects; malloc returns the address and the router applies its Store
+	# operand (the operand table's row [1, 2] — the value rows' registry,
+	# register, never register_store).
+	register(0x170, _op_mzero)
+	register(0x171, _op_mcopy)
+	register(0x178, _op_malloc)
+	register(0x179, _op_mfree)
 
 # Header field addresses (Spec §1.4).
 const H_MAGIC := 0
@@ -461,6 +483,25 @@ func _op_stkroll(loads: Array) -> void:
 
 func _op_stkcopy(loads: Array) -> void:
 	operand_ops.stkcopy(operand_ops._signed_32(loads[0]))
+
+
+## The heap family wrappers (inform7-godot#23): each unpacks the fetched Load
+## array onto the family's named method (the _op_add precedent). The heap
+## opcodes carry all-glui32 operands in exec.c — no signed-32 view applies.
+func _op_mzero(loads: Array) -> void:
+	heap_ops.mzero(loads[0], loads[1])
+
+
+func _op_mcopy(loads: Array) -> void:
+	heap_ops.mcopy(loads[0], loads[1], loads[2])
+
+
+func _op_malloc(loads: Array) -> int:
+	return heap_ops.malloc(loads[0])
+
+
+func _op_mfree(loads: Array) -> void:
+	heap_ops.mfree(loads[0])
 
 
 ## The jump/control family wrappers (inform7-godot#20): each unpacks the fetched
