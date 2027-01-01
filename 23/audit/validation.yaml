@@ -50,3 +50,33 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings; rounds 1-2 findings verifiably fixed (host-side block-list premise, heap_get_summary parity instrument + R-1/R-3 inclusion, SC-1 9-function count, mfree-marks-free/merged-at-alloc, dependency split, out-of-space path); port-notes landmine #4 corrected in the same workflow"
+plan:
+  - round: 1
+    date: 2027-01-01
+    artifact: ".issues/23/plan.md (as first dispatched)"
+    verdict: FAIL
+    findings:
+      - class: "internal inconsistency with a factual misstatement of the reference's observable behavior (item 3 RED)"
+        classification: finding
+        detail: "The RED's merge example freed every allocation; heap.c heap_free auto-deactivates on alloc_count <= 0, so the stated sequence cannot reach the merge-at-alloc walk (the next alloc runs on an inactive, freshly seeded heap) and the assert would pass a merge-less implementation — R-3's merge clause left unexercised."
+        remediation: "Merge sequence re-specified with a live count (three 64-byte allocations, free two, alloc(80)); the discriminating observable (merged-run take address 0x100) stated."
+    checks-affirmative:
+      - "item/SC coverage 1:1 both directions; ordering explicit, cycle-free"
+      - "all current-state claims verified live (rows, fields, tip 937454c, tag precedent, no HeapOps.gd)"
+      - "reference-semantics text matches heap.c/exec.c/vm.c; structure conforms; deferral carries a stated owner"
+  - round: 2
+    date: 2027-01-01
+    artifact: ".issues/23/plan.md (after round-1 remediation)"
+    verdict: FAIL
+    findings:
+      - class: "factual error (internal-inconsistency family) — the broken-variant trace (item 3 RED)"
+        classification: finding
+        detail: "The no-merge broken-variant trace claimed a fresh extension allocates at 0x200; under the plan's own port, heap.c's tail-append clause extends the free tail 0x1C0/64 to 320 and allocates at 0x1C0."
+        remediation: "Trace corrected to 0x1C0 (summary [0x100, 2, 0x100, 80, 0x1C0, 64]); the discriminating observable (0x100 vs 0x1C0) restated."
+      - class: "instrument-capability overclaim (absence-instrument analysis family) — the timing claim (item 3 RED)"
+        classification: finding
+        detail: "The RED claimed the asserts satisfy the merge-at-alloc-not-at-free-time prohibition; a traced timing-divergent implementation (merge at free time) passes every described assert — the timing is not distinguished by the instrument."
+        remediation: "Honest boundary stated in the RED: the asserts pin the merge's result parity; the timing prohibition rides the verbatim-port review route; the closure row added to the plan's verification summary (§7)."
+    checks-affirmative:
+      - "round-1 finding verifiably fixed (live-count merge sequence with the discriminating take address)"
+      - "all other classes re-swept clean; item 3's deliverable text confirmed reference-accurate"
