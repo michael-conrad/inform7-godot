@@ -45,7 +45,7 @@ Umbrella source (inform7-godot#17): Heap family row (4 opcodes → `vm/HeapOps.g
 | Reference | Relationship | Status |
 |-----------|--------------|--------|
 | inform7-godot#17 (umbrella) — R-4/R-5, Heap family row | seams + family assignment | satisfied — validated PASS |
-| inform7-godot#18 (Seams/foundation) — `MachineState`, `StoreTarget`, router | the seams this family builds on | pending — spec filed, validation in flight |
+| inform7-godot#18 (Seams/foundation) — `MachineState`, `StoreTarget`, router | the seams this family builds on | satisfied — delivered (closed, completed 2026-12-31; seams at trunk 937454c) |
 | `vm/GlulxMemory.gd` (this repo) | the pre-existing M0 memory scaffold the heap data lives in | satisfied — present at trunk `5858bd3` |
 | `heap.c` + `exec.c` mzero/mcopy/malloc/mfree (`.tools/ref-terp/src/glulxe/`) | verbatim semantics source | satisfied — read 2026-12-30 |
 
