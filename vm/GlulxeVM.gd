@@ -58,6 +58,13 @@ var calls: CallOps = null
 ## the empty-stack return signal the composition root stops on, normally.
 var control: ControlFlowOps = null
 
+## The store-family registry (inform7-godot#21): opcodes whose handler receives
+## (loads, stores) and fully owns its Store operands — the router applies none
+## of them. C parity: op_call's LLS "S" operand is the call's result
+## destination saved INTO the call stub (exec.c applies no store_operand);
+## op_catch's SL "S" operand is stored inside the handler before the branch.
+var store_families: Dictionary = {}
+
 ## The RNG engine (inform7-godot#11's GlulxRNG) — op_random/op_setrandom
 ## dispatch to it; no RNG algorithm exists in this file.
 var rng: GlulxRNG = null
@@ -100,8 +107,15 @@ func _init() -> void:
 	# without a fatal.
 	calls = CallOps.new(state, store)
 	calls.fatal.connect(_on_store_fatal)
+	# The call/frame family's empty-stack return (op_return at the outermost
+	# frame) shares the normal-stop forwarder.
+	calls.done_executing.connect(_on_control_done)
 	control = ControlFlowOps.new(state, state.mem, calls)
 	control.done_executing.connect(_on_control_done)
+	# catch's branch (inform7-godot#21) delegates through the shared PerformJump
+	# mechanic: the control instance is injected into the calls family
+	# post-construction (a plain var, no preload cycle).
+	calls.control = control
 	# The jump/control family rows (inform7-godot#20): the wrappers unpack the
 	# Load array onto the named methods (_op_add precedent); rows land with
 	# their items — item 1 carries the mechanic pair, items 2-3 the rest.
@@ -142,6 +156,18 @@ func _init() -> void:
 	register(0x1C, _op_shiftl)
 	register(0x1D, _op_sshiftr)
 	register(0x1E, _op_ushiftr)
+	# The call/frame family rows (inform7-godot#21): op_call's LLS Store operand
+	# and op_catch's SL Store operand ride the store-family registry (the
+	# handlers own them — op_call's S is the stub's saved destination, op_catch
+	# stores its operand pre-branch); op_return/op_throw/op_tailcall carry no
+	# Store form.
+	register_store(0x30, _op_call)
+	register(0x31, _op_ret)
+	register_store(0x32, _op_catch)
+	register(0x33, _op_throw)
+	register(0x34, _op_tailcall)
+	register(0x180, _op_accelfunc)
+	register(0x181, _op_accelparam)
 
 # Header field addresses (Spec §1.4).
 const H_MAGIC := 0
@@ -243,6 +269,15 @@ func _execute_instruction() -> bool:
 	var args := _parse_arguments(row)
 	if args == null:
 		return false
+	var store_handler = store_families.get(opcode)
+	if store_handler != null:
+		# Store-owning handler: it receives the row's Store operands and fully
+		# consumes them — no post-handler store step is applied (C parity: the
+		# reference applies no store_operand for op_call; op_catch stores its
+		# operand inside the dispatch, pre-branch). A handler-raised fatal ends
+		# execution before any further effect, as with the one-arg rows.
+		store_handler.call(args.loads, args.stores)
+		return not stopped
 	var handler = families.get(opcode)
 	if handler == null:
 		# Not registered: the family sub-specs land in the umbrella's dependency
@@ -275,6 +310,47 @@ func _execute_instruction() -> bool:
 
 func register(opcode: int, handler: Callable) -> void:
 	families[opcode] = handler
+
+
+## Registers a store-owning family row (inform7-godot#21): the handler receives
+## (loads, stores) and consumes its Store operands itself.
+func register_store(opcode: int, handler: Callable) -> void:
+	store_families[opcode] = handler
+
+
+## The call/frame family wrappers (inform7-godot#21): op_call is the store-class
+## row (its S operand is the call's result destination — carried into the call
+## stub); op_return/op_throw/op_tailcall are side effects.
+func _op_call(loads: Array, stores: Array) -> void:
+	calls.op_call(loads[0], loads[1], stores[0][0], stores[0][1])
+
+
+func _op_ret(loads: Array) -> void:
+	calls.ret(loads[0])
+
+
+func _op_throw(loads: Array) -> void:
+	calls.throw(loads[0], loads[1])
+
+
+func _op_tailcall(loads: Array) -> void:
+	calls.tailcall(loads[0], loads[1])
+
+
+## op_catch: the SL row's S operand (stores[0]) is caught by the handler —
+## the stub destination and the stackptr store share it; loads[0] is the
+## branch value.
+func _op_catch(loads: Array, stores: Array) -> void:
+	calls.catch(stores[0][0], stores[0][1], loads[0])
+
+
+## The accel registration wrappers (inform7-godot#21): both are LL side effects.
+func _op_accelfunc(loads: Array) -> void:
+	calls.accelfunc(loads[0], loads[1])
+
+
+func _op_accelparam(loads: Array) -> void:
+	calls.accelparam(loads[0], loads[1])
 
 
 ## The jump/control family wrappers (inform7-godot#20): each unpacks the fetched
