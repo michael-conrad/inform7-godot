@@ -13,10 +13,10 @@ extends RefCounted
 ##                     restore; valstackbase/localsbase recomputed from the
 ##                     restored frame; then the desttype switch.
 ## The string-stream restart arms (desttype 0x10/0x12/0x13/0x14 — the reference
-## restarts stream_string/stream_num there; unreachable in this issue's port,
-## which pushes no such stub) surface the fatal signal naming the pending string
-## family (spec R-4, Not-Included) — a divergence the string family sub-spec
-## replaces with the real restarts.
+## restarts stream_string/stream_num there) delegate through the injected
+## `strings` owner (funcs.c 245-278, delivered with the M1 string-on-string
+## print-chain surface, inform7-godot#37); pop_callstub_string (funcs.c
+## 282-311) is the string-restart state reader.
 ## Dependencies are injected from outside (composition root or test fabricator);
 ## the StoreTarget is the single store_operand surface for the default arm.
 ## `control` is injected post-construction by the composition root (a plain
@@ -42,6 +42,13 @@ var store: StoreTarget = null
 ## post-construction by the composition root — untyped to avoid the preload
 ## cycle (ControlFlowOps preloads CallOps); catch's branch delegates through it.
 var control = null
+
+## The string.c port's class home (StringOps), injected post-construction by
+## the composition root — untyped to avoid the preload cycle (StringOps
+## preloads CallOps for its stub pushes); the pop_callstub string-restart
+## arms delegate the walk restarts through it (funcs.c 245-278 — the M1
+## string-on-string machinery, inform7-godot#37).
+var strings = null
 
 
 func _init(p_state: MachineState = null, p_store: StoreTarget = null) -> void:
@@ -209,17 +216,33 @@ func enter_function(funcaddr: int, argc: int, argv: Array) -> void:
 
 
 ## vm.c pop_arguments() (addr == 0): pop count arguments off the value stack
-## into an array, read in reverse order so argv[0] is the first pushed. The
-## reference's non-zero-addr branch is the String family's string-decoding path
-## (spec inform7-godot#21 Not-Included). C parity of the fatal path: a fatal
-## returns null (the caller executes nothing more — fatal_error never returns
-## in the reference); count 0 returns the empty array (vm.c's early NULL return).
-func pop_arguments(count: int) -> Variant:
+## into an array, read in reverse order so argv[0] is the first pushed. With
+## addr non-0 (the reference's memory variant, vm.c 319-322 — the
+## string-indirect-reference route, inform7-godot#37): take count arguments
+## forward from that main memory address (array[ix] = Mem4(addr); addr += 4
+## per ix) instead of popping the stack; the count parameter stays
+## caller-supplied (the leaf call site reads argc from memory). C parity of
+## the fatal path: a fatal returns null (the caller executes nothing more —
+## fatal_error never returns in the reference); count 0
+## returns the empty array (vm.c's early NULL return). The host-side static/
+## dynamic array allocation is the reference's argument-array plumbing (the
+## port always builds a fresh Array).
+func pop_arguments(count: int, addr: int = 0) -> Variant:
 	if count & 0x80000000:
 		fatal.emit("Argument count is negative")
 		return null
 	if count == 0:
 		return []
+	if addr != 0:
+		# The memory variant (vm.c 319-322, inform7-godot#37 item 3): the
+		# count arguments read forward from main memory (Mem4 at addr, addr
+		# += 4 per ix); Mem4 wraps through mask32 at the GlulxMemory boundary.
+		var memargs: Array = []
+		var argptr: int = addr
+		for ix in range(count):
+			memargs.append(state.mem.read4(argptr))
+			argptr = state.mem.mask32(argptr + 4)
+		return memargs
 	if state.stackptr < state.valstackbase + 4 * count:
 		fatal.emit("Stack underflow in arguments.")
 		return null
@@ -342,13 +365,67 @@ func pop_callstub(returnvalue: int) -> void:
 	match desttype:
 		0x11:
 			fatal.emit("String-terminator call stub at end of function call.")
-		0x10, 0x12, 0x13, 0x14:
-			# The string-family stream restarts (stream_string/stream_num) are
-			# not ported (M1 umbrella item 7); no ported construct pushes such
-			# a stub. Surface the pending-port fatal, never a silent skip.
-			fatal.emit("Call-stub stream restart not ported — lands with the string family (inform7-godot#20 R-4).")
+		0x10:
+			# This call stub was pushed during a string-decoding operation!
+			# We have to restart it. (Note that the return value is discarded.)
+			# (funcs.c 249-253 — the string-family restart, inform7-godot#37.)
+			_restart_stream("string", 0xE1, destaddr)
+		0x12:
+			# This call stub was pushed during a number-printing operation.
+			# Restart that. (Return value discarded — funcs.c 255-259.)
+			_restart_stream("num", 0x12, destaddr)
+		0x13:
+			# Pushed during a C-string printing operation; restart it
+			# (funcs.c 261-265).
+			_restart_stream("string", 0xE0, destaddr)
+		0x14:
+			# Pushed during a Unicode printing operation; restart it
+			# (funcs.c 267-271).
+			_restart_stream("string", 0xE2, destaddr)
 		_:
 			# Back in the original frame, the return value is stored (C parity:
 			# never before resetting frameptr, so a stack result destination
 			# cannot go astray).
 			store.store_operand(desttype, destaddr, returnvalue)
+
+
+## The funcs.c 245-278 string-family restart route: the arm delegates to the
+## injected strings owner — stream_string(pc, kind, destaddr) (0x10/0x13/0x14)
+## or stream_num(pc, 1, destaddr) (0x12). An unwired owner is a composition
+## defect surfacing as the fatal signal (the C's global stream_* entry points
+## cannot be unwired; this port's injection contract defines the shape).
+func _restart_stream(kind: String, inmiddle: int, destaddr: int) -> void:
+	if strings == null:
+		fatal.emit("Call-stub stream restart arm fired with an unwired strings owner.")
+		return
+	if kind == "num":
+		strings.stream_num(state.pc, 1, destaddr)
+	else:
+		strings.stream_string(state.pc, inmiddle, destaddr)
+
+
+## funcs.c pop_callstub_string(): remove the magic four values, interpret them
+## as a string-restart state; the termination stub
+## (0x11) returns [0, 0]; the 0x10 stub returns [pc, destaddr-bitnum]; other
+## desttypes surface the verbatim fatal (the GDScript port returns [0, 0]
+## after it — fatal_error never returns in the reference). Port shape: the C's
+## out-parameter `int *bitnum` becomes the second array element (GDScript has
+## no out parameters; single-return semantics verbatim, inform7-godot#37).
+## C parity notes: the pc alone is restored (no frameptr restore, no
+## valstackbase/localsbase recompute — funcs.c 287-299 reads pc only).
+func pop_callstub_string() -> Array:
+	if state.stackptr < 16:
+		fatal.emit("Stack underflow in callstub.")
+		return [0, 0]
+	state.stackptr -= 16
+	var popbase: int = state.stackptr
+	var desttype: int = _stk_read4(popbase + 0)
+	var destaddr: int = _stk_read4(popbase + 4)
+	var newpc: int = _stk_read4(popbase + 8)
+	state.pc = newpc
+	if desttype == 0x11:
+		return [0, 0]
+	if desttype == 0x10:
+		return [state.pc, destaddr]
+	fatal.emit("Function-terminator call stub at end of string.")
+	return [0, 0]

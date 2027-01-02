@@ -116,6 +116,10 @@ func _fab_string_vm() -> GlulxeVM:
 			func(c: int) -> void: cap_chars.append(c),
 			func(v: int) -> void: cap_unis.append(v))
 	vm.string_ops.fatal.connect(func(msg: String) -> void: fatals.append(msg))
+	# The print-chain wiring (inform7-godot#37 item 2's contract): the chain's
+	# stub/filter-function route rides the VM's injected calls surface —
+	# re-wired here because the fixture replaces the VM's string_ops instance.
+	vm.string_ops.calls = vm.calls
 	return vm
 
 
@@ -371,8 +375,11 @@ func _initialize() -> void:
 	_check(" null-address fatals verbatim",
 			fatals.any(func(msg: String) -> bool: return str(msg).contains("null address")))
 
-	# The D-1 surface: an indirect-reference leaf fatals naming the pending
-	# print-chain machinery — never a silently invented continuation.
+	# The delivered indirect-reference arms (inform7-godot#37 item 3 — the
+	# D-1-marker assertion amended per the test-contract currency): the 0x09
+	# leaf's deref chain resolves to a null-address object whose type byte
+	# is neither string nor function — the unknown-object fatal (string.c
+	# 580), never a silently invented continuation.
 	var m3f := _fab_string_vm()
 	_w4(m3f, 0x1C0, 0x18)
 	_w4(m3f, 0x1C4, 0)
@@ -387,8 +394,8 @@ func _initialize() -> void:
 	m3f.string_ops.setstringtbl(0x1C0)
 	m3f.string_ops.setiosys(2, 0)
 	_dispatch(m3f, [0x72, 0x03, 0x00, 0x00, 0x00, 0x36])
-	_check(" E1 indirect-reference leaf surfaces the pending-chain fatal (D-1)",
-			fatals.any(func(msg: String) -> bool: return str(msg).contains("pending")))
+	_check(" E1 indirect-reference leaf: null-object otype fatals verbatim (0x37 item 3)",
+			fatals.any(func(msg: String) -> bool: return str(msg).contains("Unknown object while decoding string indirect reference")))
 
 	# None mode: the walk runs (the walk's only observable is silence —
 	# zero emitted chars, zero fatals) — the absence-observing disposition.
@@ -475,25 +482,30 @@ func _initialize() -> void:
 	_check(" None mode: streamunichar emits nothing, no fatal",
 			fatals.is_empty() and cap_unis.is_empty())
 
-	# Filter mode: every stream path surfaces the pending-chain fatal (D-1) —
-	# the reference enters the filter function (the pending machinery); the
-	# disposition is the absence-observing guard: that fatal, zero emission.
+	# Filter mode: the delivered print chains (inform7-godot#37 item 2 — the
+	# D-1 deferral's completion, amending this file's D-1-marker sections
+	# against the delivered behavior): the filio route pushes the stub and
+	# enters the filter function — a fabricated ret-only filter at 0x48 has
+	# its frame entered on the first dispatch (pc = the filter's body after
+	# enter_function's locals walk: filter addr + 3), zero pending fatals.
 	var mf := _fab_string_vm()
-	mf.string_ops.setiosys(1, 77)
+	_w_str(mf, 0x48, [0xC0, 0x00, 0x00])
+	mf.string_ops.setiosys(1, 0x48)
 	_dispatch(mf, [0x70, 0x00])
-	_check(" Filter mode: streamchar surfaces the pending-chain fatal (D-1)",
-			fatals.any(func(msg: String) -> bool: return str(msg).contains("pending"))
-			and cap_chars.is_empty())
+	_check(" Filter mode: streamchar routes the filter function (0x37 chain)",
+			fatals.is_empty() and mf.state.pc == 0x4B)
 	mf = _fab_string_vm()
-	mf.string_ops.setiosys(1, 77)
+	_w_str(mf, 0x48, [0xC0, 0x00, 0x00])
+	mf.string_ops.setiosys(1, 0x48)
 	_dispatch(mf, [0x71, 0x00])
-	_check(" Filter mode: streamnum surfaces the pending-chain fatal (D-1)",
-			fatals.any(func(msg: String) -> bool: return str(msg).contains("pending")))
-	var mf2 := _fab_string_vm()
-	mf2.string_ops.setiosys(1, 77)
-	mf2.string_ops.streamunichar(0x41)
-	_check(" Filter mode: streamunichar surfaces the pending-chain fatal (D-1)",
-			fatals.any(func(msg: String) -> bool: return str(msg).contains("pending")))
+	_check(" Filter mode: streamnum routes the filter function (0x37 chain)",
+			fatals.is_empty() and mf.state.pc == 0x4B)
+	mf = _fab_string_vm()
+	_w_str(mf, 0x48, [0xC0, 0x00, 0x00])
+	mf.string_ops.setiosys(1, 0x48)
+	mf.string_ops.streamunichar(0x41)
+	_check(" Filter mode: streamunichar routes the filter function (0x37 chain)",
+			fatals.is_empty() and mf.state.pc == 0x4B)
 
 	if bad != 0:
 		printerr("string_ops_test.gd: %d assertion(s) failed" % bad)

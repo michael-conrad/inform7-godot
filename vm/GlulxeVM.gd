@@ -186,6 +186,13 @@ func _init() -> void:
 			Callable(glk, "put_char"),
 			Callable(glk, "put_char_uni"))
 	string_ops.fatal.connect(_on_store_fatal)
+	# The print-chain wiring (inform7-godot#37): the pop_callstub string-restart
+	# arms delegate to the string family post-construction (the control
+	# precedent — a plain var injection, no preload cycle), and the string
+	# family routes its filter calls and stub pushes back through the
+	# funcs.c surface (typed — StringOps preloads CallOps, no cycle).
+	calls.strings = string_ops
+	string_ops.calls = calls
 	# The call/frame family's empty-stack return (op_return at the outermost
 	# frame) shares the normal-stop forwarder.
 	calls.done_executing.connect(_on_control_done)
