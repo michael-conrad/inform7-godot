@@ -36,3 +36,18 @@ plan:
         findings: []
         adjudicated_preferences: []
         structural_reevaluation: none
+  implementation_cycle_discoveries:
+    - date: 2027-01-02
+      item: item 2
+      discovery: >-
+        Item 2's GREEN turned the ig24 harness's three D-1 pending-marker sections
+        stale: they assert the delivered pending fatals that the spec's own R-2
+        replaces; the ig24 fixture also lacked item 2's string_ops.calls wiring.
+      reevaluation: >-
+        Spec and plan re-adjudicated in place under the owning cards' revision
+        rules: the spec's SC-4 instrument note amended (Glk/None sections are
+        the preservation surface; the D-1-marker sections amended per
+        test-contract currency), the plan's items 2/4 guards and the
+        verification-summary guard line amended to the section-level identity,
+        and the ig24 harness's D-1-marker sections rewritten against the
+        delivered chain behavior (fixture wiring added) in the same cycle.
