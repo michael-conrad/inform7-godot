@@ -38,6 +38,7 @@ const OperandOps := preload("res://addons/glulxe_gd/vm/OperandOps.gd")
 const HeapOps := preload("res://addons/glulxe_gd/vm/HeapOps.gd")
 const StringOps := preload("res://addons/glulxe_gd/vm/StringOps.gd")
 const GestaltOps := preload("res://addons/glulxe_gd/vm/GestaltOps.gd")
+const SearchOps := preload("res://addons/glulxe_gd/vm/SearchOps.gd")
 
 ## modeform values as operand.c defines them (glulxe.h 164-165).
 const MODEFORM_LOAD := 1
@@ -83,6 +84,11 @@ var string_ops: StringOps = null
 ## the heap family's host-side state (the injected sibling-reference precedent:
 ## CallOps receives control, ControlFlowOps receives calls).
 var gestalt_ops: GestaltOps = null
+
+## The M1 search family (inform7-godot#26): the 3 opcode methods + search.c's
+## machinery (the searches read VM memory through the injected state only — the
+## search reads Mem1/Mem4 over the memory map; no sibling seam is needed).
+var search_ops: SearchOps = null
 
 ## The store-family registry (inform7-godot#21): opcodes whose handler receives
 ## (loads, stores) and fully owns its Store operands — the router applies none
@@ -149,6 +155,11 @@ func _init() -> void:
 	# bodies-and-rows-land-together precedent, inform7-godot#20/23).
 	gestalt_ops = GestaltOps.new(state, heap_ops)
 	gestalt_ops.fatal.connect(_on_store_fatal)
+	# The M1 search family (inform7-godot#26): the class is wired here (SC-1);
+	# the 3 opcode rows register with item 2 (the bodies-and-rows-land-together
+	# precedent, inform7-godot#20/23/25).
+	search_ops = SearchOps.new(state)
+	search_ops.fatal.connect(_on_store_fatal)
 	# The M1 String family (inform7-godot#24): the 8 opcode rows + string.c's
 	# decoder. The emission seam is injected — the composition root's interim
 	# callables surface the shared fatal until the Integration record (#28)
@@ -274,6 +285,14 @@ func _init() -> void:
 	register(0x101, _op_debugtrap)
 	register(0x102, _op_getmemsize)
 	register(0x103, _op_setmemsize)
+	# The M1 search family rows (inform7-godot#26): the 7/7/6-Load value
+	# rows — the wrappers return the machinery's result and the router
+	# applies the Store operand (the value rows' registry, register, never
+	# register_store; the operand table's rows 0x150-0x152 carry exactly one
+	# Store form each).
+	register(0x150, _op_linearsearch)
+	register(0x151, _op_binarysearch)
+	register(0x152, _op_linkedsearch)
 
 # Header field addresses (Spec §1.4).
 const H_MAGIC := 0
@@ -577,6 +596,26 @@ func _op_getmemsize(loads: Array) -> int:
 
 func _op_setmemsize(loads: Array) -> int:
 	return gestalt_ops.setmemsize(loads[0])
+
+
+## The search-family wrappers (inform7-godot#26): each unpacks the fetched
+## Load array onto the family's named method (the _op_mzero precedent); the
+## machine's return is the Store value the router applies (exec.c maps
+## op_linearsearch/op_binarysearch/op_linkedsearch onto the machinery —
+## all three rows carry exactly one Store form).
+func _op_linearsearch(loads: Array) -> int:
+	return search_ops.linearsearch(loads[0], loads[1], loads[2], loads[3],
+			loads[4], loads[5], loads[6])
+
+
+func _op_binarysearch(loads: Array) -> int:
+	return search_ops.binarysearch(loads[0], loads[1], loads[2], loads[3],
+			loads[4], loads[5], loads[6])
+
+
+func _op_linkedsearch(loads: Array) -> int:
+	return search_ops.linkedsearch(loads[0], loads[1], loads[2], loads[3],
+			loads[4], loads[5])
 
 
 ## The String family wrappers (inform7-godot#24): each unpacks the fetched Load
