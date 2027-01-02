@@ -1,0 +1,31 @@
+plan:
+  issue: glulxe_gd#37
+  artifact: .issues/37/plan.md
+  criteria_source: ".opencode/skills/plan/references/plan-validation-standards.md"
+  rounds:
+    - round: 1
+      date: 2027-01-02
+      verdict: FAIL
+      entry:
+        findings:
+          - class: "internal inconsistency (factual misdescription of the ported mechanism)"
+            detail: >-
+              Item 3 GREEN stated the pop_arguments addr-branch read the count from main
+              memory; the reference (vm.c 255-325) has the count caller-supplied and reads
+              the arguments forward (array[ix] = Mem4(addr); addr += 4); the count reads
+              from memory only at the leaf call site (argc = Mem4(node+4)).
+            remediation: "Item 3 GREEN sentence rewritten to the verbatim reference mechanism; the leaf-site argc read noted explicitly."
+          - class: "feasibility (nonexistent named tag)"
+            detail: >-
+              Item 1 Guard named a delivered 'pr-validation-ig20' tag on test/m1/call_ops_test.gd;
+              the file's header carries only 'pr-validation-ig21' (grep-verified, zero ig20
+              occurrences).
+            remediation: "Item 1 Guard corrected to the delivered tag pr-validation-ig21."
+          - class: "impact enumeration (documentation surfaces the change falsifies unnamed)"
+            detail: >-
+              The delivery falsifies the CallOps class-doc pending-machinery note (lines
+              15-19/25 region) and the StringOps class-doc D-1 note (lines 31-35); the
+              plan-of-record named only the store record, wiki, and NOTICE.md.
+            remediation: "Items 1-2 GREENs state the class-doc amendments; the non-code-surface enumeration names both in-tree doc paragraphs."
+        adjudicated_preferences: []
+        structural_reevaluation: none
