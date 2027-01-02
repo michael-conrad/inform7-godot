@@ -51,3 +51,15 @@ plan:
         verification-summary guard line amended to the section-level identity,
         and the ig24 harness's D-1-marker sections rewritten against the
         delivered chain behavior (fixture wiring added) in the same cycle.
+    - date: 2027-01-02
+      item: item 3
+      discovery: >-
+        The ig24 harness's remaining D-1-marker section (the E1 indirect-
+        reference leaf's pending fatal) turned stale with item 3's GREEN — the
+        null-object route now surfaces the verbatim unknown-object fatal
+        (string.c 580) that item 3 delivers.
+      reevaluation: >-
+        Same-cycle test-contract currency: the section's assertion rewritten
+        against the delivered null-object otype fatal (string.c 580); the
+        spec/plan need no further amendment (the SC-4 wording's section-level
+        currency clause covers the leaf marker's same-cycle amendment).
