@@ -57,31 +57,50 @@ into the 0x130 op_glk dispatch; the #24 seam wired).**
 
 - **Deliverable**: `glk/GlkShim.gd` gains the headless output buffer (a
   `PackedByteArray` accumulator with a drain-to-transcript accessor) and the
-  three selectors from cheapglk `gi_dispa.c` (the shim doc's ID source of
-  truth): `put_char` 0x0080 (the byte door — mask & 0xFF, append; no
+  selector surfaces from cheapglk `gi_dispa.c` (the shim doc's ID source of
+  truth) — **amended 2027-01-02 (the implementation-cycle re-evaluation pass;
+  the R-1 amendment, oracle's current-stream semantics)**: the three named
+  selectors plus the stream-context pair, `put_char` 0x0080 (the byte door —
+  mask & 0xFF, append; no
   VM-memory write), `select`
-  0x00C0 (on a no-input headless run resolves to the quit event — the spec's
-  edge case, replacing the push_error stub), `exit` 0x0001 (lands the
-  terminal stop; in C glk_exit never returns). Plus the unichar emission
+  0x00C0 (on a no-input headless run resolves to the zero event —
+  evtype_None 0, the C's gli_event_clearevent; glk.h carries no quit
+  evtype, so the spec edge case's "quit" is the resolution-enabler: the
+  wait resolves and the story's @quit lands — replacing the push_error
+  stub), `exit` 0x0001 (lands the
+  terminal stop; in C glk_exit never returns), plus `window_open` 0x0023
+  and `set_window` 0x002F as headless buffer-context establishment
+  (window_open registers the context — the headless shim carries no window
+  objects beyond the buffer context; set_window selects it; glk_put_char
+  with no established context is a silent no-op at cgstream.c 636–639
+  parity, gli_currentstr NULL until set_window). Plus the unichar emission
   route into the buffer (UTF-8 bytes; glkio_unichar_han_ptr parity at the
   buffer layer, the GLK_MODULE_UNICODE "no-shim fallback" site #24 named
   D-4) — a buffer method, not a selector row. `vm/GlulxeVM.gd`: constructs
   the shim at composition, registers 0x130 routing glulxe's op_glk semantics
   verbatim (exec.c 650–661 + glkop.c: loads[0] selector id, loads[1] arg
   count, pop_arguments(count) off the VM stack; select writes the
-  event-struct fields to the struct address — the full-dispatcher struct
-  handling; the store rule is unconditional: the Store operand receives the
+  event-struct fields to the struct address —
+  the full-dispatcher struct handling
+  (gi_dispa.c 992–996: evtype, win, val1, val2); the store rule is
+  unconditional: the Store operand receives the
   selector's return value on every dispatch, and that value is 0 for the
   void selectors put_char and select because perform_glk's retval is preset
   0 and those cases return without setting it; glk_exit 0x0001 precedes any
-  store — the terminal stop, C's never-return), and replaces the #24
+  store — the terminal stop, C's never-return; WrongArgNum parity at
+  "Wrong number of arguments to Glk function." and unknown-selector parity
+  at "Unknown Glk function.", glkop.c; the stream-context selectors
+  0x0023/0x002F route through the shim's context surface), and replaces the
+  #24
   interim fatal callables with the shim's buffer methods (the seam the #24
   class doc assigned this record). Harness file `test/m1/glk_shim_test.gd`
   (pr-validation, per-spec tag `pr-validation-ig28`): the fabricated-image
   decoded-route precedent — a start function driving @glk 0x0080 lands the
   byte in the buffer; the StringOps seam (with iosys set to Glk) lands
-  streamchar output in the buffer; the three selectors resolve on the shim
-  object (select → quit event on the no-input run; terminal stop on exit).
+  streamchar output in the buffer; the selectors resolve on the shim
+  object (select resolves with the zero event on the no-input run, never
+  blocking; the silent no-op of put_char with no established context;
+  terminal stop on exit; the context pair registers and selects).
 - **RED**: the harness run fails — a decoded @glk 0x0080 aborts today: 0x130
   is unregistered (the composition fatal "Illegal or unimplemented opcode"),
   the shim has no buffer to land a byte in, and the #24 seam emits the
@@ -102,12 +121,17 @@ Inform 6 route).**
 
 - **Deliverable**: `test/games/m1_banner_quit/m1_banner_quit.inf` — a
   library-free inform6 Glulx story (the glulxercise precedent): sets iosys to
-  Glk (2) via @setiosys, prints a fixed banner (one byte via @streamchar —
+  Glk (2) via @setiosys, establishes the headless output context —
+  glk($0023) window_open on a TextBuffer
+  window, glk($002F) set_window (the oracle's current-stream gate
+  cgstream.c 1492/636–639: without it the oracle discards put_char
+  silently) — prints a fixed
+  banner (one byte via @streamchar —
   the StringOps seam exercised in the gate run — the remaining bytes via
   @glk 0x0080), calls @glk 0x00C0 (select) on a 4-word event struct, then
   executes @quit (0x120); no input is requested or handled (the no-input
   run the spec names). The story's arc under the port is the spec edge
-  case's own: banner → select resolves to the quit event → @quit. The
+  case's own: banner → select resolves (the zero event) → @quit. The
   oracle's post-banner behavior is its documented no-input-select
   wait-forever form (cheapglk cgmisc.c 93–96: with no pending input request
   glk_select never returns) — item 3's capture accounts for it; the story
@@ -166,7 +190,8 @@ byte-identified transcript, select-resolves-to-quit).**
   (the stack-plane allocation stated above, the record's assigned handoff)
   is part of the item; any further composition gap the run surfaces (fixed
   strictly within the 0x130/shim composition surfaces this item's run
-  exercises — the op_glk struct-store and selector-return handling; never an
+  exercises — the op_glk struct-store, selector-return, and stream-context
+  handling; never an
   unrelated opcode family) is remediated; the harness run exits 0 with both
   transcript artifacts recorded.
 - **Tier marks**: `test/harness/m1_gate.gd` authored `pr-validation`, tag
