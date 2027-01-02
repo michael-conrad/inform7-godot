@@ -24,3 +24,39 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings; round-1 fixes verified in place (SC-1 structural-only with no runtime-clause residue; SC-4 behavioral with a capable instrument — the select-blocking failure mode is observable as a run never concluding on op_quit; traceability R-1|SC-1/SC-4, §8 SC-4 row, completion gate SC-1-SC-4 all consistent; SC-2 structural with correct class reasoning); set-grounds clean (umbrella gate wording verbatim at roadmap README:18, R-8(a)/R-9/item-11 agreement, all deferral markers tracked, dependency rows match each spec's final PASS round, parent rig + oracle + provisioned Inform + GlkShim scaffold real); layout, traceability, negative-space, containment, omission all conform"
+
+plan:
+  - round: 1
+    date: 2027-01-02
+    artifact: ".issues/28/plan.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "factual error / internal inconsistency (plan-vs-reference factual-accuracy prong)"
+        classification: finding
+        detail: "Item 1's deliverable misstated the op_glk C store rule ('stores only when that selector returns one') and attributed event-word writes to put_char. exec.c 650-661 stores val0 unconditionally (perform_glk presets retval 0; void selectors return it as 0); only glk_select writes the event-struct fields — put_char's sole effects are the emission and the 0 store. The misstated conditional rule would leave the guaranteed destination stale for put_char/select — a parity divergence on exactly the selectors the gate story exercises — and contradicted §5's own glkop.c pin."
+        remediation: "Item 1's deliverable rewritten to the verbatim rule (exec.c 650-661 + glkop.c: the store operand receives the selector's return value on every dispatch, 0 for the void selectors; exit's terminal stop precedes any store; select alone writes the struct fields). §5's pin sentence corrected to the same ground."
+    checks-affirmative:
+      - "coverage both directions confirmed (SC-1..SC-4 covered; no orphan items); ordering explicit and acyclic; instruments runnable as written in this environment"
+      - "RED claims verify against the tree (0x130 unregistered, GlkShim scaffold, interim fatal callables, OperandTable 0x130 row) and environment facts (ref oracle, inform6 route, godot.sh, gi_dispa.c selector IDs 0x0001/0x0080/0x00C0)"
+      - "structure conforms to the plan-structure standards; tier marks match the test-discipline vocabulary"
+    notes: "remediated in place 2027-01-02; round 2 runs on the revised text"
+  - round: 2
+    date: 2027-01-02
+    artifact: ".issues/28/plan.md (revised after round 1)"
+    verdict: FAIL
+    findings:
+      - class: "unreal instrument / feasibility / current-state claim (reference-side half of item 3's instrument)"
+        classification: finding
+        detail: "Item 3's reference capture assumed the oracle completes on a no-input select (the 'EOF select-return' ground). cheapglk cgmisc.c 93-96 shows the no-input-request branch is 'while (1) getchar();' — glk_select never returns; the EOF-exit print path exists only with a pending char/line request (cgmisc.c 117-121). The reference run would hang and no completing oracle-capture or diff exists as planned."
+        remediation: "The gate's reference-side redesign: the story keeps its select call (SC-4's port arc is the spec edge case's select->quit->op_quit); the oracle capture is bounded ('/bin/sh -c \"timeout 15 <ref> <story> < /dev/null\"', the stated kill bound; kill exit recorded as disposition, not a pass condition), the story emitting the banner fully before select so both transcripts carry exactly the banner prefix; SC-4's composed-run completion assertion is the observing instrument for the port's select resolution (an empty diff against the oracle's equal partial transcript otherwise passes). Item 2's deliverable and §7's closed-set account state the cgmisc.c ground."
+    checks-affirmative:
+      - "round-1 remediation verified verbatim against exec.c 650-661 and glkop.c (store unconditional, retval preset 0; put_char no VM-memory write; select full-dispatcher struct handling; exit noreturn)"
+      - "item 3's stack-plane allocation is the recorded #27-plan deferral; loop wiring verified delivered on trunk"
+      - "structure, coverage, ordering, tier marks, and RED/GREEN falsifiability re-verified clean"
+    notes: "remediated in place 2027-01-02 (bounded-capture gate design); round 3 runs on the revised text"
+  - round: 3
+    date: 2027-01-02
+    artifact: ".issues/28/plan.md (revised after round 2)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; all thirteen checks verified clean; R2 remediations verified against reference sources (cgmisc.c 93-96 wait-forever branch; cgmisc.c 91 stdout flush before the wait keeps the banner prefix intact under the bounded kill; glkop.c 231/256-259/266-272/321-342 + gi_dispa.c 990-997 struct write-back; exec.c 650-661 unconditional store; exit noreturn at glk.h 206); R1 store-rule remediation held; item 3's SC-4 completion assertion is the absence-observing instrument for the port-blocking mode (under a blocking port the gate's exit-0 pass condition cannot hold — the forbidden state is observed by its persistence against the bounded run); coverage/ordering/feasibility/structure/negative-space families all conform"
