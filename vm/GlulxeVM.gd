@@ -39,6 +39,7 @@ const HeapOps := preload("res://addons/glulxe_gd/vm/HeapOps.gd")
 const StringOps := preload("res://addons/glulxe_gd/vm/StringOps.gd")
 const GestaltOps := preload("res://addons/glulxe_gd/vm/GestaltOps.gd")
 const SearchOps := preload("res://addons/glulxe_gd/vm/SearchOps.gd")
+const ControlOps := preload("res://addons/glulxe_gd/vm/ControlOps.gd")
 
 ## modeform values as operand.c defines them (glulxe.h 164-165).
 const MODEFORM_LOAD := 1
@@ -90,6 +91,12 @@ var gestalt_ops: GestaltOps = null
 ## search reads Mem1/Mem4 over the memory map; no sibling seam is needed).
 var search_ops: SearchOps = null
 
+## The M1 quit/verify/restart family (inform7-godot#27): thin delegation —
+## quit's done_executing emission, verify's and restart's routes are this
+## root's perform_verify port (serial.c) and vm_restart reset (vm.c)
+## (spec KDD 1: the reset is a shared VM concern, the single reset path).
+var control_ops: ControlOps = null
+
 ## The store-family registry (inform7-godot#21): opcodes whose handler receives
 ## (loads, stores) and fully owns its Store operands — the router applies none
 ## of them. C parity: op_call's LLS "S" operand is the call's result
@@ -115,12 +122,15 @@ var families: Dictionary = {}
 var stopped: bool = false
 
 # M0 header state (Glulx Spec 3.1.3 §1.4 — file-format commit facts; not the
-# R-1 register set, which lives on `state`).
+# R-1 register set, which lives on `state`). `gamefile` is the retained story
+# bytes — the gamefile/gamefile_len stream parity perform_verify (serial.c)
+# and vm_restart (vm.c) re-read (inform7-godot#27).
 var magic: int = 0
 var version: int = 0
 var startfunc: int = 0
 var decodingtbl: int = 0
 var checksum: int = 0
+var gamefile: PackedByteArray = PackedByteArray()
 
 func _init() -> void:
 	# Composition root wiring: the collaborators are injected here, never
@@ -180,6 +190,16 @@ func _init() -> void:
 	# mechanic: the control instance is injected into the calls family
 	# post-construction (a plain var, no preload cycle).
 	calls.control = control
+	# The M1 quit/verify/restart family (inform7-godot#27): the thin
+	# delegation surface is wired here (SC-1) — the routes are this root's
+	# perform_verify port (serial.c 1355-1399) and vm_restart reset (vm.c
+	# 156-210) injected as Callables (the #24 emission-seam precedent), and
+	# the done_executing emission shares the normal-stop forwarder (the
+	# CallOps/ControlFlowOps precedent). Constructed after control — the
+	# delegates touch string_ops, gestalt_ops, heap_ops, calls.
+	control_ops = ControlOps.new(
+			Callable(self, "perform_verify"), Callable(self, "vm_restart"))
+	control_ops.done_executing.connect(_on_control_done)
 	# The jump/control family rows (inform7-godot#20): the wrappers unpack the
 	# Load array onto the named methods (_op_add precedent); rows land with
 	# their items — item 1 carries the mechanic pair, items 2-3 the rest.
@@ -293,6 +313,14 @@ func _init() -> void:
 	register(0x150, _op_linearsearch)
 	register(0x151, _op_binarysearch)
 	register(0x152, _op_linkedsearch)
+	# The M1 quit/verify/restart family rows (inform7-godot#27): quit and
+	# restart are side effects; verify's single Store operand is
+	# router-applied (the value rows' registry — the _op_gestalt precedent;
+	# the operand table's rows 0x120/0x122 carry no Store form, 0x121 exactly
+	# one).
+	register(0x120, _op_quit)
+	register(0x121, _op_verify)
+	register(0x122, _op_restart)
 
 # Header field addresses (Spec §1.4).
 const H_MAGIC := 0
@@ -363,12 +391,100 @@ func load_story(bytes: PackedByteArray) -> bool:
 	state.endgamefile = l_extstart
 	state.endmem = l_endmem
 	state.stacksize = l_stacksize
+	# setup_vm parity (inform7-godot#27): memory starts at its original size —
+	# origendmem is change_memsize's and vm_restart's reload ground.
+	state.origendmem = l_endmem
 	magic = l_magic
 	version = l_version
 	startfunc = l_startfunc
 	decodingtbl = l_decodingtbl
 	checksum = l_checksum
+	# The retained story bytes (the gamefile stream parity): perform_verify
+	# re-reads them over their full length; vm_restart reloads the memory
+	# image 0..endgamefile from them (inform7-godot#27).
+	gamefile = bytes.duplicate()
 	return true
+
+
+## perform_verify (serial.c 1355-1399, verbatim): re-reads the retained
+## gamefile bytes and re-computes the checksum — returns 0 when the
+## re-computed sum matches the header checksum (and the file length is a
+## 256-byte multiple with the header readable), 1 on mismatch, malformed
+## file, or read failure. Never the checksum value itself (inform7-godot#27).
+func perform_verify() -> int:
+	var flen := gamefile.size()
+	if flen < 256 or (flen & 0xFF) != 0:
+		return 1
+	var newsum := 0
+	var checksum_ref := 0
+	# Read the header (nine words): the extstart-vs-len check at ix == 3, the
+	# checksum capture at ix == 8, every other word summed (masked 32-bit
+	# accumulation — the C glui32 arithmetic).
+	for ix in range(9):
+		if ix * 4 + 4 > flen:
+			return 1
+		var val := _file_word(ix * 4)
+		if ix == 3 and flen != val:
+			return 1
+		if ix == 8:
+			checksum_ref = val
+		else:
+			newsum = (newsum + val) & 0xFFFFFFFF
+	# Read everything else.
+	for ix in range(9, flen / 4):
+		newsum = (newsum + _file_word(ix * 4)) & 0xFFFFFFFF
+	if newsum != checksum_ref:
+		return 1
+	return 0
+
+
+## A big-endian word read over the retained gamefile bytes (perform_verify's
+## stream Read4 parity); a malformed tail fails the length guard before any
+## past-the-end read.
+func _file_word(addr: int) -> int:
+	return (gamefile[addr] << 24) | (gamefile[addr + 1] << 16) \
+			| (gamefile[addr + 2] << 8) | gamefile[addr + 3]
+
+
+## vm_restart (vm.c 156-210, verbatim): put the VM into a state where it is
+## ready to begin executing the game — called both at start-up and when the
+## machine performs a "restart" opcode. No RNG call anywhere: the reference's
+## only re-seed paths are interpreter start-up (main.c 54, before setup_vm)
+## and op_setrandom dispatch (exec.c 674) — neither is a restart effect
+## (spec R-2).
+func vm_restart() -> void:
+	# Deactivate the heap (if it was active).
+	heap_ops.heap_clear()
+	# Reset memory to the original size (the shared public change_memsize
+	# route — vm.c's (origendmem, FALSE) external form; the heap-active
+	# refusal is unreachable after the clear, and a resize failure fatals
+	# through the route's own surface or this one — C's fatal_error never
+	# returns into the reload loop).
+	if gestalt_ops.change_memsize(state.origendmem) != 0:
+		if not stopped:
+			_fatal("Memory could not be reset to its original size.")
+		return
+	# Load in all of main memory: the gamefile image 0..endgamefile, with the
+	# protection range skipped (its bytes are never reload-overwritten; the
+	# range itself is not reset), and the tail zero-filled.
+	for lx in range(state.endgamefile):
+		if lx >= state.protectstart and lx < state.protectend:
+			continue
+		state.mem.mem[lx] = gamefile[lx]
+	for lx in range(state.endgamefile, state.origendmem):
+		state.mem.mem[lx] = 0
+	# Reset all the registers (vm.c's order).
+	state.stackptr = 0
+	state.frameptr = 0
+	state.pc = 0
+	state.prevpc = 0
+	string_ops.setiosys(0, 0)
+	string_ops.setstringtbl(decodingtbl)
+	state.valstackbase = 0
+	state.localsbase = 0
+	# Push the first function call. (No arguments.)
+	calls.enter_function(startfunc, 0, [])
+	# We're now ready to execute.
 
 
 ## The port of execute_loop() — the thin router (inform7-godot#17 R-3 / #18 R-4):
@@ -606,6 +722,21 @@ func _op_setmemsize(loads: Array) -> int:
 func _op_linearsearch(loads: Array) -> int:
 	return search_ops.linearsearch(loads[0], loads[1], loads[2], loads[3],
 			loads[4], loads[5], loads[6])
+
+
+## The quit/verify/restart family wrappers (inform7-godot#27): quit and
+## restart are side-effect rows; verify is the value row — the wrapper's
+## return is the Store value the router applies (the _op_gestalt precedent).
+func _op_quit(loads: Array) -> void:
+	control_ops.quit()
+
+
+func _op_verify(loads: Array) -> int:
+	return control_ops.verify()
+
+
+func _op_restart(loads: Array) -> void:
+	control_ops.restart()
 
 
 func _op_binarysearch(loads: Array) -> int:
