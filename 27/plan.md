@@ -100,9 +100,12 @@ the SC-1/SC-2 surfaces of `.issues/27/spec.md`. Answers the umbrella
   checksum-mismatch leg; and a malformed leg — a non-256-byte-multiple length)
   → stored 1; (iii) restart — a deterministic seeded RNG (`rng.set_seed`,
   non-default table), mutated RAM bytes, memory extended through the delivered
-  resize route, dirty registers → restart → `pc == startfunc`, the frame
-  registers equal to `enter_function`'s computed post-conditions for the
-  fabricated start function, `endmem == origendmem` with the image restored
+  resize route, dirty registers → restart → `pc` equals the entry address `enter_function`
+  computes for the fabricated start function (the address just past the type
+  byte and the locals-format list — funcs.c line 120, never `startfunc`
+  itself), the frame registers equal to `enter_function`'s computed
+  post-conditions for the fabricated start function, `endmem == origendmem`
+  with the image restored
   (file bytes 0..endgamefile, zero tail), RNG detstate unchanged
   (get_detstate captured before and asserted after).
 - **RED**: the harness behavioral groups fail against post-item-1 state — the
