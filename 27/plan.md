@@ -100,7 +100,10 @@ the SC-1/SC-2 surfaces of `.issues/27/spec.md`. Answers the umbrella
   checksum-mismatch leg; and a malformed leg — a non-256-byte-multiple length)
   → stored 1; (iii) restart — a deterministic seeded RNG (`rng.set_seed`,
   non-default table), mutated RAM bytes, memory extended through the delivered
-  resize route, dirty registers → restart → `pc` equals the entry address `enter_function`
+  resize route, dirty registers, and the fixture's stack-plane fabrication
+  (`state.stack.resize(state.stacksize)` — the sibling-suite practice, e.g.
+  `call_ops_test.gd; the real setup path's allocation is #28's, the deferral
+  below) → restart → `pc` equals the entry address `enter_function`
   computes for the fabricated start function (the address just past the type
   byte and the locals-format list — funcs.c line 120, never `startfunc`
   itself), the frame registers equal to `enter_function`'s computed
@@ -111,7 +114,8 @@ the SC-1/SC-2 surfaces of `.issues/27/spec.md`. Answers the umbrella
 - **RED**: the harness behavioral groups fail against post-item-1 state — the
   0x120/0x121/0x122 rows are unregistered (the router's "Illegal or
   unimplemented opcode" fatal on the decoded drives), the family is
-  unconstructed, the routes/gamefile/origendmem substrate is absent.
+  unconstructed, the routes/gamefile/origendmem substrate is absent, and the
+  restart group's stack-plane fixture is unprepared.
 - **GREEN**: the wiring + the behavioral groups pass.
 - **Tier marks**: the same authored harness file (`pr-validation` /
   `pr-validation-ig27`); no other tests are authored.
@@ -138,6 +142,9 @@ post-item-1 state (rows unregistered, routes absent).
 - op_protect's own delivery (its state surface is outside spec §2) — its spec
   when filed.
 - save/restore/undo (serial.c's remaining body) — M3.
+- The real setup path's stack-plane allocation (setup_vm's
+  `glulx_malloc(stacksize)` parity) — #28, the story-run entry path owner;
+  item 2's harness fixture fabricates the plane per the sibling-suite practice.
 - No decision is deferred to developer direction.
 
 ## 6. Traceability
