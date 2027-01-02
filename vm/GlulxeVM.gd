@@ -40,6 +40,7 @@ const StringOps := preload("res://addons/glulxe_gd/vm/StringOps.gd")
 const GestaltOps := preload("res://addons/glulxe_gd/vm/GestaltOps.gd")
 const SearchOps := preload("res://addons/glulxe_gd/vm/SearchOps.gd")
 const ControlOps := preload("res://addons/glulxe_gd/vm/ControlOps.gd")
+const GlkShim := preload("res://addons/glulxe_gd/glk/GlkShim.gd")
 
 ## modeform values as operand.c defines them (glulxe.h 164-165).
 const MODEFORM_LOAD := 1
@@ -138,6 +139,11 @@ func _init() -> void:
 	state.mem = GlulxMemory.new()
 	store = StoreTarget.new(state)
 	store.fatal.connect(_on_store_fatal)
+	# The Glk door (inform7-godot#28): the shim is the composition's only
+	# output/input surface — constructed here, its terminal-stop exit signal
+	# wired to the shared stop surface (glk_exit's noreturn parity).
+	glk = GlkShim.new()
+	glk.exit_requested.connect(_on_control_done)
 	rng = GlulxRNG.new()
 	arith = ArithmeticOps.new(state.mem)
 	# The family surfaces div/mod fatals through its signal (StoreTarget
@@ -171,15 +177,14 @@ func _init() -> void:
 	search_ops = SearchOps.new(state)
 	search_ops.fatal.connect(_on_store_fatal)
 	# The M1 String family (inform7-godot#24): the 8 opcode rows + string.c's
-	# decoder. The emission seam is injected — the composition root's interim
-	# callables surface the shared fatal until the Integration record (#28)
-	# wires the headless output buffer's methods (its spec R-1); no shim
-	# method is invented here (#28 owns that surface).
+	# decoder. The emission seam is injected — the Integration record (#28)
+	# wires the shim's buffer methods (its spec R-1, amended with the
+	# stream-context pair): streamchar/streamunichar flow into the shim's
+	# headless output buffer, replacing the #24 interim fatal callables (the
+	# no-bespoke-output-path rule stands — the shim is the ONLY output door).
 	string_ops = StringOps.new(state,
-			func(_ch: int) -> void: _on_store_fatal(
-					"headless output buffer pending, inform7-godot#28"),
-			func(_val: int) -> void: _on_store_fatal(
-					"headless output buffer pending, inform7-godot#28"))
+			Callable(glk, "put_char"),
+			Callable(glk, "put_char_uni"))
 	string_ops.fatal.connect(_on_store_fatal)
 	# The call/frame family's empty-stack return (op_return at the outermost
 	# frame) shares the normal-stop forwarder.
@@ -321,6 +326,11 @@ func _init() -> void:
 	register(0x120, _op_quit)
 	register(0x121, _op_verify)
 	register(0x122, _op_restart)
+	# The M1 integration's Glk row (inform7-godot#28): the single op_glk
+	# route — exec.c 650-661's pop_arguments/perform_glk/store shape, the
+	# selector dispatch on the shim. One registry row; the selector's own
+	# argnum fatals ride the dispatch (glkop.c WrongArgNum/Unknown parity).
+	register(0x130, _op_glk)
 
 # Header field addresses (Spec §1.4).
 const H_MAGIC := 0
@@ -403,6 +413,14 @@ func load_story(bytes: PackedByteArray) -> bool:
 	# re-reads them over their full length; vm_restart reloads the memory
 	# image 0..endgamefile from them (inform7-godot#27).
 	gamefile = bytes.duplicate()
+	# The story-run entry's stack plane (setup_vm parity — vm.c setup_vm's
+	# stacks = make_stacks(stacksize) allocation; the real run path's owner
+	# by the #27-plan deferral, inform7-godot#28): the value-stack plane
+	# sized to the story file's declared stack size before any execution.
+	# (M0's PackedByteArray.resize zero-fills.)
+	state.stack.resize(l_stacksize)
+	state.valstackbase = 0
+	state.stackptr = 0
 	return true
 
 
@@ -737,6 +755,67 @@ func _op_verify(loads: Array) -> int:
 
 func _op_restart(loads: Array) -> void:
 	control_ops.restart()
+
+
+## op_glk (exec.c 650-661, the glkop.c perform_glk route, inform7-godot#28):
+## loads[0] is the selector id, loads[1] the arg count; the count words pop
+## off the value stack (vm.c pop_arguments — the delivered CallOps route) and
+## the selector dispatches on the shim. The C store rule is unconditional:
+## the return value — preset 0 in perform_glk (glkop.c 231), kept by every
+## void selector here — returns for the router's store step. exit's terminal
+## stop precedes any store (glk_exit is noreturn, glk.h 206 — the shim's
+## exit_requested lands stopped, and the router's stopped guard ends the
+## instruction before the store step). The struct write-back for select is
+## the full-dispatcher form (gi_dispa.c 990-997): evtype, win, val1, val2 —
+## four words at the struct address.
+func _op_glk(loads: Array) -> int:
+	var selector: int = loads[0]
+	var args: Variant = calls.pop_arguments(loads[1])
+	if args == null:
+		return 0
+	match selector:
+		GlkShim.SEL_EXIT:
+			glk.exit()
+			return 0
+		GlkShim.SEL_WINDOW_OPEN:
+			if args.size() != 5:
+				_glk_fatal_i(selector, "Wrong number of arguments to Glk function.")
+				return 0
+			return glk.window_open(args[0], args[1], args[2], args[3], args[4])
+		GlkShim.SEL_SET_WINDOW:
+			if args.size() != 1:
+				_glk_fatal_i(selector, "Wrong number of arguments to Glk function.")
+				return 0
+			glk.set_window(args[0])
+			return 0
+		GlkShim.SEL_PUT_CHAR:
+			if args.size() != 1:
+				_glk_fatal_i(selector, "Wrong number of arguments to Glk function.")
+				return 0
+			glk.put_char(args[0] & 0xFF)
+			return 0
+		GlkShim.SEL_SELECT:
+			if args.size() != 1:
+				_glk_fatal_i(selector, "Wrong number of arguments to Glk function.")
+				return 0
+			var ev: Dictionary = glk.select()
+			state.mem.write4(args[0], ev.get("type", 0))
+			state.mem.write4(args[0] + 4, ev.get("win", 0))
+			state.mem.write4(args[0] + 8, ev.get("val1", 0))
+			state.mem.write4(args[0] + 12, ev.get("val2", 0))
+			return 0
+		_:
+			# The C's full-dispatcher entry with no prototype (glkop.c:
+			# `proto = gidispatch_prototype(funcnum)` -> the fatal_error_i
+			# "Unknown Glk function."), verbatim parity.
+			_glk_fatal_i(selector, "Unknown Glk function.")
+			return 0
+
+
+## glkop.c's fatal_error_i surface (the number-bearing glk fatal form): the
+## message plus the function id, through the VM's shared fatal route.
+func _glk_fatal_i(funcnum: int, message: String) -> void:
+	_fatal("%s (%d)" % [message, funcnum])
 
 
 func _op_binarysearch(loads: Array) -> int:
