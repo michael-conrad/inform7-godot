@@ -37,4 +37,28 @@ spec:
         classification: "finding"
         detail: "Key Design Decisions entries named their choices but no entry named its tradeoff"
         remediation: "each KDD entry rewritten to name its tradeoff explicitly"
+  - cycle: 3
+    date: "2027-01-02"
+    verdict: "FAIL"
+    reviewer: "fresh-context validation dispatch (general subagent, cycle 3)"
+    negation_check: "yes"
+    preservation_check: "yes"
+    findings:
+      - class: "Incapable instrument (defect class 5)"
+        classification: "finding"
+        detail: "SC-6's patterns missed the pull-command citation form and suffix-less hosted URL forms"
+        remediation: "SC-6's instrument rewritten to the bare-token grep, matching the sibling spec's pattern"
+      - class: "Incapable instrument (defect class 5) — absence-criterion instance"
+        classification: "finding"
+        detail: "SC-4's patterns observed only the current claim phrasings; a rephrased appearance claim evaded them"
+        remediation: "SC-4's pattern family extended to appearance-claim phrasing forms"
+      - class: "Cross-reference sufficiency (analysis family) — factual defect"
+        classification: "finding"
+        detail: "KDD (2) attributed deck sanction to the build-artifact entries, which the cited source sanctions nowhere"
+        remediation: "KDD (2) rewritten: official-list entries stay as deck-sanctioned; build-artifact entries stay as clause-(d) repo-local judgment exclusions with recorded repo-local grounds"
+    structural_reevaluation:
+      trigger: "count trigger — cycle 4 dispatch due"
+      outcome: "Sound"
+      grounds: "single-repo spec, containment passed every cycle, seven atomic SCs in three delivery units, all findings instrument-precision class — repo boundaries, concern separation, work-unit decomposition, fatness, and intent reachability examined; no structural defect found"
+
 
