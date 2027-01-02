@@ -84,8 +84,10 @@ the composition root's injection wiring in `vm/GlulxeVM.gd`, and the harness sur
 - **Guard**: the delivered non-string `pop_callstub` arms (`0x11` fatal, default store),
   `enter_function`, and the stack-pop `pop_arguments` are unchanged —
   `test/m1/call_ops_test.gd` re-runs green at the item commit (its delivered
-  `pr-validation-ig20`/`-ig21` tag); the change-gate run re-established at each item
-  commit.
+  `pr-validation-ig21` tag); the change-gate run re-established at each item
+  commit. The amendment also updates the `CallOps` class doc's pending-machinery
+  paragraph (the delivered lines 15-19 note naming the string-family divergence) — the
+  doc becomes the delivered-restart record, amended in this item's diff.
 
 ### Item 2 — Filter-mode print routing (SC-2)
 
@@ -120,7 +122,9 @@ the composition root's injection wiring in `vm/GlulxeVM.gd`, and the harness sur
   the walk resumes) fails against the delivered state.
 - **GREEN**: the port above; the delivered `_decode_compressed`'s restructure is confined
   to this item's Filter modes and the restart loop (the `Glk` arms' observable behavior is
-  not changed — the guard runs it).
+  not changed — the guard runs it). The amendment also updates the `StringOps` class doc's
+  pending-machinery paragraph (the delivered lines 31-35 D-1 note naming the pending
+  print chains) — the doc becomes the delivered-chain record, amended in this item's diff.
 - **Tier marks**: SC-2 sections of `test/m1/string_chains_test.gd` — `pr-validation`,
   `pr-validation-ig37`.
 - **Instrument**: the parent rig runs the SC-2 sections: fabricated 0xC0 filter functions
@@ -146,9 +150,11 @@ the composition root's injection wiring in `vm/GlulxeVM.gd`, and the harness sur
   `enter_function(...)` and return; any other otype fatals "Unknown object while decoding
   string indirect reference."; the `0x11` termination stub still pushes first when
   `substring` is false. On `CallOps`, `pop_arguments` gains the reference's `addr != 0`
-  branch verbatim (vm.c 266-321): the count is read forward from main memory (`Mem4` at
-  addr + 4·ix) instead of popping the value stack; the delivered opcode-level stack-pop
-  route (the default `addr == 0`) is unchanged. No tablecache is introduced (the cache's
+  branch verbatim (vm.c 266-321): the count parameter stays caller-supplied (the leaf call
+  site reads `argc = Mem4(node+4)` from main memory — the leaf arm above); with `addr`
+  non-0 the branch takes the **arguments** forward from main memory (`array[ix] = Mem4(addr); addr += 4`
+  per `ix` — vm.c 319-322) instead of popping the value stack; the delivered opcode-level
+  stack-pop route (the default `addr == 0`) is unchanged. No tablecache is introduced (the cache's
   `cab->u.addr` indirection forms are out of scope with the cache itself).
 - **RED**: the SC-3 harness section decodes a fabricated decoding table reaching a 0x08
   leaf — today the delivered pending-fatal surfaces at the 0x08-0x0B arm; the assertion
@@ -233,10 +239,12 @@ chains terminate; the verbatim fatal surfaces in item 2's instrument).
   re-read against `.tools/ref-terp/src/glulxe/` at implementation (the verbatim-port
   discipline's own check; the classes' references cite the read lines).
 - Non-code surfaces the change reaches: the store record (this plan, the validation
-  record); the consumer wiki's derived pages (`inform7-godot.wiki` — a derived view
-  including `vm/GlulxeVM.gd`) re-checked for staleness after delivery per the submodule
-  AGENTS.md evergreen duty; NOTICE.md unaffected (no vendored source is added — the
-  reference sources ride the existing `.tools/` provision).
+  record); the in-tree class-doc records the change falsifies — `vm/CallOps.gd`'s
+  pending-machinery paragraph (items 1's amendment) and `vm/StringOps.gd`'s D-1 note
+  (item 2's amendment); the consumer wiki's derived pages (`inform7-godot.wiki` — a
+  derived view including `vm/GlulxeVM.gd`) re-checked for staleness after delivery per the
+  submodule AGENTS.md evergreen duty; NOTICE.md unaffected (no vendored source is added —
+  the reference sources ride the existing `.tools/` provision).
 - Failure modes the instruments above do not observe, with catching routes:
   - **Deep-recursion stack behavior** on pathologically nested string-on-string chains
     (GDScript recursion limits far above any corpus-scale chain; a fabricated probe beyond
