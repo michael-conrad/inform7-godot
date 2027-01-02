@@ -42,3 +42,30 @@ spec:
     verdict: PASS
     findings: []
     notes: "zero findings; round-2 fixes verified at all RNG sentences (exactly two glulx_setrandom call sites confirmed by grep — main.c:54 start-up, exec.c:674 op_setrandom; no 'start-up-only' residue anywhere; §8's wording reads as a restart-path re-seed) and the §7 row dated 2026-12-31; set-grounds clean (umbrella row 0x120-0x122, dependency order item 10, #18 R-5 wiring verbatim, #28 filed); verify 0/1 semantics (serial.c 1355-1399) and vm_restart no-RNG-call re-verified; traceability, negative-space (checksum prohibition + SHALL NOT re-seed observed), containment, omission all conform"
+plan:
+  - round: 1
+    date: 2027-01-01
+    artifact: ".issues/27/plan.md (pre-revision)"
+    verdict: FAIL
+    findings:
+      - class: "internal inconsistency / factual error (plan-vs-reference factual-error prong)"
+        classification: finding
+        detail: "Item 2(iii) asserted restart's `pc == startfunc`; enter_function (funcs.c 120: pc = addr) sets pc to the entry address just past the type byte and the locals-format list — never startfunc itself. The restart assertion was unreachable-green against a correct implementation."
+        remediation: "Item 2(iii) rewritten to the parity-faithful form: pc equals the entry address enter_function computes for the fabricated start function."
+    notes: "remediated in place 2027-01-01 — round 2 ran on the revised text"
+  - round: 2
+    date: 2027-01-01
+    artifact: ".issues/27/plan.md (revised after round 1)"
+    verdict: FAIL
+    findings:
+      - class: "feasibility / incomplete derivation (item 2's restart fixture — stack-plane substrate unaccounted)"
+        classification: finding
+        detail: "Item 2's restart group drives a load_story-ed VM whose enter_function re-entry writes the stack plane, but the delivered load_story never sizes state.stack (sibling harnesses fabricate it, e.g. call_ops_test.gd 411); the fixture enumeration named no stack-plane preparation and no deferral owned the run-path sizing."
+        remediation: "Item 2(iii) fixture gains the stack-plane fabrication step (state.stack.resize(state.stacksize), sibling-suite practice); the RED substrate list names the fixture's unprepared plane; the real setup path's stack allocation (setup_vm parity) is owned by #28's story-run entry path in §5."
+    notes: "remediated in place 2027-01-01 (fixture fabrication + #28 ownership deferral) — round 3 ran on the revised text"
+  - round: 3
+    date: 2027-01-01
+    artifact: ".issues/27/plan.md (revised after round 2)"
+    verdict: PASS
+    findings: []
+    notes: "zero findings; derivation, instrument reality, C-reference and codebase factual claims, RED/GREEN falsifiability, deferral completeness, boundary/negative-space families, and structure conformance all verified clean; record-keeping note: this plan section appended to the record's validation artifact"
