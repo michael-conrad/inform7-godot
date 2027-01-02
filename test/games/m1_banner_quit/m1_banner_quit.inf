@@ -1,0 +1,76 @@
+! M1 integration gate story — inform7-godot#28 (the banner + quit gate,
+! roadmap M1 "Test story" note / spec R-2).
+!
+! Library-free Inform 6 Glulx story (the glulxercise precedent). Compile
+! via the provisioned route (the SC-2 instrument):
+!   cd <parent> && .tools/inform/bin/inform6 -G \
+!     dev/addons/glulxe_gd/test/games/m1_banner_quit/m1_banner_quit.inf \
+!     dev/builds/m1_banner_quit.ulx
+!
+! The run's arc (spec R-2/R-3, the amended R-1 stream-context pair):
+!   1. @setiosys 2 0 — the Glk I/O system (string.c stream_set_iosys; the
+!      reference starts silent at (0, 0), vm.c:199).
+!   2. window_open (glk $0023) on a TextBuffer window (wintype 3) +
+!      set_window (glk $002F) — the oracle's current-stream gate: without it
+!      cheapglk's glk_put_char is a silent no-op (cgstream.c 1492 -> 636-639,
+!      gli_currentstr NULL until set_window; cgstream.c 18/519). The port's
+!      headless shim establishes the same context over its output buffer.
+!   3. The banner: the first byte emitted via @streamchar (exercising the
+!      #24 StringOps emission seam end-to-end in the gate run), the rest via
+!      @glk $0080 put_char — the op_glk dispatch's byte door — plus the
+!      newline byte. Fully emitted before the wait, so the oracle's stdout
+!      carries exactly the banner prefix both interpreters share (the SC-3
+!      diff's compare set; the oracle run uses cheapglk's -q library option
+!      so the diff compares story bytes only, main.c 257).
+!   4. glk($00C0, gg_event) select on the 4-word event struct — no input
+!      requested or handled (the no-input run). The port resolves (the
+!      zero event; the spec edge case's "returns quit"), the oracle enters
+!      its documented wait-forever branch (cgmisc.c 93-96) — the gate's
+!      oracle capture is bounded over this (the #28 plan, item 3).
+!   5. quit (@quit, 0x120) — the run ends on op_quit, the M1 exit arc
+!      ("banner -> op_quit"). Nothing else prints.
+!
+! Reference ground: cheapglk cgstream.c/cgmisc.c/gi_dispa.c/glk.h/main.c,
+! glulxe glkop.c/exec.c, vm.c:199, opcodes.h (0x160-0x163 = the callf*
+! forms the glk() intrinsic would compile to — never edited to make an
+! assertion pass; the story uses inline @glk asm, staying on the M1
+! delivered surface).
+
+Constant BANNER_LEN 38;   ! bytes of the text below (no terminator: the
+                          ! loop is constant-bounded, never a bare -> read)
+
+Array gg_event --> 4;
+Array banner -> "M1 integration gate (inform7-godot#28)";
+
+[ Main res w i;
+	@setiosys 2 0;                 ! string.c stream_set_iosys(2, 0): Glk
+	! window_open(0, 0, 0, 3, 201) — the args pushed last-arg-first so the
+	! first argument is topmost (the vm.c pop_arguments read shape), then
+	! @glk 0x0023 with the result stored to w: inline asm, never a glk()
+	! function call (the I6 intrinsic compiles through @callf*, the
+	! 0x160-0x163 forms no M1 sub-spec delivered — the inline form keeps
+	! this story on the #21/#24/#25/#27 delivered surface).
+	@push 201; @push 3; @push 0; @push 0; @push 0;
+	@glk $0023 5 w;                ! window_open: TextBuffer context
+	if (w == 0) { quit; }
+	@push w;
+	@glk $002F 1 res;              ! set_window: the context goes current
+	! The banner: byte 0 through the StringOps seam, the rest through @glk.
+	for (i = 0 : i < BANNER_LEN : i++) {
+		res = banner->i;
+		if (i == 0) { @streamchar res; } else {
+			@push res;
+			@glk $0080 1 res;      ! put_char: the byte door (the result
+			                       ! overwrites res; the byte already sent)
+		}
+	}
+	@push 10;
+	@glk $0080 1 res;              ! the banner's newline (0x0A)
+	@push gg_event;                ! select's struct address as the arg (the
+	                               ! 4-word {type, win, val1, val2} event
+	                               ! struct glk_select writes into);
+	                               ! the store operand is the call's own void
+	                               ! return, a local — never a constant
+	@glk $00C0 1 res;              ! select: the no-input wait
+	quit;                          ! @quit — the run ends on op_quit                          ! @quit — the run ends on op_quit
+];
