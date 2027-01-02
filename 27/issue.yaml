@@ -1,9 +1,10 @@
 title: 'Spec: M1 Quit/verify/restart — 3 opcodes + perform_verify/vm_restart'
-status: open
+status: closed
 labels:
-- needs-approval
 - pipeline-active
 body: ''
 created_at: '2026-12-31T00:54:26+00:00'
-updated_at: '2026-12-31T00:54:28+00:00'
+updated_at: '2027-01-02T04:28:13+00:00'
 remote_url: https://github.com/michael-conrad/inform7-godot/issues/27
+closed_at: '2027-01-02T04:28:13+00:00'
+close_reason: completed
