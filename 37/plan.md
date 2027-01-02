@@ -135,8 +135,10 @@ the composition root's injection wiring in `vm/GlulxeVM.gd`, and the harness sur
   number-print restart emits the digit sequence in order across the filter returns; the
   R-4 edge surfaces the verbatim fatal ("String-on-string call stub while printing
   number."); zero exit, no FAIL lines.
-- **Guard**: the delivered Glk/None decode behavior — `test/m1/string_ops_test.gd` re-runs
-  green unmodified at the item commit (the `pr-validation-ig24` file).
+- **Guard**: the delivered Glk/None decode behavior — `test/m1/string_ops_test.gd`
+  re-runs green at the item commit (the `pr-validation-ig24` file; its Glk/None
+  sections unmodified, its D-1 pending-marker sections amended this cycle per the
+  test-contract currency — the sections' assertions the delivered R-2 behavior replaces).
 
 ### Item 3 — E1 indirect-reference leaves 0x08–0x0B (SC-3)
 
@@ -174,18 +176,21 @@ the composition root's injection wiring in `vm/GlulxeVM.gd`, and the harness sur
 ### Item 4 — preservation gate (SC-4)
 
 - **Deliverable**: the executed `pr-validation-ig24` run over the post-item-3 surface —
-  `test/m1/string_ops_test.gd` re-runs green, byte-identical file. No source change: this
-  item's artifact is the executed evidence line in the work record.
+  `test/m1/string_ops_test.gd` re-runs green (its Glk/None sections unmodified; its D-1
+  pending-marker sections amended alongside item 2, per the test-contract currency —
+  the behavior the spec's R-2 replaces). No VM-source change beyond item 2's harness
+  amendment; this item's artifact is the executed evidence line in the work record.
 - **RED**: no authored red phase exists — the preserved surface must not change. The
   assertion (the ig24 run is green) can genuinely fail after items 1-3 only if a
   regression landed; its precondition for running is items 1-3's GREEN.
 - **GREEN**: none (no code change).
 - **Tier marks**: no new test; the instrument rides the existing `pr-validation-ig24`
-  file, byte-identical (the `git diff` on the file is empty — the absence-instrument form).
+  file (the Glk/None sections' byte-identity — the absence-instrument form over the
+  preserved sections; the amended sections' comment records the #37 amendment).
 - **Instrument**: `scripts/godot.sh --headless --script res://addons/glulxe_gd/test/m1/string_ops_test.gd`
   — zero exit, no FAIL lines, over the fully changed surface.
-- **Guard**: this item IS the guard — the ig24 harness's byte-identity and its green run
-  over the composed surface.
+- **Guard**: this item IS the guard — the ig24 run's green over the composed surface,
+  with the Glk/None sections byte-identical to the delivered ig24 state.
 
 ## 4. Dependency order
 
@@ -228,7 +233,9 @@ chains terminate; the verbatim fatal surfaces in item 2's instrument).
   runs at cycle time during each item's RED/GREEN (the run-real-code pass) and at
   PR-check time; never a default run.
 - Existing tests riding as guards: `test/m1/call_ops_test.gd` (item 1's guard), the
-  `pr-validation-ig24` file (items 2-4's guard; item 4's instrument), byte-identical.
+  `pr-validation-ig24` file (items 2-4's guard; item 4's instrument — its Glk/None
+  sections byte-identical; its D-1 pending-marker sections amended with item 2, the
+  test-contract currency).
 - Cycle-time runs: the item's own `string_chains_test.gd` section(s) plus the guard file(s)
   re-run at each item's commit.
 - PR-check-time runs: the ig37 tag's full file plus the ig24 file (both `pr-validation`).
