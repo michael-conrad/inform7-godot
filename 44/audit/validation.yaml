@@ -26,3 +26,15 @@ spec:
         classification: "finding"
         detail: "Cost Frame lacked per-SC skipping economics for SC-1..SC-6"
         remediation: "Cost Frame rewritten with acting and skipping economics for every SC"
+  - cycle: 2
+    date: "2027-01-02"
+    verdict: "FAIL"
+    reviewer: "fresh-context validation dispatch (general subagent, cycle 2)"
+    negation_check: "yes"
+    preservation_check: "yes"
+    findings:
+      - class: "Layout non-conformance (defect class 9)"
+        classification: "finding"
+        detail: "Key Design Decisions entries named their choices but no entry named its tradeoff"
+        remediation: "each KDD entry rewritten to name its tradeoff explicitly"
+
